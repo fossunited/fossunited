@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from fossunited.doctype_ids import EVENT, EVENT_TICKET
+from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 
 class FOSSEventTicketTransfer(Document):
@@ -36,7 +37,13 @@ class FOSSEventTicketTransfer(Document):
         self.validate_ticket_exists()
         self.validate_status_is_pending()
         self.validate_non_transferable_free_tier()
+        self.check_coc_violation()
         self.approval_token = frappe.generate_hash(length=32)
+
+    def check_coc_violation(self):
+        # The sender is not the listed person, so skip the Warn reminder for them.
+        event_title = frappe.db.get_value(EVENT, self.event, "event_name")
+        check_coc([self.receiver_email], f"Ticket transfer for {event_title}", remind_user=False)
 
     def before_save(self):
         if self.has_value_changed("status"):

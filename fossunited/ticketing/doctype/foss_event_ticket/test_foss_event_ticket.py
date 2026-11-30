@@ -1,11 +1,22 @@
+from unittest.mock import MagicMock, patch
+
 import frappe
 from faker import Faker
 from frappe.tests.utils import FrappeTestCase
 
 from fossunited.api.checkins import checkin_attendee
+from fossunited.api.dashboard import create_razorpay_order
 from fossunited.api.tickets import get_session_user_tickets
-from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_TICKET, TICKET_TIER
+from fossunited.doctype_ids import (
+    CHAPTER,
+    COC_VIOLATION,
+    EVENT,
+    EVENT_TICKET,
+    RAZORPAY_PAYMENT,
+    TICKET_TIER,
+)
 from fossunited.tests.factories import (
+    CoCViolationFactory,
     FOSSChapterEventFactory,
     FOSSChapterFactory,
     FOSSEventTicketFactory,
@@ -15,6 +26,13 @@ from fossunited.tests.factories import (
 from fossunited.tests.factories.razorpay_payment_factory import _make_attendee
 
 fake = Faker()
+
+ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+NOTIFY_TEAM = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.notify_team"
+
+
+def coc_alerts(mock_enqueue):
+    return [c for c in mock_enqueue.call_args_list if c.args and c.args[0] == NOTIFY_TEAM]
 
 
 class TestFOSSEventTicket(FrappeTestCase):
@@ -402,3 +420,79 @@ class TestGetSessionUserTickets(FrappeTestCase):
         frappe.set_user("Administrator")
 
         self.assertEqual(tickets, [])
+
+
+class TestTicketOrderCoC(FrappeTestCase):
+    def setUp(self):
+        self.chapter = FOSSChapterFactory.create()
+        self.event = FOSSChapterEventFactory.create(
+            "with_paid_tickets",
+            chapter=self.chapter.name,
+            tiers=[{"enabled": 1, "title": "Test", "price": 100, "maximum_tickets": 10}],
+        )
+        self.tier = frappe.get_value(TICKET_TIER, {"parent": self.event.name, "parenttype": EVENT})
+        self.razorpay = MagicMock()
+        self.razorpay.order.create.return_value = {"id": "order_test"}
+        self.razorpay.auth = ["rzp_test_key", "secret"]
+
+    def tearDown(self):
+        frappe.set_user("Administrator")
+        for payment in frappe.get_all(RAZORPAY_PAYMENT, {"document_name": self.event.name}):
+            frappe.delete_doc(RAZORPAY_PAYMENT, payment.name, force=True)
+        frappe.delete_doc(EVENT, self.event.name, force=True)
+        frappe.delete_doc(CHAPTER, self.chapter.name, force=True)
+
+    def _coc_violation(self, **fields):
+        # This class does not roll back between tests, so remove the entry after each one.
+        violation = CoCViolationFactory.create(**fields)
+        self.addCleanup(
+            frappe.delete_doc, COC_VIOLATION, violation.name, force=True, ignore_permissions=True
+        )
+        return violation
+
+    def _order(self, buyer_email, attendee_emails):
+        attendees = [
+            _make_attendee(email=email, ticket_type=self.tier) for email in attendee_emails
+        ]
+        with patch("fossunited.api.dashboard.get_razorpay_client", return_value=self.razorpay):
+            return create_razorpay_order(
+                checkout_info={"amount": 100 * len(attendees), "email": buyer_email},
+                meta_data={
+                    "event": self.event.name,
+                    "tier_counts": {self.tier: len(attendees)},
+                    "attendees": attendees,
+                    "num_seats": len(attendees),
+                },
+                ref_doctype=EVENT,
+                ref_docname=self.event.name,
+            )
+
+    @patch(ENQUEUE_PATH)
+    def test_blocked_attendee_never_reaches_razorpay(self, mock_enqueue):
+        self._coc_violation(emails="blocked@example.com")
+
+        with self.assertRaises(frappe.ValidationError):
+            self._order("buyer@example.com", ["clean@example.com", "blocked@example.com"])
+
+        self.razorpay.order.create.assert_not_called()
+        self.assertFalse(frappe.db.exists(RAZORPAY_PAYMENT, {"document_name": self.event.name}))
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_blocked_buyer_never_reaches_razorpay(self, mock_enqueue):
+        self._coc_violation(emails="blocked@example.com")
+
+        with self.assertRaises(frappe.ValidationError):
+            self._order("blocked@example.com", ["clean@example.com"])
+
+        self.razorpay.order.create.assert_not_called()
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_warned_attendee_can_order(self, mock_enqueue):
+        self._coc_violation(emails="warned@example.com", status="Warn")
+
+        result = self._order("buyer@example.com", ["warned@example.com"])
+
+        self.assertEqual(result["order_id"], "order_test")
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)

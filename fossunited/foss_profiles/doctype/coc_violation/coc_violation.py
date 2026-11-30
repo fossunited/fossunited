@@ -128,12 +128,14 @@ def first_match(
     return None
 
 
-def check_coc(emails: list[str], source: str) -> None:
+def check_coc(emails: list[str], source: str, remind_user: bool = True) -> None:
     """Alert the CoC team when a registration matches a CoC Violation.
 
     Throws if any match has status Block, else shows a Warn reminder.
     The form shows either message to the user. `source` names the form,
-    e.g. "RSVP for IndiaFOSS 2026", for the alert email.
+    e.g. "RSVP for IndiaFOSS 2026", for the alert email. Pass
+    `remind_user=False` when the person submitting is not the one listed,
+    e.g. a ticket transfer, so they do not get the Warn reminder.
     """
     violations = find_violations(emails)
     if not violations:
@@ -157,6 +159,8 @@ def check_coc(emails: list[str], source: str) -> None:
             frappe.ValidationError,
             title=_("Registration blocked"),
         )
+    if not remind_user:
+        return
     frappe.msgprint(
         _(
             "You have a warning on record for a Code of Conduct violation. "

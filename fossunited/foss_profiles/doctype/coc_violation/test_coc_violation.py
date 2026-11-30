@@ -78,6 +78,14 @@ class TestCoCViolation(FrappeTestCase):
         mock_enqueue.assert_called_once()
         self.assertIn("Code of Conduct reminder", str(frappe.local.message_log))
 
+    @patch(ENQUEUE_PATH)
+    def test_warn_without_reminder_still_alerts(self, mock_enqueue):
+        CoCViolationFactory.create(emails="warned@example.com", status="Warn")
+        frappe.local.message_log = []
+        check_coc(["warned@example.com"], "Ticket transfer", remind_user=False)
+        mock_enqueue.assert_called_once()
+        self.assertEqual(frappe.local.message_log, [])
+
     def test_notify_team_logs_attempt_on_violation(self):
         violation = CoCViolationFactory.create(emails="logged@example.com")
         notify_team(

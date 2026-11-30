@@ -15,6 +15,9 @@ from fossunited.payments.doctype.razorpay_payment.razorpay_payment import (
     capture_payment,
     fail_payment,
 )
+from fossunited.ticketing.doctype.foss_event_ticket.foss_event_ticket import (
+    check_coc_for_ticket_order,
+)
 from fossunited.utils.payments import (
     get_in_razorpay_money,
     get_razorpay_client,
@@ -146,6 +149,10 @@ def create_razorpay_order(
             frappe._("Amount mismatch - please refresh and try again."),
             frappe.ValidationError,
         )
+
+    # Check before the Razorpay order exists, so a blocked person never opens checkout.
+    if ref_doctype == EVENT:
+        check_coc_for_ticket_order(checkout_info.get("email"), meta_data, ref_docname)
 
     client = get_razorpay_client()
     order = client.order.create(
