@@ -82,6 +82,7 @@ const dateList = computed(() => {
     }
   }
   for (const date of Object.keys(scheduleByDate.value)) dates.add(date)
+  for (const date of extraDates.value) dates.add(date)
   return [...dates].sort()
 })
 
@@ -130,9 +131,17 @@ const visibleDates = computed(() =>
 )
 
 // Sub-group a date's items by hall, in hall-options order, "No hall" last.
+// A hall value an item still carries but that's no longer in Hall Options
+// (removed after the item was assigned it) gets its own group, never dropped.
 function hallGroups(date) {
   const items = visibleItems(date)
-  const halls = [...hallOptionsList.value, '']
+  const knownHalls = hallOptionsList.value
+  const extraHalls = [
+    ...new Set(
+      items.map((item) => item.hall || '').filter((hall) => hall && !knownHalls.includes(hall)),
+    ),
+  ]
+  const halls = [...knownHalls, ...extraHalls, '']
   return halls
     .map((hall) => ({ hall, items: items.filter((item) => (item.hall || '') === hall) }))
     .filter((group) => group.items.length)
@@ -152,10 +161,15 @@ const cfpSubmissions = createResource({
 // Tied to the event's own identity, not mount: this route reuses one
 // component instance across different events (no :key on the parent
 // RouterView), so a mount-once fetch kept serving the first event's
-// approved list after navigating to a different one.
+// approved list after navigating to a different one. Skipping the falsy
+// name also avoids firing once with `event: undefined` while the event
+// document is still loading.
 watch(
   () => event.doc?.name,
-  () => cfpSubmissions.fetch(),
+  (name) => {
+    if (!name) return
+    cfpSubmissions.fetch()
+  },
   { immediate: true },
 )
 
@@ -203,32 +217,36 @@ function addHallOption() {
 }
 function removeHallOption(option) {
   hallOptionsList.value = hallOptionsList.value.filter((o) => o !== option)
+  if (hallFilter.value === option) hallFilter.value = ''
   event.setValue.submit({ hall_options: event.doc.hall_options })
 }
 
 // ── Add / edit / delete a schedule item ─────────────────────────────────────
+// selectedItem is always a draft: a plain copy, never the live array entry.
+// It's only merged into event.doc.event_schedule (by row `name`, for an
+// existing item) at the moment Save succeeds, so an edit left open, or a
+// dialog closed without saving, never leaks into some other, unrelated save.
 const showItemDialog = ref(false)
 const selectedItem = ref(null)
 const errorMessages = ref('')
+const saving = ref(false)
 
 function openNewItem(date) {
   const existing = scheduleByDate.value[date] || []
   const lastWithEnd = existing.filter((item) => item.end_time).at(-1)
   selectedItem.value = {
     is_new: true,
-    idx: (event.doc.event_schedule?.length || 0) + 1,
     scheduled_date: date,
     title: '',
     start_time: lastWithEnd ? lastWithEnd.end_time : DEFAULT_START_TIME,
     end_time: lastWithEnd ? '' : DEFAULT_END_TIME,
   }
-  event.doc.event_schedule.push(selectedItem.value)
   errorMessages.value = ''
   showItemDialog.value = true
 }
 
 function openEditItem(item) {
-  selectedItem.value = item
+  selectedItem.value = { ...item }
   errorMessages.value = ''
   showItemDialog.value = true
 }
@@ -245,44 +263,87 @@ function validateItem(item) {
   if (CATEGORIES_REQUIRING_CFP.includes(item.category) && !item.linked_cfp) {
     errors.push('Linked Proposal is required')
   }
-  if (item.start_time && item.end_time && item.end_time <= item.start_time) {
+  // Compare at minute precision: a Time field from the server carries
+  // seconds ("10:00:00"), the time picker emits none ("10:00") — compared
+  // as plain strings, an equal start and end can slip past as "not equal".
+  if (
+    item.start_time &&
+    item.end_time &&
+    item.end_time.slice(0, 5) <= item.start_time.slice(0, 5)
+  ) {
     errors.push('End Time must be after Start Time')
   }
   return errors
 }
 
-function reindexAndSave() {
-  event.doc.event_schedule.forEach((item, index) => {
-    delete item.is_new
-    item.idx = index + 1
+// Builds the next full table (never mutates event.doc.event_schedule
+// directly) and reindexes idx by position, then submits it as one value.
+// event.setValue.submit snapshots the doc before applying this, and restores
+// that snapshot itself if the request fails — so a failed save never leaves
+// a half-applied edit behind.
+function saveSchedule(items) {
+  const reindexed = items.map((item, index) => {
+    const { is_new, ...rest } = item
+    return { ...rest, idx: index + 1 }
   })
-  event.setValue.submit({ event_schedule: event.doc.event_schedule })
+  return event.setValue.submit({ event_schedule: reindexed })
 }
 
-function saveItem() {
+async function saveItem() {
   const errors = validateItem(selectedItem.value)
   if (errors.length) {
     errorMessages.value = errors.join('\n')
     return
   }
-  reindexAndSave()
-  showItemDialog.value = false
-  toast.info('Schedule updated')
-}
+  errorMessages.value = ''
 
-function discardIfNew() {
-  if (selectedItem.value?.is_new) {
-    event.doc.event_schedule = event.doc.event_schedule.filter((i) => i !== selectedItem.value)
+  const current = event.doc.event_schedule
+  let updated
+  if (selectedItem.value.is_new) {
+    updated = [...current, selectedItem.value]
+  } else {
+    const index = current.findIndex((row) => row.name === selectedItem.value.name)
+    if (index === -1) {
+      errorMessages.value = 'This item no longer exists. It may have been changed elsewhere.'
+      return
+    }
+    updated = current.map((row, i) => (i === index ? { ...row, ...selectedItem.value } : row))
+  }
+
+  saving.value = true
+  try {
+    await saveSchedule(updated)
+    showItemDialog.value = false
+    toast.info('Schedule updated')
+  } catch (error) {
+    errorMessages.value = error.message || 'Failed to save schedule item'
+  } finally {
+    saving.value = false
   }
 }
 
 const showDeleteItemDialog = ref(false)
-function deleteItem() {
-  event.doc.event_schedule = event.doc.event_schedule.filter((i) => i !== selectedItem.value)
-  reindexAndSave()
-  showDeleteItemDialog.value = false
-  showItemDialog.value = false
-  toast.info('Schedule item removed')
+async function deleteItem() {
+  const current = event.doc.event_schedule
+  const index = current.findIndex((row) => row.name === selectedItem.value.name)
+  if (index === -1) {
+    showDeleteItemDialog.value = false
+    showItemDialog.value = false
+    return
+  }
+
+  saving.value = true
+  try {
+    await saveSchedule(current.filter((_, i) => i !== index))
+    showDeleteItemDialog.value = false
+    showItemDialog.value = false
+    toast.info('Schedule item removed')
+  } catch (error) {
+    showDeleteItemDialog.value = false
+    toast.error('Failed to remove schedule item', { description: error.message })
+  } finally {
+    saving.value = false
+  }
 }
 
 function saveScheduleDescription() {
@@ -316,11 +377,11 @@ function saveScheduleDescription() {
     />
 
     <div class="flex flex-col gap-2">
-      <span class="text-xs uppercase text-ink-gray-5">Schedule Page Description</span>
       <FormControl
         v-model="event.doc.schedule_page_description"
         type="textarea"
         size="sm"
+        label="Schedule Page Description"
         description="Input markdown and can embed Html. Shown at the top of this event's schedule page."
         class="[&_textarea]:min-h-[80px]"
       />
@@ -478,7 +539,6 @@ function saveScheduleDescription() {
       v-model:open="showItemDialog"
       :title="selectedItem?.is_new ? 'Add Schedule Item' : 'Edit Schedule Item'"
       size="lg"
-      @after-leave="discardIfNew"
     >
       <template #default>
         <div v-if="selectedItem" class="flex flex-col gap-4">
@@ -528,9 +588,16 @@ function saveScheduleDescription() {
             variant="ghost"
             :icon-left="IconTrash"
             label="Delete"
+            :disabled="saving"
             @click="showDeleteItemDialog = true"
           />
-          <Button variant="solid" label="Save" class="ml-auto" @click="saveItem" />
+          <Button
+            variant="solid"
+            label="Save"
+            class="ml-auto"
+            :loading="saving"
+            @click="saveItem"
+          />
         </div>
       </template>
     </Dialog>
