@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import frappe
 from faker import Faker
 from frappe.tests.utils import FrappeTestCase
@@ -9,8 +11,9 @@ from fossunited.api.tickets import (
     get_ticket_details,
     get_transfer_details,
 )
-from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_TICKET, TICKET_TRANSFER
+from fossunited.doctype_ids import CHAPTER, COC_VIOLATION, EVENT, EVENT_TICKET, TICKET_TRANSFER
 from fossunited.tests.factories import (
+    CoCViolationFactory,
     FOSSChapterEventFactory,
     FOSSChapterFactory,
     FOSSEventTicketFactory,
@@ -18,6 +21,13 @@ from fossunited.tests.factories import (
 )
 
 fake = Faker()
+
+ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+NOTIFY_TEAM = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.notify_team"
+
+
+def coc_alerts(mock_enqueue):
+    return [c for c in mock_enqueue.call_args_list if c.args and c.args[0] == NOTIFY_TEAM]
 
 
 class TestFOSSEventTicketTransfer(FrappeTestCase):
@@ -29,6 +39,41 @@ class TestFOSSEventTicketTransfer(FrappeTestCase):
         frappe.set_user("Administrator")
         frappe.delete_doc(CHAPTER, self.chapter.name, force=True)
         frappe.delete_doc(EVENT, self.event.name, force=True)
+
+    def _coc_violation(self, **fields):
+        # This class does not roll back between tests, so remove the entry after each one.
+        violation = CoCViolationFactory.create(**fields)
+        self.addCleanup(
+            frappe.delete_doc, COC_VIOLATION, violation.name, force=True, ignore_permissions=True
+        )
+        return violation
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_blocked_receiver_cannot_get_transfer(self, mock_enqueue):
+        self._coc_violation(emails="blocked@example.com")
+        ticket = FOSSEventTicketFactory.create(event=self.event.name)
+
+        with self.assertRaises(frappe.ValidationError):
+            FOSSEventTicketTransferFactory.create(
+                ticket=ticket.name, receiver_email="blocked@example.com"
+            )
+
+        self.assertFalse(frappe.db.exists(TICKET_TRANSFER, {"ticket": ticket.name}))
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_warned_receiver_alerts_without_reminding_sender(self, mock_enqueue):
+        self._coc_violation(emails="warned@example.com", status="Warn")
+        ticket = FOSSEventTicketFactory.create(event=self.event.name)
+        frappe.local.message_log = []
+
+        FOSSEventTicketTransferFactory.create(
+            ticket=ticket.name, receiver_email="warned@example.com"
+        )
+
+        self.assertTrue(frappe.db.exists(TICKET_TRANSFER, {"ticket": ticket.name}))
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+        self.assertNotIn("Code of Conduct reminder", str(frappe.local.message_log))
 
     def test_ticket_transfer(self):
         owner_email = fake.email()
