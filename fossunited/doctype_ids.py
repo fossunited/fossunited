@@ -2,6 +2,7 @@
 # FOSSUserProfile
 USER_PROFILE = "FOSS User Profile"
 RESTRICTED_USERNAME = "Restricted Username"
+COC_VIOLATION = "CoC Violation"
 
 # FOSS Hackathon
 HACKATHON = "FOSS Hackathon"
