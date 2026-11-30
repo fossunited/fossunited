@@ -78,7 +78,6 @@
           <a href="/{{ event.route }}" class="v3-btn v3-btn-primary"> Go to Event Page </a>
         {% endif %}
       </div>
-
     </div>
   </div>
 {% endmacro %}
@@ -86,9 +85,7 @@
 {% macro render_event_concluded_section() %}
   <div class="v3-card my-5">
     <div class="text-center p-4">
-      <h3 class="v3-text-primary mb-4 font-xl">
-        {{ _("This Event Has Concluded") }}
-      </h3>
+      <h3 class="v3-text-primary mb-4 font-xl">{{ _("This Event Has Concluded") }}</h3>
       <p class="v3-text-secondary mb-4" style="font-size: 1rem; line-height: 1.6;">
         {{ _("Registrations for this event are now closed. Visit the event page to see post-event updates.") }}
       </p>
@@ -102,9 +99,7 @@
 {% macro render_rsvp_full_section() %}
   <div class="v3-card my-5">
     <div class="text-center p-4">
-      <h3 class="v3-text-primary mb-4 font-xl">
-        {{ _("Registrations are Full") }}
-      </h3>
+      <h3 class="v3-text-primary mb-4 font-xl">{{ _("Registrations are Full") }}</h3>
       <p class="v3-text-secondary mb-4" style="font-size: 1rem; line-height: 1.6;">
         {{ _("This event has reached its maximum capacity. Contact the organizers if you'd like to attend, or check back here in case registrations reopen.") }}
       </p>
@@ -156,10 +151,20 @@
 
       <div class="mb-4">
         <label class="d-flex align-items-center" style="gap: 0.5rem; cursor: pointer;">
-          <input type="checkbox" id="subscribe-newsletter" style="flex-shrink: 0; cursor: pointer;" />
+          <input
+            type="checkbox"
+            id="subscribe-newsletter"
+            style="flex-shrink: 0; cursor: pointer;"
+          />
           <span class="v3-text-secondary">
             Subscribe to the
-            <a href="https://fossunited.org/newsletter" target="_blank" rel="noopener noreferrer" class="underline">FOSS United newsletter</a>
+            <a
+              href="https://fossunited.org/newsletter"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline"
+              >FOSS United newsletter</a
+            >
             for updates on upcoming events and community news.
           </span>
         </label>
@@ -195,26 +200,40 @@
       <div class="mb-3">{{ chapter_branding_block(event.chapter) }}</div>
 
       <div class="d-flex flex-column" style="gap: 0.5rem;">
-        <div class="v3-text-secondary d-flex align-items-center" style="gap: 0.5rem; font-size: 0.95rem;">
+        <div
+          class="v3-text-secondary d-flex align-items-center"
+          style="gap: 0.5rem; font-size: 0.95rem;"
+        >
           <i class="ti ti-calendar" style="flex-shrink: 0;"></i>
           <span>
             {% if event.event_start_date.strftime("%Y-%m-%d") != event.event_end_date.strftime("%Y-%m-%d") %}
-              {{ event.event_start_date.strftime("%-d") }} – {{ event.event_end_date.strftime("%-d %B %Y") }}
+              {{ event.event_start_date.strftime("%-d") }}
+              – {{ event.event_end_date.strftime("%-d %B %Y") }}
             {% else %}
               {{ event.event_end_date.strftime("%-d %B %Y") }}
             {% endif %}
           </span>
         </div>
-        <div class="v3-text-secondary d-flex align-items-center" style="gap: 0.5rem; font-size: 0.95rem;">
+        <div
+          class="v3-text-secondary d-flex align-items-center"
+          style="gap: 0.5rem; font-size: 0.95rem;"
+        >
           <i class="ti ti-clock" style="flex-shrink: 0;"></i>
           <span>
-            <time datetime="{{ event.event_start_date.isoformat() }}">{{ event.event_start_date.strftime("%-I:%M %p") }}</time>
+            <time datetime="{{ event.event_start_date.isoformat() }}"
+              >{{ event.event_start_date.strftime("%-I:%M %p") }}</time
+            >
             –
-            <time datetime="{{ event.event_end_date.isoformat() }}">{{ event.event_end_date.strftime("%-I:%M %p") }}</time>
+            <time datetime="{{ event.event_end_date.isoformat() }}"
+              >{{ event.event_end_date.strftime("%-I:%M %p") }}</time
+            >
           </span>
         </div>
         {% if event.event_location %}
-          <div class="v3-text-secondary d-flex align-items-center" style="gap: 0.5rem; font-size: 0.95rem;">
+          <div
+            class="v3-text-secondary d-flex align-items-center"
+            style="gap: 0.5rem; font-size: 0.95rem;"
+          >
             <i class="ti ti-map-pin" style="flex-shrink: 0;"></i>
             <span>{{ event.event_location }}</span>
           </div>
@@ -305,24 +324,33 @@
               const subscriberEmail = data['email'] || (IS_LOGGED_IN ? frappe.session.user : '')
               const subscriberName = data['full_name'] || data['name'] || ''
               if (subscriberEmail) {
-                frappe.call({
-                  method: 'fossunited.api.emailing.listmonk_subscribe',
-                  args: { email: subscriberEmail, name: subscriberName },
-                }).catch(() => {}) // fire-and-forget
+                frappe
+                  .call({
+                    method: 'fossunited.api.emailing.listmonk_subscribe',
+                    args: { email: subscriberEmail, name: subscriberName },
+                  })
+                  .catch(() => {}) // fire-and-forget
               }
             }
 
             if (IS_LOGGED_IN === true || IS_LOGGED_IN === 'true') {
-              setTimeout(() => {
-                window.location.reload()
-              }, 2000)
+              const reload = () => window.location.reload()
+              // Reload after the user closes a server message (e.g. CoC reminder)
+              if (response._server_messages && frappe.msg_dialog) {
+                frappe.msg_dialog.custom_onhide = reload
+              } else {
+                setTimeout(reload, 2000)
+              }
             }
           }
         } catch (err) {
           isSubmitting = false
           btn.prop('disabled', false)
           btn.html(__('RSVP for this event'))
-          frappe.msgprint(__('Failed to submit RSVP. Please try again.'))
+          // Server errors already show their own message
+          if (!err?.responseJSON?._server_messages) {
+            frappe.msgprint(__('Failed to submit RSVP. Please try again.'))
+          }
         }
       })
     })
