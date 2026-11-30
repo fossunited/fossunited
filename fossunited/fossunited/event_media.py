@@ -8,6 +8,7 @@ other events can add their own wrappers later without touching the core.
 """
 
 import frappe
+from frappe.utils import sanitize_html
 from frappe.utils.caching import redis_cache
 
 from fossunited.doctype_ids import DEFAULT_USER_PHOTO, EVENT_MEDIA, PROPOSAL, SPEAKER, USER_PROFILE
@@ -294,7 +295,9 @@ def build_speaker_talks(media, key):
     talks = sorted(talks, key=lambda m: (m.edition_order, m.title))
     for m in talks:
         if m.proposal:
-            m.description = (content.get(m.proposal) or {}).get("talk_description") or ""
+            m.description = sanitize_html(
+                (content.get(m.proposal) or {}).get("talk_description") or ""
+            )
             m.references = refs.get(m.proposal, [])
             m.tier = "internal"
         elif m.proposal_route:  # external proposal (e.g. IF3)
