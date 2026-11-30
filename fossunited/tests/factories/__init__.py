@@ -1,3 +1,4 @@
+from fossunited.tests.factories.coc_violation_factory import CoCViolationFactory
 from fossunited.tests.factories.foss_chapter_event_factory import (
     FOSSChapterEventFactory,
 )
@@ -39,6 +40,7 @@ from fossunited.tests.factories.razorpay_payment_factory import RazorpayPaymentF
 from fossunited.tests.factories.user_factory import UserFactory, get_foss_profile_id
 
 __all__ = [
+    "CoCViolationFactory",
     "FOSSChapterEventFactory",
     "FOSSChapterFactory",
     "FOSSEventCFPFactory",

@@ -1,0 +1,119 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "autoincrement",
+ "creation": "2026-11-30 12:06:31.846579",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "full_name",
+  "status",
+  "violation_date",
+  "valid_till",
+  "emails",
+  "users",
+  "reason",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Full Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "violation_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Violation Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "valid_till",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Valid Till"
+  },
+  {
+   "description": "One email per line or comma-separated. \n\nWrap a regex in /.../. \nLines starting with # are comments.",
+   "fieldname": "emails",
+   "fieldtype": "Small Text",
+   "label": "Emails"
+  },
+  {
+   "description": "Linking user accounts if many",
+   "fieldname": "users",
+   "fieldtype": "Table MultiSelect",
+   "label": "Users",
+   "options": "User Group Member"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1
+  },
+  {
+   "description": "Markdown notes for documenting records",
+   "fieldname": "notes",
+   "fieldtype": "Markdown Editor",
+   "label": "Notes"
+  },
+  {
+   "default": "Block",
+   "description": "Block is to block register, and warn is to just show dialog popup and allow register.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Block\nWarn",
+   "reqd": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-11-30 13:27:08.675583",
+ "modified_by": "Administrator",
+ "module": "FOSS Profiles",
+ "name": "CoC Violation",
+ "naming_rule": "Autoincrement",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Red",
+   "title": "Block"
+  },
+  {
+   "color": "Yellow",
+   "title": "Warn"
+  }
+ ],
+ "title_field": "full_name",
+ "track_changes": 1
+}

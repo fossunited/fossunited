@@ -2,6 +2,7 @@
 # FOSSUserProfile
 USER_PROFILE = "FOSS User Profile"
 RESTRICTED_USERNAME = "Restricted Username"
+COC_VIOLATION = "CoC Violation"
 
 # FOSS Hackathon
 HACKATHON = "FOSS Hackathon"
@@ -79,3 +80,6 @@ EVENT_GRANTS = "FOSS Event Grant"
 
 # for files
 DEFAULT_USER_PHOTO = "/assets/fossunited/images/defaults/user_profile_image.png"
+
+# Emails
+COC_EMAIL = "coc@fossunited.org"
