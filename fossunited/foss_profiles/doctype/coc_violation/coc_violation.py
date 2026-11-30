@@ -11,6 +11,8 @@ from frappe.utils import escape_html, get_url_to_form, getdate, today, validate_
 from fossunited.doctype_ids import COC_EMAIL, COC_VIOLATION
 
 GMAIL_DOMAINS = ("gmail.com", "googlemail.com")
+EMAIL_INTERVAL_SECONDS = 24 * 60 * 60
+COC_PAGE = "/code-of-conduct"
 
 
 class CoCViolation(Document):
@@ -129,7 +131,8 @@ def first_match(
 def check_coc(emails: list[str], source: str) -> None:
     """Alert the CoC team when a registration matches a CoC Violation.
 
-    Throws if any match has status Block. `source` names the form,
+    Throws if any match has status Block, else shows a Warn reminder.
+    The form shows either message to the user. `source` names the form,
     e.g. "RSVP for IndiaFOSS 2026", for the alert email.
     """
     violations = find_violations(emails)
@@ -144,14 +147,24 @@ def check_coc(emails: list[str], source: str) -> None:
             matched_email=violation.matched_email,
             matched_by=violation.matched_by,
         )
+    coc_link = f'<a href="{COC_PAGE}">{_("Code of Conduct")}</a>'
     if any(violation.status == "Block" for violation in violations):
         frappe.throw(
             _(
-                "We could not process this registration. If you think this is a mistake, "
-                "write to {0}."
-            ).format(COC_EMAIL),
+                "You cannot complete this action. Please reach out to {0} if you have "
+                "questions. Read our {1}."
+            ).format(COC_EMAIL, coc_link),
             frappe.ValidationError,
+            title=_("Registration blocked"),
         )
+    frappe.msgprint(
+        _(
+            "You have a warning on record for a Code of Conduct violation. "
+            "Please make sure you follow our {0}."
+        ).format(coc_link),
+        title=_("Code of Conduct reminder"),
+        indicator="orange",
+    )
 
 
 def notify_team(violation_name: int, source: str, matched_email: str, matched_by: str) -> None:
@@ -164,6 +177,13 @@ def notify_team(violation_name: int, source: str, matched_email: str, matched_by
         _("Status: {0}").format(violation.status),
     ]
     violation.add_comment("Info", "<br>".join(lines))
+
+    # Every attempt is logged above; email at most once a day so spam stays quiet.
+    email_sent_key = f"coc_alert_email:{violation.name}"
+    if frappe.cache.get_value(email_sent_key):
+        return
+    frappe.cache.set_value(email_sent_key, 1, expires_in_sec=EMAIL_INTERVAL_SECONDS)
+
     link = get_url_to_form(COC_VIOLATION, violation.name)
     frappe.sendmail(
         recipients=[COC_EMAIL],

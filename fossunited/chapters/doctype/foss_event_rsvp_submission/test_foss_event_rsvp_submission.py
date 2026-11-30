@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import frappe
 from faker import Faker
 from frappe.tests.utils import FrappeTestCase
@@ -7,7 +9,8 @@ from fossunited.chapters.doctype.foss_event_rsvp_submission.foss_event_rsvp_subm
     remove_checkin_for_today,
     self_check_in,
 )
-from fossunited.doctype_ids import EVENT, EVENT_RSVP
+from fossunited.doctype_ids import EVENT, EVENT_RSVP, RSVP_RESPONSE
+from fossunited.tests.factories.coc_violation_factory import CoCViolationFactory
 from fossunited.tests.factories.foss_chapter_event_factory import FOSSChapterEventFactory
 from fossunited.tests.factories.foss_chapter_factory import FOSSChapterFactory
 from fossunited.tests.factories.foss_event_rsvp_factory import FOSSEventRSVPFactory
@@ -17,6 +20,13 @@ from fossunited.tests.factories.foss_event_rsvp_submission_factory import (
 from fossunited.tests.factories.user_factory import UserFactory
 
 fake = Faker()
+
+ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+NOTIFY_TEAM = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.notify_team"
+
+
+def coc_alerts(mock_enqueue):
+    return [c for c in mock_enqueue.call_args_list if c.args and c.args[0] == NOTIFY_TEAM]
 
 
 class TestFOSSEventRSVPSubmission(FrappeTestCase):
@@ -405,3 +415,46 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
 
         submission.reload()
         self.assertTrue(submission.has_checked_in_today())
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_blocked_email_cannot_rsvp(self, mock_enqueue):
+        CoCViolationFactory.create(emails="blocked@example.com")
+
+        with self.set_user("Guest"), self.assertRaises(frappe.ValidationError):
+            FOSSEventRSVPSubmissionFactory.create(
+                linked_rsvp=self.rsvp.name, email="blocked@example.com"
+            )
+
+        self.assertFalse(
+            frappe.db.exists(
+                RSVP_RESPONSE, {"linked_rsvp": self.rsvp.name, "email": "blocked@example.com"}
+            )
+        )
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_warned_email_can_rsvp(self, mock_enqueue):
+        CoCViolationFactory.create(emails="warned@example.com", status="Warn")
+
+        with self.set_user("Guest"):
+            FOSSEventRSVPSubmissionFactory.create(
+                linked_rsvp=self.rsvp.name, email="warned@example.com"
+            )
+
+        self.assertTrue(
+            frappe.db.exists(
+                RSVP_RESPONSE, {"linked_rsvp": self.rsvp.name, "email": "warned@example.com"}
+            )
+        )
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_blocked_user_cannot_rsvp_with_other_email(self, mock_enqueue):
+        CoCViolationFactory.create(users=[{"user": self.outsider_user.name}])
+
+        with self.set_user(self.outsider_user.name), self.assertRaises(frappe.ValidationError):
+            FOSSEventRSVPSubmissionFactory.create(
+                linked_rsvp=self.rsvp.name, email="fresh@example.com"
+            )
+
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)

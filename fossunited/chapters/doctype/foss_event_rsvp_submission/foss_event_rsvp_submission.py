@@ -17,6 +17,7 @@ from fossunited.api.checkins import (
 )
 from fossunited.api.emailing import handle_email_group_subscription
 from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_RSVP, RSVP_RESPONSE
+from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 logger = frappe.logger("rsvp_submission", allow_site=True, file_count=50)
 
@@ -76,6 +77,7 @@ class FOSSEventRSVPSubmission(Document):
         self.validate_rsvp_is_published()
         self.validate_event_not_concluded()
         self.validate_rsvp_not_full()
+        self.check_coc_violation()
         self.handle_submission_status()
 
     def after_insert(self):
@@ -143,6 +145,13 @@ class FOSSEventRSVPSubmission(Document):
                 _("This event has concluded. Registrations are closed."),
                 frappe.ValidationError,
             )
+
+    def check_coc_violation(self):
+        # A logged-in user may RSVP with another email, so check both.
+        emails = [self.email]
+        if frappe.session.user != "Guest":
+            emails.append(frappe.session.user)
+        check_coc(emails, f"RSVP for {self.event_name}")
 
     def close_rsvp_on_max_count(self):
         rsvp = frappe.get_doc(EVENT_RSVP, self.linked_rsvp)

@@ -16,6 +16,7 @@ from fossunited.foss_profiles.doctype.coc_violation.coc_violation import (
 from fossunited.tests.factories import CoCViolationFactory, UserFactory
 
 ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+SENDMAIL_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.sendmail"
 
 
 class TestCoCViolation(FrappeTestCase):
@@ -70,10 +71,12 @@ class TestCoCViolation(FrappeTestCase):
         mock_enqueue.assert_called_once()
 
     @patch(ENQUEUE_PATH)
-    def test_warn_alerts_without_throwing(self, mock_enqueue):
+    def test_warn_alerts_and_reminds_without_throwing(self, mock_enqueue):
         CoCViolationFactory.create(emails="warned@example.com", status="Warn")
+        frappe.local.message_log = []
         check_coc(["warned@example.com"], "RSVP for Test Event")
         mock_enqueue.assert_called_once()
+        self.assertIn("Code of Conduct reminder", str(frappe.local.message_log))
 
     def test_notify_team_logs_attempt_on_violation(self):
         violation = CoCViolationFactory.create(emails="logged@example.com")
@@ -89,3 +92,25 @@ class TestCoCViolation(FrappeTestCase):
             "content",
         )
         self.assertIn("Email used: logged@example.com", comment)
+
+    @patch(SENDMAIL_PATH)
+    def test_notify_team_emails_once_a_day_but_logs_every_attempt(self, mock_sendmail):
+        violation = CoCViolationFactory.create(emails="spam@example.com")
+        frappe.cache.delete_value(f"coc_alert_email:{violation.name}")
+
+        for _attempt in range(3):
+            notify_team(
+                violation.name,
+                "RSVP for Test Event",
+                "spam@example.com",
+                "spam@example.com (listed email)",
+            )
+
+        self.assertEqual(mock_sendmail.call_count, 1)
+        self.assertEqual(
+            frappe.db.count(
+                "Comment",
+                {"reference_doctype": COC_VIOLATION, "reference_name": str(violation.name)},
+            ),
+            3,
+        )
