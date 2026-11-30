@@ -5,7 +5,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from fossunited.doctype_ids import EVENT_TICKET, FREE_TICKET_CODE
+from fossunited.doctype_ids import EVENT, EVENT_TICKET, FREE_TICKET_CODE
+from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 TSHIRT_SKIPPED = "Skip T-shirt"
 
@@ -43,11 +44,20 @@ class EventFreeTicketApplications(Document):
 
         self.validate_email_not_used()
         coupon_data = self.validate_coupon()
+        self.check_coc_violation()
         # Claim the coupon use before creating the ticket, so a concurrent
         # redemption that lost the race never gets a ticket.
         self.update_coupon_usage()
         ticket_tier = self.get_ticket_tier(coupon_data)
         self.create_free_ticket(ticket_tier, coupon_data)
+
+    def check_coc_violation(self):
+        # Runs before the coupon is claimed, so a block leaves the coupon unused.
+        emails = [self.email]
+        if frappe.session.user != "Guest":
+            emails.append(frappe.session.user)
+        event_title = frappe.db.get_value(EVENT, self.event, "event_name")
+        check_coc(emails, f"Free ticket for {event_title}")
 
     def validate_coupon(self):
         """Ensure the provided coupon is valid and not overused."""
