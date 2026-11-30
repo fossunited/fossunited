@@ -6,6 +6,9 @@
 import { createResource } from 'frappe-ui'
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
+
+import { htmlToText } from '@/helpers/utils'
 
 const emit = defineEmits(['error'])
 const router = useRouter()
@@ -58,6 +61,13 @@ function handlePaymentFailed(response) {
 
 const createRazorpayOrderResource = createResource({
   url: 'fossunited.api.dashboard.create_razorpay_order',
+  // Server messages on success, e.g. a Code of Conduct reminder
+  onServerMessages(messages) {
+    for (const raw of messages) {
+      const { title, message } = JSON.parse(raw)
+      toast.warning(htmlToText(title), { description: htmlToText(message), duration: 15000 })
+    }
+  },
   onError(err) {
     emit('error', err)
   },

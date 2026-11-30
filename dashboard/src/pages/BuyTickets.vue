@@ -546,7 +546,7 @@ import AttendeeCard from '@/components/tickets/AttendeeCard.vue'
 import BillingForm from '@/components/tickets/BillingForm.vue'
 import TicketSummary from '@/components/tickets/TicketSummary.vue'
 import { markdownToHTML } from '@/helpers/markdown'
-import { cleanedHTML, showError } from '@/helpers/utils'
+import { cleanedHTML, htmlToText, showError } from '@/helpers/utils'
 
 const dayjs = inject('$dayjs')
 const router = useRouter()
@@ -810,7 +810,8 @@ function removeAttendee(index) {
 function onPaymentError(err) {
   const msg =
     typeof err === 'string' ? err : err?.messages?.[0] || err?.message || 'Payment failed'
-  setError(msg)
+  // The error list shows plain text, so drop HTML such as the CoC link
+  setError(htmlToText(msg))
   showError(err, 'Failed to initiate payment')
 }
 
