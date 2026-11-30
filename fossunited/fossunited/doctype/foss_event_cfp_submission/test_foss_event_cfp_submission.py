@@ -164,6 +164,26 @@ class TestFOSSEventCFPSubmission(FrappeTestCase):
 
         self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
 
+    @patch(ENQUEUE_PATH)
+    def test_coc_blocked_speaker_cannot_be_added_on_edit(self, mock_enqueue):
+        self._coc_violation(emails="blocked@example.com")
+
+        self.submission.append("speakers", speaker("blocked@example.com"))
+        with self.assertRaises(frappe.ValidationError):
+            self.submission.save()
+
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_edit_without_new_speakers_skips_check(self, mock_enqueue):
+        existing_email = self.submission.speakers[0].email
+        self._coc_violation(emails=existing_email)
+
+        self.submission.talk_title = "Edited title"
+        self.submission.save()
+
+        self.assertEqual(coc_alerts(mock_enqueue), [])
+
     # --- permission tests ---
 
     def test_owner_can_edit_l1_field(self):
