@@ -3,9 +3,9 @@
 </template>
 
 <script setup>
+import { createResource } from 'frappe-ui'
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { createResource } from 'frappe-ui'
 
 const emit = defineEmits(['error'])
 const router = useRouter()

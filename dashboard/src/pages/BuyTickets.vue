@@ -8,7 +8,7 @@
     :message="dialogError"
   />
 
-  <div v-if="event.data" class="bg-surface-gray-1 min-h-screen">
+  <div v-if="event.data" class="min-h-screen bg-surface-gray-1">
     <div class="mx-auto w-full max-w-[1100px] px-4">
       <main
         id="main-content"
@@ -26,15 +26,15 @@
 
         <div
           role="note"
-          class="flex items-center gap-2 px-3 py-2 rounded-6 border border-outline-amber-3 bg-surface-amber-1 text-ink-amber-6 text-sm self-center"
+          class="flex items-center gap-2 self-center rounded-6 border border-outline-amber-3 bg-surface-amber-1 px-3 py-2 text-sm text-ink-amber-6"
         >
-          <IconInfoCircle class="w-5 h-5 shrink-0" aria-hidden="true" />
+          <IconInfoCircle class="h-5 w-5 shrink-0" aria-hidden="true" />
           <span
             >Tickets are non-cancellable.
             <a
               href="https://fossunited.org/refund-transfer-policy"
               target="_blank"
-              class="underline font-semibold"
+              class="font-semibold underline"
               >Only transfers are allowed</a
             >
           </span>
@@ -42,13 +42,13 @@
         <!-- Form description -->
         <div
           v-if="event.data?.ticket_form_description"
-          class="my-2 prose prose-sm max-w-none bg-surface-gray-2 rounded-6 px-4 py-3"
+          class="prose prose-sm my-2 max-w-none rounded-6 bg-surface-gray-2 px-4 py-3"
           v-html="markdownToHTML(event.data.ticket_form_description)"
         ></div>
 
         <!-- Steps + Sidebar two-column -->
         <div class="flex flex-col md:flex-row md:items-start md:gap-6">
-          <div class="flex-1 min-w-0 flex flex-col gap-4">
+          <div class="flex min-w-0 flex-1 flex-col gap-4">
             <!-- Step Progress -->
             <nav aria-label="Registration steps">
               <div class="w-full space-y-[10px]">
@@ -93,7 +93,7 @@
                 <!-- Select Tiers -->
                 <div
                   v-if="currentStep === 1"
-                  class="flex flex-col gap-6 items-center"
+                  class="flex flex-col items-center gap-6"
                   role="list"
                   aria-label="Available ticket tiers"
                 >
@@ -101,7 +101,7 @@
                     v-for="tier in sortedTiers"
                     :key="tier.name"
                     role="listitem"
-                    class="bg-surface-base border border-outline-gray-2 rounded-8 flex flex-wrap items-stretch gap-3 p-4 w-full"
+                    class="flex w-full flex-wrap items-stretch gap-3 rounded-8 border border-outline-gray-2 bg-surface-base p-4"
                     :class="
                       !isTierActive(tier)
                         ? isTierComingSoon(tier)
@@ -114,19 +114,19 @@
                   >
                     <!-- Image -->
                     <div
-                      class="bg-surface-gray-1 border border-outline-gray-2 rounded-6 overflow-hidden w-[58px] h-20 md:w-[78px] md:h-[108px]"
+                      class="h-20 w-[58px] overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-gray-1 md:h-[108px] md:w-[78px]"
                       aria-hidden="true"
                     >
                       <img
                         :src="getTierImage(tier)"
                         :alt="`${tier.title} ticket`"
-                        class="w-full h-full object-contain"
+                        class="h-full w-full object-contain"
                       />
                     </div>
 
-                    <div class="flex-1 min-w-0 flex flex-col justify-evenly">
-                      <p class=" text-base-semibold text-ink-gray-9">{{ tier.title }}</p>
-                      <p class=" text-lg-semibold text-ink-gray-9">₹{{ tier.price }}</p>
+                    <div class="flex min-w-0 flex-1 flex-col justify-evenly">
+                      <p class="text-base-semibold text-ink-gray-9">{{ tier.title }}</p>
+                      <p class="text-lg-semibold text-ink-gray-9">₹{{ tier.price }}</p>
                       <div class="flex flex-wrap gap-1">
                         <Badge
                           v-if="tier.tshirt_included"
@@ -181,13 +181,13 @@
                     <!-- Counter: only shown for active tiers -->
                     <div
                       v-if="isTierActive(tier)"
-                      class="order-last md:order-none w-full md:w-auto flex items-center gap-1 justify-center md:justify-end md:self-center md:shrink-0 md:pl-2"
+                      class="order-last flex w-full items-center justify-center gap-1 md:order-none md:w-auto md:shrink-0 md:justify-end md:self-center md:pl-2"
                       :aria-label="`${tier.title} ticket quantity`"
                     >
                       <button
                         :disabled="!isTierActive(tier) || (tierCounts[tier.name] || 0) <= 0"
                         :aria-label="`Remove one ${tier.title} ticket`"
-                        class="w-10 h-10 rounded-6 border flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        class="flex h-10 w-10 items-center justify-center rounded-6 border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                         :class="
                           (tierCounts[tier.name] || 0) > 0
                             ? 'border-ink-gray-9 bg-ink-gray-9'
@@ -197,7 +197,7 @@
                       >
                         <IconMinus
                           aria-hidden="true"
-                          class="w-4 h-4"
+                          class="h-4 w-4"
                           :class="(tierCounts[tier.name] || 0) > 0 ? '' : 'text-ink-gray-9'"
                         />
                       </button>
@@ -210,7 +210,7 @@
                       <button
                         :disabled="!isTierActive(tier) || totalTickets >= MAX_SEATS"
                         :aria-label="`Add one ${tier.title} ticket`"
-                        class="w-10 h-10 rounded-6 border flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        class="flex h-10 w-10 items-center justify-center rounded-6 border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                         :class="
                           isTierActive(tier)
                             ? 'border-ink-gray-9 bg-ink-gray-9'
@@ -220,7 +220,7 @@
                       >
                         <IconPlus
                           aria-hidden="true"
-                          class="w-4 h-4"
+                          class="h-4 w-4"
                           :class="isTierActive(tier) ? '' : 'text-ink-gray-9'"
                         />
                       </button>
@@ -228,7 +228,7 @@
 
                     <div
                       v-if="tier.description"
-                      class="w-full prose prose-sm prose-p:text-xs prose-p:text-ink-gray-5 prose-p:leading-relaxed prose-p:my-0.5 max-w-full"
+                      class="prose prose-sm w-full max-w-full prose-p:my-0.5 prose-p:text-xs prose-p:leading-relaxed prose-p:text-ink-gray-5"
                       v-html="renderedDescription(tier.description)"
                     />
                   </article>
@@ -262,7 +262,7 @@
                     />
                     <div
                       v-if="customFieldsApplyToAll"
-                      class="bg-surface-base border border-outline-gray-2 rounded-6 p-6 grid grid-cols-1 md:grid-cols-2 gap-6"
+                      class="grid grid-cols-1 gap-6 rounded-6 border border-outline-gray-2 bg-surface-base p-6 md:grid-cols-2"
                     >
                       <FormControl
                         v-for="field in event.data.custom_fields"
@@ -281,27 +281,27 @@
                   <div class="flex justify-center">
                     <button
                       :disabled="totalTickets >= MAX_SEATS"
-                      class="flex items-center gap-2 bg-outline-gray-1 hover:bg-outline-gray-2 border border-outline-gray-2 rounded-6 px-5 py-2.5 text-sm-semibold uppercase tracking-wider text-ink-gray-9 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      class="bg-outline-gray-1 hover:bg-outline-gray-2 text-sm-semibold flex items-center gap-2 rounded-6 border border-outline-gray-2 px-5 py-2.5 uppercase tracking-wider text-ink-gray-9 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                       @click="addAttendee"
                     >
-                      <IconPlus class="w-5 h-5" /> Add Another Ticket
+                      <IconPlus class="h-5 w-5" /> Add Another Ticket
                     </button>
                   </div>
                 </div>
 
                 <!-- STEP 3: Verify Details -->
-                <div v-else-if="currentStep === 3" class="flex flex-wrap gap-6 justify-center">
+                <div v-else-if="currentStep === 3" class="flex flex-wrap justify-center gap-6">
                   <div
                     v-for="(attendee, idx) in attendees"
                     :key="idx"
-                    class="bg-surface-base border border-outline-gray-2 rounded-6 p-6 flex flex-col gap-5 w-full max-w-[375px]"
+                    class="flex w-full max-w-[375px] flex-col gap-5 rounded-6 border border-outline-gray-2 bg-surface-base p-6"
                   >
                     <div class="flex items-center justify-between">
-                      <span class=" text-3xl-semibold text-ink-gray-9 tracking-tight"
+                      <span class="text-3xl-semibold tracking-tight text-ink-gray-9"
                         >#{{ idx + 1 }}</span
                       >
                       <span
-                        class="bg-surface-green-1 text-ink-green-6 text-xs-semibold tracking-wider uppercase px-3 py-1.5 rounded-6"
+                        class="text-xs-semibold rounded-6 bg-surface-green-1 px-3 py-1.5 uppercase tracking-wider text-ink-green-6"
                         >{{ getTierTitle(attendee.ticket_type) }}</span
                       >
                     </div>
@@ -318,11 +318,11 @@
                           }}
                         </p>
                       </div>
-                      <div class="text-sm text-ink-gray-5 flex flex-col gap-1">
+                      <div class="flex flex-col gap-1 text-sm text-ink-gray-5">
                         <p>{{ attendee.email }}</p>
                       </div>
                     </div>
-                    <div class="flex items-center gap-6 flex-wrap">
+                    <div class="flex flex-wrap items-center gap-6">
                       <div
                         v-if="
                           isTierTshirtIncluded(attendee.ticket_type) ||
@@ -335,7 +335,7 @@
                             : 'text-ink-gray-7'
                         "
                       >
-                        <IconShirt class="w-5 h-5" aria-hidden="true" />
+                        <IconShirt class="h-5 w-5" aria-hidden="true" />
                         <span>{{
                           isTierTshirtIncluded(attendee.ticket_type)
                             ? 'T-shirt Included'
@@ -348,7 +348,7 @@
                         v-if="event.data.catering && event.data.catering !== 'None'"
                         class="flex items-center gap-1.5 text-sm text-ink-gray-7"
                       >
-                        <IconSoup class="w-5 h-5" />
+                        <IconSoup class="h-5 w-5" />
                         <span>{{ event.data.catering }} included</span>
                       </div>
                     </div>
@@ -370,14 +370,14 @@
 
             <!-- Navigation (Steps 1-3) -->
             <template v-if="currentStep !== 4">
-              <div class="flex gap-4 items-center justify-end">
+              <div class="flex items-center justify-end gap-4">
                 <Button
                   v-if="currentStep > 1"
                   label="Back"
                   size="lg"
                   variant="subtle"
                   :icon-left="IconChevronLeft"
-                  class="uppercase !font-medium"
+                  class="!font-medium uppercase"
                   @click="prevStep"
                 />
                 <Button
@@ -385,7 +385,7 @@
                   size="lg"
                   variant="solid"
                   :icon-right="IconChevronRight"
-                  class="uppercase !font-medium !px-6"
+                  class="!px-6 !font-medium uppercase"
                   :disabled="currentStep === 1 && totalTickets === 0"
                   @click="nextStep"
                 />
@@ -397,7 +397,7 @@
                 size="lg"
                 variant="subtle"
                 :icon-left="IconChevronLeft"
-                class="uppercase !font-medium"
+                class="!font-medium uppercase"
                 aria-label="Go back to verify details"
                 @click="prevStep"
               />
@@ -406,7 +406,7 @@
                 size="lg"
                 variant="solid"
                 :icon-right="IconChevronRight"
-                class="uppercase !font-medium !px-6"
+                class="!px-6 !font-medium uppercase"
                 :loading="rzpCheckout?.resource.loading"
                 aria-label="Proceed to payment"
                 @click="createOrder"
@@ -418,12 +418,12 @@
               v-if="errorMessages.length"
               role="alert"
               aria-live="assertive"
-              class="flex flex-col gap-1 p-3 rounded-6 bg-surface-red-1 border border-outline-red-3"
+              class="flex flex-col gap-1 rounded-6 border border-outline-red-3 bg-surface-red-1 p-3"
             >
               <li
                 v-for="msg in errorMessages"
                 :key="msg"
-                class="text-sm text-ink-red-6 flex items-start gap-1.5"
+                class="flex items-start gap-1.5 text-sm text-ink-red-6"
               >
                 <span class="mt-0.5 shrink-0">•</span>
                 <span>{{ msg }}</span>
@@ -432,7 +432,7 @@
           </div>
 
           <aside
-            class="hidden md:block shrink-0 w-[300px] self-start sticky top-6"
+            class="sticky top-6 hidden w-[300px] shrink-0 self-start md:block"
             aria-label="Order summary"
           >
             <TicketSummary
@@ -449,7 +449,7 @@
 
     <!-- Mobile order summary drawer -->
     <div
-      class="fixed bottom-0 inset-x-0 z-40 md:hidden bg-surface-base border-t border-outline-gray-2 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]"
+      class="fixed inset-x-0 bottom-0 z-40 border-t border-outline-gray-2 bg-surface-base shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] md:hidden"
       role="region"
       aria-label="Order summary"
     >
@@ -457,7 +457,7 @@
       <div
         v-if="mobileBarExpanded"
         id="mobile-order-summary"
-        class="px-4 pt-4 pb-2 max-h-[55vh] overflow-y-auto border-b border-outline-gray-2"
+        class="max-h-[55vh] overflow-y-auto border-b border-outline-gray-2 px-4 pb-2 pt-4"
       >
         <TicketSummary
           :active-tier-counts="activeTierCounts"
@@ -469,15 +469,15 @@
       </div>
       <!-- Always visible: total toggle row -->
       <button
-        class="w-full flex items-center justify-between px-4 py-3"
+        class="flex w-full items-center justify-between px-4 py-3"
         :aria-expanded="String(mobileBarExpanded)"
         aria-controls="mobile-order-summary"
         @click="mobileBarExpanded = !mobileBarExpanded"
       >
         <div class="text-left">
-          <p class="text-xs-semibold text-ink-gray-5 uppercase tracking-wider">Total</p>
+          <p class="text-xs-semibold uppercase tracking-wider text-ink-gray-5">Total</p>
           <p
-            class="text-md-bold text-ink-gray-9 leading-none"
+            class="text-md-bold leading-none text-ink-gray-9"
             aria-live="polite"
             :aria-label="`Total amount: ₹${summaryTotal}`"
           >
@@ -486,10 +486,10 @@
         </div>
         <IconChevronUp
           v-if="mobileBarExpanded"
-          class="w-5 h-5 text-ink-gray-5"
+          class="h-5 w-5 text-ink-gray-5"
           aria-hidden="true"
         />
-        <IconChevronDown v-else class="w-5 h-5 text-ink-gray-5" aria-hidden="true" />
+        <IconChevronDown v-else class="h-5 w-5 text-ink-gray-5" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -497,7 +497,7 @@
   <!-- Loading / Error -->
   <div
     v-else
-    class="p-5 bg-surface-gray-1 min-h-screen flex items-center justify-center"
+    class="flex min-h-screen items-center justify-center bg-surface-gray-1 p-5"
     role="status"
     aria-live="polite"
   >
@@ -507,33 +507,12 @@
       loading-text="Loading"
       aria-label="Loading event details"
     />
-    <p v-else-if="!eventName" class="text-ink-gray-8 font-medium">Event not found</p>
+    <p v-else-if="!eventName" class="font-medium text-ink-gray-8">Event not found</p>
     <p v-else-if="event.error" role="alert">Error loading event</p>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref, onMounted, watch, inject } from 'vue'
-import { useRouter } from 'vue-router'
-import {
-  createResource,
-  FormControl,
-  Switch,
-  Button,
-  usePageMeta,
-  ErrorMessage,
-  Badge,
-  Dialog,
-} from 'frappe-ui'
-import { markdownToHTML } from '@/helpers/markdown'
-import { toast } from 'vue-sonner'
-import Header from '@/components/Header.vue'
-import Breadcrumb from '@/components/Breadcrumb.vue'
-import EventHeader from '@/components/common/EventHeader.vue'
-import RazorpayCheckout from '@/components/common/RazorpayCheckout.vue'
-import AttendeeCard from '@/components/tickets/AttendeeCard.vue'
-import TicketSummary from '@/components/tickets/TicketSummary.vue'
-import BillingForm from '@/components/tickets/BillingForm.vue'
 import {
   IconInfoCircle,
   IconPlus,
@@ -545,6 +524,28 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from '@tabler/icons-vue'
+import {
+  createResource,
+  FormControl,
+  Switch,
+  Button,
+  usePageMeta,
+  ErrorMessage,
+  Badge,
+  Dialog,
+} from 'frappe-ui'
+import { computed, reactive, ref, onMounted, watch, inject } from 'vue'
+import { useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
+
+import Breadcrumb from '@/components/Breadcrumb.vue'
+import EventHeader from '@/components/common/EventHeader.vue'
+import RazorpayCheckout from '@/components/common/RazorpayCheckout.vue'
+import Header from '@/components/Header.vue'
+import AttendeeCard from '@/components/tickets/AttendeeCard.vue'
+import BillingForm from '@/components/tickets/BillingForm.vue'
+import TicketSummary from '@/components/tickets/TicketSummary.vue'
+import { markdownToHTML } from '@/helpers/markdown'
 import { cleanedHTML, showError } from '@/helpers/utils'
 
 const dayjs = inject('$dayjs')
