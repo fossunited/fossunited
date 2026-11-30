@@ -11,6 +11,7 @@ from frappe.utils import escape_html, get_url_to_form, getdate, today, validate_
 from fossunited.doctype_ids import COC_EMAIL, COC_VIOLATION
 
 GMAIL_DOMAINS = ("gmail.com", "googlemail.com")
+EMAIL_INTERVAL_SECONDS = 24 * 60 * 60
 
 
 class CoCViolation(Document):
@@ -164,6 +165,13 @@ def notify_team(violation_name: int, source: str, matched_email: str, matched_by
         _("Status: {0}").format(violation.status),
     ]
     violation.add_comment("Info", "<br>".join(lines))
+
+    # Every attempt is logged above; email at most once a day so spam stays quiet.
+    email_sent_key = f"coc_alert_email:{violation.name}"
+    if frappe.cache.get_value(email_sent_key):
+        return
+    frappe.cache.set_value(email_sent_key, 1, expires_in_sec=EMAIL_INTERVAL_SECONDS)
+
     link = get_url_to_form(COC_VIOLATION, violation.name)
     frappe.sendmail(
         recipients=[COC_EMAIL],

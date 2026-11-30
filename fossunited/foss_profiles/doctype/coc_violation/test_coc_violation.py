@@ -16,6 +16,7 @@ from fossunited.foss_profiles.doctype.coc_violation.coc_violation import (
 from fossunited.tests.factories import CoCViolationFactory, UserFactory
 
 ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+SENDMAIL_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.sendmail"
 
 
 class TestCoCViolation(FrappeTestCase):
@@ -89,3 +90,25 @@ class TestCoCViolation(FrappeTestCase):
             "content",
         )
         self.assertIn("Email used: logged@example.com", comment)
+
+    @patch(SENDMAIL_PATH)
+    def test_notify_team_emails_once_a_day_but_logs_every_attempt(self, mock_sendmail):
+        violation = CoCViolationFactory.create(emails="spam@example.com")
+        frappe.cache.delete_value(f"coc_alert_email:{violation.name}")
+
+        for _attempt in range(3):
+            notify_team(
+                violation.name,
+                "RSVP for Test Event",
+                "spam@example.com",
+                "spam@example.com (listed email)",
+            )
+
+        self.assertEqual(mock_sendmail.call_count, 1)
+        self.assertEqual(
+            frappe.db.count(
+                "Comment",
+                {"reference_doctype": COC_VIOLATION, "reference_name": str(violation.name)},
+            ),
+            3,
+        )
