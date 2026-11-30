@@ -1,11 +1,21 @@
+from unittest.mock import patch
+
 import frappe
 from faker import Faker
 from frappe.tests.utils import FrappeTestCase
 
 from fossunited.api.checkins import checkin_attendee
 from fossunited.api.tickets import get_session_user_tickets
-from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_TICKET, TICKET_TIER
+from fossunited.doctype_ids import (
+    CHAPTER,
+    COC_VIOLATION,
+    EVENT,
+    EVENT_TICKET,
+    RAZORPAY_PAYMENT,
+    TICKET_TIER,
+)
 from fossunited.tests.factories import (
+    CoCViolationFactory,
     FOSSChapterEventFactory,
     FOSSChapterFactory,
     FOSSEventTicketFactory,
@@ -15,6 +25,13 @@ from fossunited.tests.factories import (
 from fossunited.tests.factories.razorpay_payment_factory import _make_attendee
 
 fake = Faker()
+
+ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+NOTIFY_TEAM = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.notify_team"
+
+
+def coc_alerts(mock_enqueue):
+    return [c for c in mock_enqueue.call_args_list if c.args and c.args[0] == NOTIFY_TEAM]
 
 
 class TestFOSSEventTicket(FrappeTestCase):
@@ -402,3 +419,62 @@ class TestGetSessionUserTickets(FrappeTestCase):
         frappe.set_user("Administrator")
 
         self.assertEqual(tickets, [])
+
+
+class TestTicketOrderCoC(FrappeTestCase):
+    def setUp(self):
+        self.chapter = FOSSChapterFactory.create()
+        self.event = FOSSChapterEventFactory.create(
+            "with_paid_tickets",
+            chapter=self.chapter.name,
+            tiers=[{"enabled": 1, "title": "Test", "price": 100, "maximum_tickets": 10}],
+        )
+
+    def tearDown(self):
+        frappe.set_user("Administrator")
+        for payment in frappe.get_all(RAZORPAY_PAYMENT, {"document_name": self.event.name}):
+            frappe.delete_doc(RAZORPAY_PAYMENT, payment.name, force=True)
+        frappe.delete_doc(EVENT, self.event.name, force=True)
+        frappe.delete_doc(CHAPTER, self.chapter.name, force=True)
+
+    def _coc_violation(self, **fields):
+        # This class does not roll back between tests, so remove the entry after each one.
+        violation = CoCViolationFactory.create(**fields)
+        self.addCleanup(
+            frappe.delete_doc, COC_VIOLATION, violation.name, force=True, ignore_permissions=True
+        )
+        return violation
+
+    def _order(self, **overrides):
+        return RazorpayPaymentFactory.create(event=self.event.name, **overrides)
+
+    @patch(ENQUEUE_PATH)
+    def test_blocked_attendee_cannot_order(self, mock_enqueue):
+        self._coc_violation(emails="blocked@example.com")
+
+        with self.assertRaises(frappe.ValidationError):
+            self._order(
+                email="buyer@example.com",
+                attendees=[_make_attendee(), _make_attendee(email="blocked@example.com")],
+            )
+
+        self.assertFalse(frappe.db.exists(RAZORPAY_PAYMENT, {"document_name": self.event.name}))
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_blocked_buyer_cannot_order_for_others(self, mock_enqueue):
+        self._coc_violation(emails="blocked@example.com")
+
+        with self.assertRaises(frappe.ValidationError):
+            self._order(email="blocked@example.com", attendees=[_make_attendee()])
+
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_warned_attendee_can_order(self, mock_enqueue):
+        self._coc_violation(emails="warned@example.com", status="Warn")
+
+        payment = self._order(attendees=[_make_attendee(email="warned@example.com")])
+
+        self.assertTrue(frappe.db.exists(RAZORPAY_PAYMENT, payment.name))
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)

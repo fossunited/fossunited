@@ -11,6 +11,7 @@ from frappe.model.document import Document
 
 from fossunited.api.emailing import handle_email_group_subscription
 from fossunited.doctype_ids import EVENT, EVENT_TICKET, TICKET_TIER
+from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 if TYPE_CHECKING:
     from fossunited.payments.doctype.razorpay_payment.razorpay_payment import (
@@ -332,6 +333,13 @@ def validate_payment_before_insert(doc: "RazorpayPayment", event: str):
             _("Amount mismatch - please refresh and try again."),
             TicketTierMismatchError,
         )
+
+    # Check before payment: a block after capture would keep the money and give no ticket.
+    emails = [doc.email, *(attendee.get("email") for attendee in attendees)]
+    if frappe.session.user != "Guest":
+        emails.append(frappe.session.user)
+    event_title = frappe.db.get_value(EVENT, event_name, "event_name")
+    check_coc(emails, f"Tickets for {event_title}")
 
 
 def is_foss_event(doc: "RazorpayPayment"):
