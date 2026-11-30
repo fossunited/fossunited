@@ -112,7 +112,7 @@ import {
   validateSpeakerFields,
   getTransformedSubmissionFields,
 } from '@/helpers/cfp'
-import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
+import { createAbsoluteUrlFromRoute, htmlToText } from '@/helpers/utils'
 
 const curr_section = ref(0)
 const maxSectionIndex = 3
@@ -289,6 +289,13 @@ const insertProposal = createResource({
       },
     }
   },
+  // Server messages on success, e.g. a Code of Conduct reminder
+  onServerMessages(messages) {
+    for (const raw of messages) {
+      const { title, message } = JSON.parse(raw)
+      toast.warning(htmlToText(title), { description: htmlToText(message), duration: 15000 })
+    }
+  },
   onSuccess() {
     isSubmitting.value = false
     curr_section.value = 'success'
@@ -303,7 +310,8 @@ const insertProposal = createResource({
   },
   onError(err) {
     isSubmitting.value = false
-    errorMessages.value = err.message
+    // Pass the error itself so ErrorMessage shows the server's messages, links included
+    errorMessages.value = err
     showError(err, 'Error submitting the proposal')
   },
 })
