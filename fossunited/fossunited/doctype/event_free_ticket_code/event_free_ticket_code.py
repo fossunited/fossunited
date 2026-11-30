@@ -7,6 +7,7 @@ from frappe.model.document import Document
 
 from fossunited.api.chapter import check_if_chapter_or_event_core_member
 from fossunited.doctype_ids import EVENT
+from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 
 class EventFreeTicketCode(Document):
@@ -40,6 +41,7 @@ class EventFreeTicketCode(Document):
 
     def before_insert(self):
         self.validate_event_eligibility()
+        self.check_coc_violation()
         self.warn_duplicate_email()
 
     def on_trash(self):
@@ -62,6 +64,14 @@ class EventFreeTicketCode(Document):
 
         if event.event_start_date and event.event_start_date <= frappe.utils.now_datetime():
             frappe.throw(_("Free ticket codes can only be issued for upcoming Live events only."))
+
+    def check_coc_violation(self):
+        # Staff-only doctype: this stops a coupon being made (and emailed out) for a
+        # banned person, earlier than the redemption check on the application itself.
+        if not self.mapped_email:
+            return
+        event_title = frappe.db.get_value(EVENT, self.event, "event_name")
+        check_coc([self.mapped_email], f"Free ticket code for {event_title}")
 
     def sync_is_used(self):
         """Keep is_used in sync with max_count/used_count."""

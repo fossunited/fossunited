@@ -1,12 +1,15 @@
 # Copyright (c) 2025, Frappe x FOSSUnited and Contributors
 # See license.txt
 
+from unittest.mock import patch
+
 import frappe
 from faker import Faker
 from frappe.tests.utils import FrappeTestCase
 
-from fossunited.doctype_ids import CHAPTER, EVENT, FREE_TICKET_CODE
+from fossunited.doctype_ids import CHAPTER, COC_VIOLATION, EVENT, FREE_TICKET_CODE
 from fossunited.tests.factories import (
+    CoCViolationFactory,
     FOSSChapterEventFactory,
     FOSSChapterFactory,
     FreeTicketCodeFactory,
@@ -14,18 +17,59 @@ from fossunited.tests.factories import (
 
 fake = Faker()
 
+ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+NOTIFY_TEAM = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.notify_team"
+
+
+def coc_alerts(mock_enqueue):
+    return [c for c in mock_enqueue.call_args_list if c.args and c.args[0] == NOTIFY_TEAM]
+
 
 class TestEventFreeTicketCodeController(FrappeTestCase):
     def setUp(self):
         self.chapter = FOSSChapterFactory.create()
         self.event = FOSSChapterEventFactory.create("with_paid_tickets", chapter=self.chapter.name)
+        self.coc_violations = []
 
     def tearDown(self):
         frappe.set_user("Administrator")
+        # tearDown commits below, so CoC entries must be deleted here, not in addCleanup.
+        for name in self.coc_violations:
+            frappe.delete_doc(COC_VIOLATION, name, force=True, ignore_permissions=True)
         frappe.db.delete(FREE_TICKET_CODE, {"event": self.event.name})
         frappe.delete_doc(EVENT, self.event.name, force=True)
         frappe.delete_doc(CHAPTER, self.chapter.name, force=True)
         frappe.db.commit()  # nosemgrep: frappe-manual-commit — tearDown needs commit to flush deletes before next test
+
+    def _coc_violation(self, **fields):
+        violation = CoCViolationFactory.create(**fields)
+        self.coc_violations.append(violation.name)
+        return violation
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_blocked_mapped_email_cannot_get_coupon(self, mock_enqueue):
+        self._coc_violation(emails="blocked@example.com")
+
+        with self.assertRaises(frappe.ValidationError):
+            FreeTicketCodeFactory.create(event=self.event.name, mapped_email="blocked@example.com")
+
+        self.assertFalse(
+            frappe.db.exists(
+                FREE_TICKET_CODE, {"event": self.event.name, "mapped_email": "blocked@example.com"}
+            )
+        )
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_warned_mapped_email_still_gets_coupon(self, mock_enqueue):
+        self._coc_violation(emails="warned@example.com", status="Warn")
+
+        coupon = FreeTicketCodeFactory.create(
+            event=self.event.name, mapped_email="warned@example.com"
+        )
+
+        self.assertTrue(frappe.db.exists(FREE_TICKET_CODE, coupon.name))
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
 
     def test_create_coupon_with_required_fields(self):
         coupon = FreeTicketCodeFactory.create(event=self.event.name)
