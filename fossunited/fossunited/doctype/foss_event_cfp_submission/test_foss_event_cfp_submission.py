@@ -1,4 +1,5 @@
 from typing import ClassVar
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -6,6 +7,7 @@ from frappe.utils import add_to_date, now_datetime
 
 from fossunited.doctype_ids import EVENT, EVENT_CFP, PROPOSAL
 from fossunited.tests.factories import (
+    CoCViolationFactory,
     FOSSChapterEventFactory,
     FOSSChapterFactory,
     FOSSEventCFPFactory,
@@ -16,6 +18,23 @@ from fossunited.tests.factories import (
 CoreTeam = "test1@example.com"
 Reviewer = "test2@example.com"
 Submitter = "test4@example.com"
+
+ENQUEUE_PATH = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.frappe.enqueue"
+NOTIFY_TEAM = "fossunited.foss_profiles.doctype.coc_violation.coc_violation.notify_team"
+
+
+def coc_alerts(mock_enqueue):
+    return [c for c in mock_enqueue.call_args_list if c.args and c.args[0] == NOTIFY_TEAM]
+
+
+def speaker(email):
+    return {
+        "full_name": "Test Speaker",
+        "email": email,
+        "designation": "Engineer",
+        "organization": "Test Org",
+        "bio": "Test bio",
+    }
 
 
 class TestFOSSEventCFPSubmission(FrappeTestCase):
@@ -84,6 +103,59 @@ class TestFOSSEventCFPSubmission(FrappeTestCase):
         # submit path rejects but does not write; status flips only on the next read
         self.assertEqual(frappe.db.get_value(EVENT_CFP, past_cfp.name, "status"), "Live")
         past_cfp.delete(force=True)
+
+    # --- CoC violation tests ---
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_blocked_co_speaker_cannot_submit(self, mock_enqueue):
+        CoCViolationFactory.create(emails="blocked@example.com")
+
+        with self.assertRaises(frappe.ValidationError):
+            FOSSEventCFPSubmissionFactory.create(
+                linked_cfp=self.cfp.name,
+                event=self.event.name,
+                speakers=[speaker("clean@example.com"), speaker("blocked@example.com")],
+            )
+
+        self.assertFalse(
+            frappe.db.exists("CFP Submission Speaker", {"email": "blocked@example.com"})
+        )
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_warned_speaker_can_submit(self, mock_enqueue):
+        CoCViolationFactory.create(emails="warned@example.com", status="Warn")
+
+        submission = FOSSEventCFPSubmissionFactory.create(
+            linked_cfp=self.cfp.name,
+            event=self.event.name,
+            speakers=[speaker("warned@example.com")],
+        )
+
+        self.assertTrue(frappe.db.exists(PROPOSAL, submission.name))
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+
+    @patch(ENQUEUE_PATH)
+    def test_coc_blocked_account_cannot_submit_with_other_speakers(self, mock_enqueue):
+        live_cfp = FOSSEventCFPFactory.create(
+            event=self.event.name,
+            deadline=add_to_date(now_datetime(), days=1),
+            status="Live",
+        )
+        CoCViolationFactory.create(users=[{"user": Submitter}])
+
+        frappe.set_user(Submitter)
+        with self.assertRaises(frappe.ValidationError):
+            FOSSEventCFPSubmissionFactory.create(
+                linked_cfp=live_cfp.name,
+                event=self.event.name,
+                submitted_by=Submitter,
+                speakers=[speaker("clean@example.com")],
+            )
+
+        self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
+        frappe.set_user("Administrator")
+        live_cfp.delete(force=True)
 
     # --- permission tests ---
 
