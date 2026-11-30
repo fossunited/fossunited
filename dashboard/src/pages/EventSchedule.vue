@@ -1,165 +1,291 @@
 <script setup>
-import { IconArrowUpRight, IconPlus } from '@tabler/icons-vue'
+import {
+  IconArrowUpRight,
+  IconPlus,
+  IconTrash,
+  IconX,
+  IconHomeFilled,
+  IconClock,
+  IconSearch,
+  IconChevronDown,
+  IconMicrophone,
+  IconBolt,
+  IconSettings,
+  IconUsersGroup,
+  IconPresentation,
+  IconStar,
+  IconUsers,
+  IconCoffee,
+  IconCalendarEvent,
+} from '@tabler/icons-vue'
 import dayjs from 'dayjs'
-import { Breadcrumbs, createResource, FormControl, Switch } from 'frappe-ui'
-import { inject, onMounted, ref, computed, provide } from 'vue'
+import { createResource, FormControl, Dialog, ErrorMessage, DatePicker, Popover } from 'frappe-ui'
+import { List, ListGroup, ListRows, ListRow, ListCell } from 'frappe-ui/list'
+import { computed, inject, ref, watch, nextTick } from 'vue'
 import { toast } from 'vue-sonner'
 
 import DocsInfo from '@/components/DocsInfo.vue'
-import ManageDates from '@/components/event/schedule/ManageDates.vue'
-import ManageHallOptions from '@/components/event/schedule/ManageHallOptions.vue'
-import ModifyScheduleDrawer from '@/components/event/schedule/ModifyScheduleDrawer.vue'
-import ModifyScheduleItem from '@/components/event/schedule/ModifyScheduleItem.vue'
-import RenderScheduleItems from '@/components/event/schedule/RenderScheduleItems.vue'
-import { redirectRoute, isSmallScreen, toggleDocField } from '@/helpers/utils'
+import { redirectRoute } from '@/helpers/utils'
 
-// Constants for default schedule times
+// ── Category metadata ──────────────────────────────────────────────────────
+// Icon + badge colour per category. Mirrors the icon set already used for the
+// public agenda card (fossunited/templates/macros/agenda_card.html)
+const CATEGORY_META = {
+  Talk: { icon: IconMicrophone, theme: 'blue' },
+  'Lightning Talk': { icon: IconBolt, theme: 'violet' },
+  Workshop: { icon: IconSettings, theme: 'green' },
+  'Panel Discussion': { icon: IconUsersGroup, theme: 'amber' },
+  'Opening Note': { icon: IconPresentation, theme: 'amber' },
+  'Invited Talk': { icon: IconStar, theme: 'violet' },
+  'Birds of Feather(BoF)': { icon: IconUsers, theme: 'green' },
+  Break: { icon: IconCoffee, theme: 'gray' },
+  Other: { icon: IconCalendarEvent, theme: 'gray' },
+}
+const SCHEDULE_CATEGORIES = Object.keys(CATEGORY_META)
+const CATEGORIES_WITHOUT_CFP = ['Opening Note', 'Break']
+const CATEGORIES_REQUIRING_CFP = ['Lightning Talk', 'Workshop', 'Panel Discussion']
+
+function categoryMeta(category) {
+  return CATEGORY_META[category] || CATEGORY_META.Other
+}
+
 const DEFAULT_START_TIME = '10:00'
 const DEFAULT_END_TIME = '10:30'
 
 const event = inject('event')
-const schedule = computed(() => {
-  let schedule_dict = {}
 
-  event.doc?.event_schedule.forEach((schedule) => {
-    if (schedule.scheduled_date in schedule_dict) {
-      schedule_dict[schedule.scheduled_date].push(schedule)
-    } else {
-      schedule_dict[schedule.scheduled_date] = [schedule]
+// ── Schedule, grouped by date ───────────────────────────────────────────────
+const scheduleByDate = computed(() => {
+  const grouped = {}
+  for (const item of event.doc?.event_schedule || []) {
+    const date = item.scheduled_date
+    if (!date) continue
+    ;(grouped[date] ||= []).push(item)
+  }
+  for (const items of Object.values(grouped)) {
+    items.sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''))
+  }
+  return grouped
+})
+
+// Dates shown: every day in the event's own start/end range, plus any date
+// that already has a schedule item outside that range (added manually, or by
+// a CSV sync) — so a date is never derived-away out from under real data.
+const dateList = computed(() => {
+  const dates = new Set()
+  if (event.doc?.event_start_date && event.doc?.event_end_date) {
+    let cursor = dayjs(event.doc.event_start_date).startOf('day')
+    const end = dayjs(event.doc.event_end_date).startOf('day')
+    while (cursor.isSame(end) || cursor.isBefore(end)) {
+      dates.add(cursor.format('YYYY-MM-DD'))
+      cursor = cursor.add(1, 'day')
     }
-  })
-
-  Object.keys(schedule_dict).forEach((date) => {
-    schedule_dict[date].sort((a, b) => {
-      if (a.start_time == null && b.start_time == null) return 0
-      if (a.start_time == null) return 1
-      if (b.start_time == null) return -1
-      return a.start_time.localeCompare(b.start_time)
-    })
-  })
-
-  return schedule_dict
+  }
+  for (const date of Object.keys(scheduleByDate.value)) dates.add(date)
+  return [...dates].sort()
 })
 
-const linkedCfpSubmissions = computed(() => {
-  return event.doc?.event_schedule.map((schedule) => schedule.linked_cfp)
-})
-provide('linkedCfpSubmissions', linkedCfpSubmissions)
-
-const dates = computed({
-  get() {
-    return Object.keys(schedule.value)
-  },
-  set(newValue) {
-    let newDate = newValue[newValue.length - 1]
-
-    if (newDate) {
-      addScheduleItem(newDate)
-    }
-  },
-})
-const selectedDate = ref()
-
-const selectedScheduleItemIndex = ref()
-const handleModify = (item) => {
-  selectedScheduleItemIndex.value = item.idx
-  showModifyScheduleItemDrawer.value = true
+function formatDateLabel(date) {
+  return dayjs(date).format('dddd, D MMMM YYYY')
 }
 
+// ── Add / remove an extra date (outside the event's own range) ─────────────
+const extraDates = ref([])
+const datePickerRef = ref(null)
+function onDatePopoverOpen() {
+  nextTick(() => datePickerRef.value?.$el.querySelector('input')?.focus())
+}
+function addExtraDate(date, close) {
+  if (date && !dateList.value.includes(date)) extraDates.value.push(date)
+  close?.()
+}
+
+// Collapse per date, manual only — no auto-collapse by item count.
+const collapsedDates = ref(new Set())
+function isExpanded(date) {
+  return searchQuery.value.trim() ? true : !collapsedDates.value.has(date)
+}
+function toggleCollapse(date) {
+  const next = new Set(collapsedDates.value)
+  next.has(date) ? next.delete(date) : next.add(date)
+  collapsedDates.value = next
+}
+
+// DOM-side search: filters the already-loaded schedule, no server round trip.
+const searchQuery = ref('')
+const hallFilter = ref('')
+function visibleItems(date) {
+  let items = scheduleByDate.value[date] || []
+  if (hallFilter.value) items = items.filter((item) => item.hall === hallFilter.value)
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return items
+  return items.filter((item) =>
+    [item.title, item.category, item.hall].filter(Boolean).join(' ').toLowerCase().includes(q),
+  )
+}
+const visibleDates = computed(() =>
+  searchQuery.value.trim() || hallFilter.value
+    ? dateList.value.filter((date) => visibleItems(date).length)
+    : dateList.value,
+)
+
+// Sub-group a date's items by hall, in hall-options order, "No hall" last.
+function hallGroups(date) {
+  const items = visibleItems(date)
+  const halls = [...hallOptionsList.value, '']
+  return halls
+    .map((hall) => ({ hall, items: items.filter((item) => (item.hall || '') === hall) }))
+    .filter((group) => group.items.length)
+}
+
+// ── CFP submissions, approved + linked to this event only ──────────────────
 const cfpSubmissions = createResource({
   url: 'frappe.client.get_list',
-  makeParams() {
-    return {
-      doctype: 'FOSS Event CFP Submission',
-      filters: {
-        event: event.doc?.name,
-      },
-      fields: ['*'],
-      limit_page_length: 99999,
-    }
-  },
+  makeParams: () => ({
+    doctype: 'FOSS Event CFP Submission',
+    filters: { event: event.doc?.name, status: 'Approved' },
+    fields: ['name', 'talk_title', 'session_type'],
+    limit_page_length: 99999,
+  }),
+  auto: false,
 })
-onMounted(async () => {
-  await cfpSubmissions.fetch()
-})
+// Tied to the event's own identity, not mount: this route reuses one
+// component instance across different events (no :key on the parent
+// RouterView), so a mount-once fetch kept serving the first event's
+// approved list after navigating to a different one.
+watch(
+  () => event.doc?.name,
+  () => cfpSubmissions.fetch(),
+  { immediate: true },
+)
 
-provide('allCfpSubmissions', cfpSubmissions)
+// Already-linked-elsewhere proposals are excluded from the picker (one
+// proposal, one schedule slot) — except the item being edited's own current
+// value, so its existing selection still shows.
+const linkedCfpNames = computed(() =>
+  (event.doc?.event_schedule || []).map((item) => item.linked_cfp).filter(Boolean),
+)
 
-const addScheduleItem = (selectedDate) => {
-  const dateScheduleItems = schedule.value[selectedDate] || []
-
-  const lastItemWithEndTime = dateScheduleItems.filter((item) => item.end_time).pop()
-
-  const newScheduleItem = {
-    is_new: true,
-    idx: event.doc.event_schedule.length + 1,
-    title: 'Placeholder Event',
-    scheduled_date: selectedDate,
-  }
-
-  if (lastItemWithEndTime) {
-    newScheduleItem.start_time = lastItemWithEndTime.end_time
-  } else {
-    newScheduleItem.start_time = DEFAULT_START_TIME
-    newScheduleItem.end_time = DEFAULT_END_TIME
-  }
-
-  event.doc.event_schedule.push(newScheduleItem)
+function cfpOptions(currentItem) {
+  return (cfpSubmissions.data || [])
+    .filter(
+      (cfp) => !linkedCfpNames.value.includes(cfp.name) || cfp.name === currentItem?.linked_cfp,
+    )
+    .map((cfp) => ({ label: cfp.talk_title, value: cfp.name }))
 }
 
-const handleRemoveScheduleItem = (item) => {
-  event.doc.event_schedule = event.doc.event_schedule.filter(
-    (schedule) => schedule.name != item.name,
-  )
+function resolveCfp(cfpName, item) {
+  item.linked_cfp = cfpName || ''
+  if (!cfpName) return
 
-  event.doc.event_schedule.forEach((schedule, index) => {
-    schedule.idx = index + 1
+  const cfp = (cfpSubmissions.data || []).find((c) => c.name === cfpName)
+  if (!cfp) return
+  item.title = cfp.talk_title
+  item.category = cfp.session_type
+}
+
+// ── Hall options ────────────────────────────────────────────────────────────
+const hallOptionsList = computed({
+  get: () =>
+    (event.doc.hall_options || '')
+      .split('\n')
+      .map((h) => h.trim())
+      .filter(Boolean),
+  set: (list) => (event.doc.hall_options = list.join('\n')),
+})
+const newHallOption = ref('')
+function addHallOption() {
+  const option = newHallOption.value.trim()
+  if (!option || hallOptionsList.value.includes(option)) return
+  hallOptionsList.value = [...hallOptionsList.value, option]
+  newHallOption.value = ''
+  event.setValue.submit({ hall_options: event.doc.hall_options })
+}
+function removeHallOption(option) {
+  hallOptionsList.value = hallOptionsList.value.filter((o) => o !== option)
+  event.setValue.submit({ hall_options: event.doc.hall_options })
+}
+
+// ── Add / edit / delete a schedule item ─────────────────────────────────────
+const showItemDialog = ref(false)
+const selectedItem = ref(null)
+const errorMessages = ref('')
+
+function openNewItem(date) {
+  const existing = scheduleByDate.value[date] || []
+  const lastWithEnd = existing.filter((item) => item.end_time).at(-1)
+  selectedItem.value = {
+    is_new: true,
+    idx: (event.doc.event_schedule?.length || 0) + 1,
+    scheduled_date: date,
+    title: '',
+    start_time: lastWithEnd ? lastWithEnd.end_time : DEFAULT_START_TIME,
+    end_time: lastWithEnd ? '' : DEFAULT_END_TIME,
+  }
+  event.doc.event_schedule.push(selectedItem.value)
+  errorMessages.value = ''
+  showItemDialog.value = true
+}
+
+function openEditItem(item) {
+  selectedItem.value = item
+  errorMessages.value = ''
+  showItemDialog.value = true
+}
+
+function validateItem(item) {
+  const errors = []
+  if (!item.title) errors.push('Title is required')
+  if (!item.category) errors.push('Category is required')
+  if (!item.hall) errors.push('Hall is required')
+  if (!item.start_time) errors.push('Start Time is required')
+  if (!item.end_time) errors.push('End Time is required')
+
+  if (CATEGORIES_WITHOUT_CFP.includes(item.category)) item.linked_cfp = ''
+  if (CATEGORIES_REQUIRING_CFP.includes(item.category) && !item.linked_cfp) {
+    errors.push('Linked Proposal is required')
+  }
+  if (item.start_time && item.end_time && item.end_time <= item.start_time) {
+    errors.push('End Time must be after Start Time')
+  }
+  return errors
+}
+
+function reindexAndSave() {
+  event.doc.event_schedule.forEach((item, index) => {
+    delete item.is_new
+    item.idx = index + 1
   })
+  event.setValue.submit({ event_schedule: event.doc.event_schedule })
+}
 
-  selectedScheduleItemIndex.value = null
+function saveItem() {
+  const errors = validateItem(selectedItem.value)
+  if (errors.length) {
+    errorMessages.value = errors.join('\n')
+    return
+  }
+  reindexAndSave()
+  showItemDialog.value = false
+  toast.info('Schedule updated')
+}
 
-  handleUpdateSchedule()
+function discardIfNew() {
+  if (selectedItem.value?.is_new) {
+    event.doc.event_schedule = event.doc.event_schedule.filter((i) => i !== selectedItem.value)
+  }
+}
+
+const showDeleteItemDialog = ref(false)
+function deleteItem() {
+  event.doc.event_schedule = event.doc.event_schedule.filter((i) => i !== selectedItem.value)
+  reindexAndSave()
+  showDeleteItemDialog.value = false
+  showItemDialog.value = false
   toast.info('Schedule item removed')
 }
 
-const handleUpdateSchedule = () => {
-  event.doc.event_schedule.forEach((schedule) => {
-    if (schedule.is_new) {
-      delete schedule.is_new
-    }
-
-    if (schedule.linked_cfp && typeof schedule.linked_cfp === 'object') {
-      schedule.linked_cfp = schedule.linked_cfp.value
-    }
-  })
-  event.doc.event_schedule.forEach((schedule, index) => {
-    schedule.idx = index + 1
-  })
-
-  event.setValue.submit({
-    event_schedule: event.doc.event_schedule,
-  })
-}
-
-const breadcrumb_items = computed(() => {
-  return [
-    { label: event.doc?.event_name, onClick: () => redirectRoute(event.doc?.route) },
-    { label: 'Schedule' },
-  ]
-})
-
-const toggleShowSchedule = (value) =>
-  toggleDocField(
-    event,
-    'show_schedule',
-    value,
-    'Schedule visibility updated',
-    'Failed to update schedule visibility',
-  )
-
-const showModifyScheduleItemDrawer = ref(false)
-
-const saveScheduleDescription = () => {
+function saveScheduleDescription() {
   event.setValue
     .submit({ schedule_page_description: event.doc.schedule_page_description })
     .then(() => toast.success('Schedule page description updated successfully'))
@@ -168,99 +294,256 @@ const saveScheduleDescription = () => {
     )
 }
 </script>
+
 <template>
-  <div class="flex h-screen overflow-hidden">
-    <div
-      class="min-h-full overflow-y-auto border-r p-6 md:basis-1/2"
-      :class="{ 'basis-full': isSmallScreen }"
-    >
-      <Breadcrumbs class="mb-6" :items="breadcrumb_items" />
-      <div class="prose">
-        <h2 class="mb-4 font-bold">Event Schedule</h2>
-      </div>
+  <div v-if="event.doc" class="mx-auto flex max-w-2xl flex-col gap-6 p-6">
+    <div class="prose">
+      <h2 class="mb-0 font-bold">Event Schedule</h2>
+    </div>
 
-      <DocsInfo
-        message="Please find platform docs for adding event schedule"
-        docs-url="https://docs.fossunited.org/event-schedule"
-      />
+    <DocsInfo
+      message="Please find platform docs for adding event schedule"
+      docs-url="https://docs.fossunited.org/event-schedule"
+    />
 
-      <div class="my-4 flex flex-col gap-4">
-        <Switch
-          :model-value="!!event.doc.show_schedule"
-          class="max-w-md !px-0"
-          :disabled="event.setValue.loading"
-          label="Show Schedule"
-          description="Show the schedule on the event page"
-          @update:model-value="toggleShowSchedule"
-        />
-        <Button
-          class="w-fit"
-          size="sm"
-          variant="ghost"
-          label="Go to Schedule Page"
-          :icon-right="IconArrowUpRight"
-          @click="redirectRoute(`${event.doc?.route}/schedule`)"
-        />
-      </div>
-      <div class="my-4 flex flex-col gap-2">
-        <FormControl
-          v-model="event.doc.schedule_page_description"
-          type="textarea"
-          size="md"
-          label="Schedule Page Description"
-          description="Input markdown and can embed Html. Shown at the top of this event's schedule page."
-          class="[&_textarea]:min-h-[200px]"
-        />
-        <Button
-          class="w-fit"
-          size="sm"
-          label="Save Description"
-          @click="saveScheduleDescription"
-        />
-      </div>
-      <hr class="my-4" />
-      <ManageHallOptions v-if="event.doc" v-model="event.doc.hall_options" />
-      <hr class="my-4" />
-      <ManageDates
-        v-model="dates"
-        v-model:selected-date="selectedDate"
-        @update:schedule="handleUpdateSchedule"
-        @reset:selected-schedule="selectedScheduleItemIndex = null"
+    <Button
+      class="w-fit"
+      size="sm"
+      variant="ghost"
+      label="Go to Schedule Page"
+      :icon-right="IconArrowUpRight"
+      @click="redirectRoute(`${event.doc?.route}/schedule`)"
+    />
+
+    <div class="flex flex-col gap-2">
+      <span class="text-xs uppercase text-ink-gray-5">Schedule Page Description</span>
+      <FormControl
+        v-model="event.doc.schedule_page_description"
+        type="textarea"
+        size="sm"
+        description="Input markdown and can embed Html. Shown at the top of this event's schedule page."
+        class="[&_textarea]:min-h-[80px]"
       />
-      <div v-if="!selectedDate" class="mt-12 flex flex-col items-center gap-2 text-base">
-        <p class="text-ink-gray-5">Select a date to add a schedule</p>
+      <Button
+        class="w-fit"
+        size="sm"
+        variant="subtle"
+        label="Save Description"
+        @click="saveScheduleDescription"
+      />
+    </div>
+
+    <!-- Hall options -->
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center gap-2">
+        <IconHomeFilled class="h-3.5 w-3.5 text-ink-gray-5" />
+        <span class="text-xs uppercase text-ink-gray-5">Hall Options</span>
       </div>
-      <div v-if="selectedDate" class="flex flex-col gap-2">
-        <div class="prose">
-          <h3 class="font-bold">{{ dayjs(selectedDate).format('D MMM') }}</h3>
+      <div class="flex flex-wrap gap-2">
+        <div
+          v-for="option in hallOptionsList"
+          :key="option"
+          class="rounded-xs flex items-center gap-2 border bg-surface-gray-1 p-1 text-sm"
+        >
+          {{ option }}
+          <button type="button" aria-label="Delete hall" @click="removeHallOption(option)">
+            <IconX class="h-3 w-3" />
+          </button>
         </div>
-        <RenderScheduleItems
-          v-model:schedule="schedule[selectedDate]"
-          @modify-item="handleModify($event)"
+      </div>
+      <!-- Small and right under the chips, on purpose: this must not read as
+           the page search bar below. -->
+      <div class="flex gap-2">
+        <FormControl
+          v-model="newHallOption"
+          size="sm"
+          placeholder="New hall name"
+          class="w-48"
+          @keydown.enter.prevent="addHallOption"
         />
-        <Button
-          label="Add Schedule"
-          :icon-left="IconPlus"
-          @click="addScheduleItem(selectedDate)"
+        <Button size="sm" variant="subtle" label="Add" @click="addHallOption" />
+      </div>
+    </div>
+
+    <hr />
+
+    <!-- Search + hall filter -->
+    <div class="flex gap-2">
+      <FormControl
+        v-model="searchQuery"
+        size="sm"
+        placeholder="Search schedule items"
+        class="flex-1"
+      >
+        <template #prefix><IconSearch class="h-4 w-4 text-ink-gray-5" /></template>
+      </FormControl>
+      <div v-if="hallOptionsList.length > 1" class="w-40 shrink-0">
+        <FormControl
+          v-model="hallFilter"
+          type="select"
+          size="sm"
+          :options="[
+            { label: 'All halls', value: '' },
+            ...hallOptionsList.map((h) => ({ label: h, value: h })),
+          ]"
         />
       </div>
     </div>
-    <Suspense>
-      <div v-if="!isSmallScreen" class="min-h-full basis-1/2 overflow-y-auto p-6">
-        <ModifyScheduleItem
-          v-if="selectedScheduleItemIndex"
-          v-model="event.doc.event_schedule[selectedScheduleItemIndex - 1]"
-          @update:schedule="handleUpdateSchedule"
-          @delete:schedule="($event) => handleRemoveScheduleItem($event)"
+
+    <!-- Schedule, one list, grouped by date -->
+    <List class="list-row-px-3">
+      <ListGroup
+        v-for="date in visibleDates"
+        :key="date"
+        :label="formatDateLabel(date)"
+        class="mb-6"
+      >
+        <template #label>
+          <div class="flex w-full items-center justify-between">
+            <button type="button" class="flex items-center gap-1.5" @click="toggleCollapse(date)">
+              <IconChevronDown
+                class="h-3.5 w-3.5 transition-transform"
+                :class="{ '-rotate-90': !isExpanded(date) }"
+              />
+              <span>{{ formatDateLabel(date) }}</span>
+            </button>
+            <Button
+              size="sm"
+              variant="subtle"
+              :icon-left="IconPlus"
+              label="Add"
+              @click="openNewItem(date)"
+            />
+          </div>
+        </template>
+
+        <div v-show="isExpanded(date)">
+          <div v-if="!hallGroups(date).length" class="py-4 text-center text-sm text-ink-gray-5">
+            No items yet
+          </div>
+          <div
+            v-for="group in hallGroups(date)"
+            :key="group.hall || '_'"
+            :class="{ 'pl-4': hallGroups(date).length > 1 }"
+          >
+            <div
+              v-if="hallGroups(date).length > 1"
+              class="pb-1 pt-2 text-xs uppercase text-ink-gray-5 list-row-px-3"
+            >
+              {{ group.hall || 'No hall' }}
+            </div>
+            <ListRows v-slot="{ item, value }" :items="group.items" row-key="idx">
+              <ListRow :value="value" @click="openEditItem(item)">
+                <ListCell class="py-2">
+                  <div
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-gray-2"
+                  >
+                    <component :is="categoryMeta(item.category).icon" class="h-4 w-4" />
+                  </div>
+                </ListCell>
+                <ListCell class="py-2">
+                  <div class="flex min-w-0 flex-col">
+                    <span class="truncate font-medium">{{ item.title || 'Untitled' }}</span>
+                    <span class="truncate text-sm text-ink-gray-5">{{ item.category }}</span>
+                  </div>
+                </ListCell>
+                <ListCell class="justify-end whitespace-nowrap py-2 text-sm text-ink-gray-5">
+                  <IconClock class="h-3.5 w-3.5" />
+                  {{ item.start_time?.slice(0, 5) || '--:--' }}–{{
+                    item.end_time?.slice(0, 5) || '--:--'
+                  }}
+                </ListCell>
+              </ListRow>
+            </ListRows>
+          </div>
+        </div>
+      </ListGroup>
+    </List>
+
+    <Popover @open="onDatePopoverOpen">
+      <template #trigger>
+        <Button label="Add Another Date" variant="outline" :icon-left="IconPlus" class="w-fit" />
+      </template>
+      <template #default="{ close }">
+        <DatePicker
+          ref="datePickerRef"
+          placeholder="Select a date"
+          @change="(date) => addExtraDate(date, close)"
         />
-      </div>
-      <ModifyScheduleDrawer
-        v-else
-        v-model:show="showModifyScheduleItemDrawer"
-        v-model="event.doc.event_schedule[selectedScheduleItemIndex - 1]"
-        @update:schedule="handleUpdateSchedule"
-        @delete:schedule="($event) => handleRemoveScheduleItem($event)"
-      />
-    </Suspense>
+      </template>
+    </Popover>
+
+    <!-- Add / edit schedule item -->
+    <Dialog
+      v-model:open="showItemDialog"
+      :title="selectedItem?.is_new ? 'Add Schedule Item' : 'Edit Schedule Item'"
+      size="lg"
+      @after-leave="discardIfNew"
+    >
+      <template #default>
+        <div v-if="selectedItem" class="flex flex-col gap-4">
+          <FormControl
+            label="Category"
+            type="select"
+            :options="SCHEDULE_CATEGORIES"
+            :model-value="selectedItem.category"
+            @update:model-value="selectedItem.category = $event"
+          />
+          <FormControl
+            v-if="!CATEGORIES_WITHOUT_CFP.includes(selectedItem.category)"
+            label="Linked Proposal"
+            type="combobox"
+            variant="outline"
+            description="Approved submissions for this event, not already linked elsewhere."
+            :options="cfpOptions(selectedItem)"
+            :model-value="selectedItem.linked_cfp"
+            @update:model-value="resolveCfp($event, selectedItem)"
+          />
+          <FormControl v-model="selectedItem.title" label="Title" required />
+          <FormControl
+            v-model="selectedItem.hall"
+            label="Hall"
+            type="select"
+            :options="['', ...hallOptionsList]"
+          />
+          <div class="grid grid-cols-3 gap-2">
+            <FormControl
+              v-model="selectedItem.scheduled_date"
+              label="Date"
+              type="select"
+              :options="dateList.map((date) => ({ label: formatDateLabel(date), value: date }))"
+            />
+            <FormControl v-model="selectedItem.start_time" label="Start Time" type="time" />
+            <FormControl v-model="selectedItem.end_time" label="End Time" type="time" />
+          </div>
+          <FormControl v-model="selectedItem.talk_video" label="Talk Video Link" />
+          <ErrorMessage v-if="errorMessages" :message="errorMessages" />
+        </div>
+      </template>
+      <template #actions>
+        <div class="flex justify-between gap-2">
+          <Button
+            v-if="!selectedItem?.is_new"
+            theme="red"
+            variant="ghost"
+            :icon-left="IconTrash"
+            label="Delete"
+            @click="showDeleteItemDialog = true"
+          />
+          <Button variant="solid" label="Save" class="ml-auto" @click="saveItem" />
+        </div>
+      </template>
+    </Dialog>
+
+    <Dialog
+      v-model:open="showDeleteItemDialog"
+      title="Delete schedule item?"
+      message="This cannot be undone."
+      theme="red"
+      :actions="[
+        { label: 'Delete', theme: 'red', onClick: deleteItem },
+        { label: 'Cancel', onClick: () => (showDeleteItemDialog = false) },
+      ]"
+    />
   </div>
 </template>
