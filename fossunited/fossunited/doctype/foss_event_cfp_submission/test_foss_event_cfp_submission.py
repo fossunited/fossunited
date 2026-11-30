@@ -5,7 +5,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_to_date, now_datetime
 
-from fossunited.doctype_ids import EVENT, EVENT_CFP, PROPOSAL
+from fossunited.doctype_ids import COC_VIOLATION, EVENT, EVENT_CFP, PROPOSAL
 from fossunited.tests.factories import (
     CoCViolationFactory,
     FOSSChapterEventFactory,
@@ -106,9 +106,17 @@ class TestFOSSEventCFPSubmission(FrappeTestCase):
 
     # --- CoC violation tests ---
 
+    def _coc_violation(self, **fields):
+        # This class does not roll back between tests, so remove the entry after each one.
+        violation = CoCViolationFactory.create(**fields)
+        self.addCleanup(
+            frappe.delete_doc, COC_VIOLATION, violation.name, force=True, ignore_permissions=True
+        )
+        return violation
+
     @patch(ENQUEUE_PATH)
     def test_coc_blocked_co_speaker_cannot_submit(self, mock_enqueue):
-        CoCViolationFactory.create(emails="blocked@example.com")
+        self._coc_violation(emails="blocked@example.com")
 
         with self.assertRaises(frappe.ValidationError):
             FOSSEventCFPSubmissionFactory.create(
@@ -124,7 +132,7 @@ class TestFOSSEventCFPSubmission(FrappeTestCase):
 
     @patch(ENQUEUE_PATH)
     def test_coc_warned_speaker_can_submit(self, mock_enqueue):
-        CoCViolationFactory.create(emails="warned@example.com", status="Warn")
+        self._coc_violation(emails="warned@example.com", status="Warn")
 
         submission = FOSSEventCFPSubmissionFactory.create(
             linked_cfp=self.cfp.name,
@@ -142,7 +150,8 @@ class TestFOSSEventCFPSubmission(FrappeTestCase):
             deadline=add_to_date(now_datetime(), days=1),
             status="Live",
         )
-        CoCViolationFactory.create(users=[{"user": Submitter}])
+        self.addCleanup(live_cfp.delete, force=True)
+        self._coc_violation(users=[{"user": Submitter}])
 
         frappe.set_user(Submitter)
         with self.assertRaises(frappe.ValidationError):
@@ -154,8 +163,6 @@ class TestFOSSEventCFPSubmission(FrappeTestCase):
             )
 
         self.assertEqual(len(coc_alerts(mock_enqueue)), 1)
-        frappe.set_user("Administrator")
-        live_cfp.delete(force=True)
 
     # --- permission tests ---
 
