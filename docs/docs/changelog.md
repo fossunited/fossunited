@@ -13,6 +13,73 @@ Please find the TLDR reports for each month in blog posts and forum thread:
 
 > Project stats: [git commands before reading code](https://piechowski.io/post/git-commands-before-reading-code/)
 
+## November 2026
+
+November's biggest addition is a Code of Conduct enforcement system: a ban/warn list that CFP submissions and RSVPs are now checked against. Alongside it, chapters and events now separate "staff" (current team members, resolved by date) from organisers/volunteers, a permission gap that let any Chapter Team Member edit any chapter was closed, and the blog and web form pages were rebuilt on the v3 design scheme.
+
+### Code of Conduct Enforcement
+
+- [#1933](https://github.com/fossunited/fossunited/pull/1933) New **CoC Violation** doctype: records a violator's _Full Name_, emails (plain or regex match), linked user accounts, _Violation Date_, an optional _Valid Till_ for temporary bans, and a _Status_ of Block or Warn. Saving a violation notifies the CoC team by email.
+- [#1934](https://github.com/fossunited/fossunited/pull/1934) **FOSS Event RSVP Submission** is checked against the CoC Violation list before it saves. A Block stops the RSVP; a Warn lets it through and alerts the team, rate-limited to one alert per violation per 24 hours so a repeat attempt cannot flood the CoC inbox.
+- [#1937](https://github.com/fossunited/fossunited/pull/1937) **FOSS Event CFP Submission** runs the same check, on every speaker's email and the submitter's own account, both on initial submission and when a new co-speaker is added on a later edit. The CFP form shows the block message inline with a working Code of Conduct link, and the warn reminder as a toast.
+- [#1938](https://github.com/fossunited/fossunited/pull/1938) The same check now runs before a paid ticket order is created, before a free coupon ticket is claimed, and on the receiving end of a ticket transfer. The ticket-order check moved to run before the Razorpay order itself is created, so a blocked buyer is never charged. A transfer receiver's Warn does not alert the sender, since the sender is not the listed person. Checkout shows the same block/warn messaging as the RSVP and CFP forms.
+
+### Staff & Organiser Roles
+
+- [#1924](https://github.com/fossunited/fossunited/pull/1924) **FOSS United Team** gains _Joined On_/_Exited On_ dates and an _Other Profile_ link (for a staff member with two logins), replacing a manually-ticked active checkbox. `get_staff`/`is_staff`/`get_role` helpers answer "is this person staff, and in what role, as of a given date" from a 30-day cache, invalidated on any team record change.
+- [#1925](https://github.com/fossunited/fossunited/pull/1925) **FOSS Chapter** pages now show a "Staff" section separate from "Organisers", resolved against today's date. Chapter member fetching also moved from one `frappe.get_doc` call per member to a single batched query.
+- [#1926](https://github.com/fossunited/fossunited/pull/1926) Event pages show the same Staff/Volunteers split, resolved against the event's own _Event Start Date_ rather than today, so a past event keeps correct staff attribution even after someone has since left the team.
+- [#1928](https://github.com/fossunited/fossunited/pull/1928), [#1929](https://github.com/fossunited/fossunited/pull/1929) Profile privacy/activity toggles and other check-field toggles now go through one shared `toggleDocField` helper instead of each page writing its own.
+
+### Permissions & Security
+
+- [#1910](https://github.com/fossunited/fossunited/pull/1910) The `Chapter Team Member` role could edit any chapter, its team, its events, and their RSVP/CFP forms, not only its own chapter's. Edits are now scoped to chapters and events the user actually belongs to, with matching checks on child-row ownership and on moving a record between chapters/events, so a write-access share can no longer be used to bypass the scoping. Renaming or merging any of these doctypes is now restricted to System Managers. Credit: **kartik (kewonit)**.
+- [#1921](https://github.com/fossunited/fossunited/pull/1921) Closed an open-redirect gap on blog post external links, where a crafted `fossunited.org/https://...` URL could be used to redirect through a trusted domain. External blog posts now redirect via an explicit _External URL_ field instead of pattern-matching the path.
+- [#1912](https://github.com/fossunited/fossunited/pull/1912) A chapter member could send email to any event's mailing group, not only their own chapter's; this is now restricted. `get_event` in `api.dashboard` was also simplified to drop fields it never needed.
+
+### Tickets
+
+- [#1911](https://github.com/fossunited/fossunited/pull/1911) Checkout validated the tier counts a buyer paid for, but tickets were created from a separate attendees list that was never checked against it. The two are now required to match, both when payment is created and again at capture. First contribution from **kartik**.
+
+### Design Refresh
+
+- [#1884](https://github.com/fossunited/fossunited/pull/1884) Blog pages rebuilt on the v3 design scheme: dark mode, a prominent like button, Mastodon and Bluesky added to social sharing, and `v3-prose` for post typography.
+- [#1893](https://github.com/fossunited/fossunited/pull/1893) Web Form pages rebuilt on the v3 design scheme, the same way blog pages were.
+- [#1895](https://github.com/fossunited/fossunited/pull/1895) The "Submit another response" button is hidden by default on web forms; the grants/funding directory page's single-plan view now uses the full page width.
+
+### Hackathons & Listings
+
+- [#1897](https://github.com/fossunited/fossunited/pull/1897), [#1923](https://github.com/fossunited/fossunited/pull/1923) Events and hackathons gain an _Is Unlisted_ field so the team can test or iterate on one internally; an unlisted upcoming event or hackathon is hidden from the timeline, chapter page and results page, and reappears automatically once it concludes.
+- [#1898](https://github.com/fossunited/fossunited/pull/1898) Chapter, hackathon and localhost listing pages were rebuilt with their own context, since Frappe v16 removed the listing-row fallback page that v15 had silently kept working.
+- [#1899](https://github.com/fossunited/fossunited/pull/1899) The IndiaFOSS 2026 landing page shows staff in their own tab, using the designation stored on **FOSS United Team**.
+
+### Feeds
+
+- [#1922](https://github.com/fossunited/fossunited/pull/1922) RSS feed generation across the site converted to the Atom format.
+- [#1875](https://github.com/fossunited/fossunited/pull/1875) The blog's `/rss.xml` now serves a complete Atom feed with full post content, at the same URL readers already use. First contribution from **generaltony007**.
+
+### Performance & Fixes
+
+- [#1931](https://github.com/fossunited/fossunited/pull/1931) Removed an N+1 query on `api.dashboard` by making chapter event lookups a static method shared with `api.chapter`, and by narrowing the fields fetched for events and hackathons to only what the event card actually needs. Builds on an approach proposed in [#1874](https://github.com/fossunited/fossunited/pull/1874).
+- [#1885](https://github.com/fossunited/fossunited/pull/1885) Searching for a user to add to a chapter or event now matches by username or full name, case- and order-insensitively.
+- [#1892](https://github.com/fossunited/fossunited/pull/1892) Added `link_filters` to several Link fields (RSVP, Participant, Ticket Application, CFP, CFP Submission, Schedule, Ticket Transfer) so the Desk's autocomplete only offers relevant records, for example a hackathon's own projects instead of every project across every hackathon.
+- [#1882](https://github.com/fossunited/fossunited/pull/1882) OG meta tag values are now escaped and stripped before rendering, closing a gap where a doctype's own `description` field could collide with and override the page's meta description. Hackathon, grants and job pages also gained proper page titles and descriptions.
+- [#1935](https://github.com/fossunited/fossunited/pull/1935) Fixed the speakers page erroring because a Jinja helper function was not registered in the global scope.
+- [#1936](https://github.com/fossunited/fossunited/pull/1936) The event schedule management page was rebuilt as a single flat list with search, per-date collapse and hall grouping, replacing a seldom-used and confusing split-pane layout. The linked-proposal picker is now restricted to approved submissions for that event that are not already linked elsewhere.
+
+### Documentation
+
+- [#1878](https://github.com/fossunited/fossunited/pull/1878) Documented how to capture outgoing mail locally with the Mailpit tool bundled in Frappe Manager, so flows like email verification and account-deletion requests can be tested without a real SMTP server. Credits: Siddharth Bansal.
+
+---
+
+### Contributor Spotlight
+
+- **kartik (kewonit)** :: scoped chapter/event edit permissions to the owning team, and closed a gap where ticket tiers were never validated against attendees ([#1910](https://github.com/fossunited/fossunited/pull/1910), [#1911](https://github.com/fossunited/fossunited/pull/1911))
+- **generaltony007** :: full-content Atom feed for the blog, served at the existing RSS URL ([#1875](https://github.com/fossunited/fossunited/pull/1875))
+
+---
+
 ## October 2026
 
 October was an hack-break-upgrade month. The platform moved from Frappe Framework v15 to v16 (on Python 3.14) and the dashboard from frappe-ui 0.1.160 to 1.0, with Vite 6 to 8 and `pre-commit` replaced by `prek` alongside. Most of this is internal: desk changes and performance, little that a user sees. With it, every tool listed on [/stack](https://fossunited.org/stack) now runs its latest release. On the doctype side: CFP submission data model cleanup, single-use free coupons bound to their email, dynamic OG images for profiles, RSVPs, events and CFPs, and the IndiaFOSS handbook on the docs site.
