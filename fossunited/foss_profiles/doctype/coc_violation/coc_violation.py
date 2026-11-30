@@ -1,0 +1,176 @@
+# Copyright (c) 2026, Frappe x FOSSUnited and contributors
+# For license information, please see license.txt
+
+import re
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import escape_html, get_url_to_form, getdate, today, validate_email_address
+
+from fossunited.doctype_ids import COC_EMAIL, COC_VIOLATION
+
+GMAIL_DOMAINS = ("gmail.com", "googlemail.com")
+
+
+class CoCViolation(Document):
+    # begin: auto-generated types
+    # This code is auto-generated. Do not modify anything in this block.
+
+    from typing import TYPE_CHECKING
+
+    if TYPE_CHECKING:
+        from frappe.core.doctype.user_group_member.user_group_member import (
+            UserGroupMember,
+        )
+        from frappe.types import DF
+
+        emails: DF.SmallText | None
+        full_name: DF.Data
+        name: DF.Int | None
+        notes: DF.MarkdownEditor | None
+        reason: DF.SmallText
+        status: DF.Literal["Block", "Warn"]
+        users: DF.TableMultiSelect[UserGroupMember]
+        valid_till: DF.Date | None
+        violation_date: DF.Date
+    # end: auto-generated types
+
+    def validate(self):
+        emails, patterns = parse_identifiers(self.emails)
+        if not emails and not patterns and not self.users:
+            frappe.throw(_("Add at least one email, regex or user."))
+        for email in emails:
+            validate_email_address(email, throw=True)
+        for pattern in patterns:
+            try:
+                re.compile(pattern)
+            except re.error as error:
+                frappe.throw(_("Invalid regex /{0}/: {1}").format(pattern, str(error)))
+        if self.valid_till and getdate(self.valid_till) < getdate(self.violation_date):
+            frappe.throw(_("Valid Till cannot be before Violation Date."))
+
+
+def parse_identifiers(text: str | None) -> tuple[list[str], list[str]]:
+    """Split the emails field into (emails, regex patterns).
+
+    One entry per line. A line wrapped in /.../ is one regex. Other lines
+    split on commas. Lines that start with # are notes and are skipped.
+    """
+    emails, patterns = [], []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if len(line) > 2 and line.startswith("/") and line.endswith("/"):
+            patterns.append(line[1:-1])
+        else:
+            emails.extend(part.strip() for part in line.split(",") if part.strip())
+    return emails, patterns
+
+
+def normalize_email(email: str) -> str:
+    """Map email aliases to one form: drop +tags, and dots for Gmail."""
+    local, _separator, domain = email.strip().lower().partition("@")
+    local = local.split("+", 1)[0]
+    if domain in GMAIL_DOMAINS:
+        local = local.replace(".", "")
+        domain = GMAIL_DOMAINS[0]
+    return f"{local}@{domain}"
+
+
+def find_violations(emails: list[str]) -> list[frappe._dict]:
+    """Active CoC Violations that match any of these emails.
+
+    Each match carries `matched_email` and `matched_by` (the rule that hit).
+    """
+    emails = [email.strip().lower() for email in emails if email]
+    violations = frappe.get_all(
+        COC_VIOLATION,
+        or_filters=[["valid_till", "is", "not set"], ["valid_till", ">=", today()]],
+        fields=["name", "full_name", "status", "emails"],
+    )
+    if not violations:
+        return []
+    linked_users = frappe.get_all(
+        "User Group Member",
+        filters={
+            "parenttype": COC_VIOLATION,
+            "parent": ["in", [str(v.name) for v in violations]],
+        },
+        fields=["parent", "user"],
+    )
+
+    matches = []
+    for violation in violations:
+        listed, patterns = parse_identifiers(violation.emails)
+        rules = {normalize_email(email): f"{email} (listed email)" for email in listed}
+        for row in linked_users:
+            if row.parent == str(violation.name):
+                rules[normalize_email(row.user)] = f"{row.user} (linked user)"
+        hit = first_match(emails, rules, patterns)
+        if hit:
+            violation.matched_email, violation.matched_by = hit
+            matches.append(violation)
+    return matches
+
+
+def first_match(
+    emails: list[str], rules: dict[str, str], patterns: list[str]
+) -> tuple[str, str] | None:
+    """(email used, rule that caught it) for the first email that hits."""
+    for email in emails:
+        if normalize_email(email) in rules:
+            return email, rules[normalize_email(email)]
+        for pattern in patterns:
+            if re.search(pattern, email, re.IGNORECASE):
+                return email, f"/{pattern}/ (regex)"
+    return None
+
+
+def check_coc(emails: list[str], source: str) -> None:
+    """Alert the CoC team when a registration matches a CoC Violation.
+
+    Throws if any match has status Block. `source` names the form,
+    e.g. "RSVP for IndiaFOSS 2026", for the alert email.
+    """
+    violations = find_violations(emails)
+    if not violations:
+        return
+    for violation in violations:
+        # The throw below rolls back this transaction, so alert from a job.
+        frappe.enqueue(
+            "fossunited.foss_profiles.doctype.coc_violation.coc_violation.notify_team",
+            violation_name=violation.name,
+            source=source,
+            matched_email=violation.matched_email,
+            matched_by=violation.matched_by,
+        )
+    if any(violation.status == "Block" for violation in violations):
+        frappe.throw(
+            _(
+                "We could not process this registration. If you think this is a mistake, "
+                "write to {0}."
+            ).format(COC_EMAIL),
+            frappe.ValidationError,
+        )
+
+
+def notify_team(violation_name: int, source: str, matched_email: str, matched_by: str) -> None:
+    violation = frappe.get_doc(COC_VIOLATION, violation_name)
+    # Form input is untrusted; escape it before it lands in HTML.
+    lines = [
+        _("Form: {0}").format(escape_html(source)),
+        _("Email used: {0}").format(escape_html(matched_email)),
+        _("Matched by: {0}").format(escape_html(matched_by)),
+        _("Status: {0}").format(violation.status),
+    ]
+    violation.add_comment("Info", "<br>".join(lines))
+    link = get_url_to_form(COC_VIOLATION, violation.name)
+    frappe.sendmail(
+        recipients=[COC_EMAIL],
+        subject=_("CoC alert: {0} tried to register").format(violation.full_name),
+        message="<br>".join(lines) + f'<p><a href="{link}">{_("View CoC Violation")}</a></p>',
+        reference_doctype=COC_VIOLATION,
+        reference_name=violation.name,
+    )
