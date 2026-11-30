@@ -334,11 +334,13 @@ def validate_payment_before_insert(doc: "RazorpayPayment", event: str):
             TicketTierMismatchError,
         )
 
-    # Check before payment: a block after capture would keep the money and give no ticket.
-    emails = [doc.email, *(attendee.get("email") for attendee in attendees)]
+
+def check_coc_for_ticket_order(buyer_email: str, meta_data: dict, event: str):
+    """Check the buyer, attendees and logged-in account before a Razorpay order exists."""
+    emails = [buyer_email, *(attendee.get("email") for attendee in meta_data.get("attendees", []))]
     if frappe.session.user != "Guest":
         emails.append(frappe.session.user)
-    event_title = frappe.db.get_value(EVENT, event_name, "event_name")
+    event_title = frappe.db.get_value(EVENT, event, "event_name")
     check_coc(emails, f"Tickets for {event_title}")
 
 
