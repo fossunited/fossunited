@@ -114,3 +114,20 @@ class TestCoCViolation(FrappeTestCase):
             ),
             3,
         )
+
+    @patch(SENDMAIL_PATH, side_effect=frappe.OutgoingEmailError("mail queue down"))
+    def test_failed_alert_frees_the_daily_email_slot(self, mock_sendmail):
+        violation = CoCViolationFactory.create(emails="spam@example.com")
+        email_sent_key = frappe.cache.make_key(f"coc_alert_email:{violation.name}")
+        frappe.cache.delete(email_sent_key)
+
+        with self.assertRaises(frappe.OutgoingEmailError):
+            notify_team(
+                violation.name,
+                "RSVP for Test Event",
+                "spam@example.com",
+                "spam@example.com (listed email)",
+            )
+        frappe.db.rollback()
+
+        self.assertFalse(frappe.cache.exists(email_sent_key))

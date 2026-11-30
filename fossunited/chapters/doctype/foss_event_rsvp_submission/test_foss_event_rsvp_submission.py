@@ -9,7 +9,7 @@ from fossunited.chapters.doctype.foss_event_rsvp_submission.foss_event_rsvp_subm
     remove_checkin_for_today,
     self_check_in,
 )
-from fossunited.doctype_ids import EVENT, EVENT_RSVP, RSVP_RESPONSE
+from fossunited.doctype_ids import COC_VIOLATION, EVENT, EVENT_RSVP, RSVP_RESPONSE
 from fossunited.tests.factories.coc_violation_factory import CoCViolationFactory
 from fossunited.tests.factories.foss_chapter_event_factory import FOSSChapterEventFactory
 from fossunited.tests.factories.foss_chapter_factory import FOSSChapterFactory
@@ -416,9 +416,17 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
         submission.reload()
         self.assertTrue(submission.has_checked_in_today())
 
+    def _coc_violation(self, **fields):
+        # This class does not roll back between tests, so remove the entry after each one.
+        violation = CoCViolationFactory.create(**fields)
+        self.addCleanup(
+            frappe.delete_doc, COC_VIOLATION, violation.name, force=True, ignore_permissions=True
+        )
+        return violation
+
     @patch(ENQUEUE_PATH)
     def test_coc_blocked_email_cannot_rsvp(self, mock_enqueue):
-        CoCViolationFactory.create(emails="blocked@example.com")
+        self._coc_violation(emails="blocked@example.com")
 
         with self.set_user("Guest"), self.assertRaises(frappe.ValidationError):
             FOSSEventRSVPSubmissionFactory.create(
@@ -434,7 +442,7 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
 
     @patch(ENQUEUE_PATH)
     def test_coc_warned_email_can_rsvp(self, mock_enqueue):
-        CoCViolationFactory.create(emails="warned@example.com", status="Warn")
+        self._coc_violation(emails="warned@example.com", status="Warn")
 
         with self.set_user("Guest"):
             FOSSEventRSVPSubmissionFactory.create(
@@ -450,7 +458,7 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
 
     @patch(ENQUEUE_PATH)
     def test_coc_blocked_user_cannot_rsvp_with_other_email(self, mock_enqueue):
-        CoCViolationFactory.create(users=[{"user": self.outsider_user.name}])
+        self._coc_violation(users=[{"user": self.outsider_user.name}])
 
         with self.set_user(self.outsider_user.name), self.assertRaises(frappe.ValidationError):
             FOSSEventRSVPSubmissionFactory.create(

@@ -22,6 +22,7 @@ from fossunited.doctype_ids import (
     SPEAKER,
     USER_PROFILE,
 )
+from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 from fossunited.fossunited.utils import get_ograph_url, get_youtube_id, sanitize_text_content
 
 # session_type Select options, minus 'Invited Talk'.
@@ -163,9 +164,11 @@ class FOSSEventCFPSubmission(WebsiteGenerator):
         self.validate_linked_cfp_exists()
         if "System Manager" not in frappe.get_roles():
             self.validate_form_is_live()
+        self.check_coc_violation()
 
     def before_save(self):
         self.validate_proposer_edit_window()
+        self.check_coc_for_added_speakers()
         if self.has_value_changed("is_withdrawn"):
             if self.is_withdrawn and self.status == "Approved":
                 self.status = "Withdrawn"
@@ -226,6 +229,21 @@ class FOSSEventCFPSubmission(WebsiteGenerator):
                 _("New CFP submissions must start with status 'Review Pending'"),
                 frappe.ValidationError,
             )
+
+    def check_coc_violation(self) -> None:
+        emails = [speaker.email for speaker in self.speakers]
+        emails.append(frappe.session.user)
+        check_coc(emails, f"CFP for {self.event_name}")
+
+    def check_coc_for_added_speakers(self) -> None:
+        """On edit, check only speaker emails that were not on the saved proposal."""
+        saved = self.get_doc_before_save()
+        if not saved:
+            return
+        saved_emails = {speaker.email for speaker in saved.speakers}
+        added = [speaker.email for speaker in self.speakers if speaker.email not in saved_emails]
+        if added:
+            check_coc(added, f"CFP edit for {self.event_name}")
 
     def validate_linked_cfp_exists(self) -> None:
         if not frappe.db.exists(EVENT_CFP, self.linked_cfp):

@@ -179,10 +179,15 @@ def notify_team(violation_name: int, source: str, matched_email: str, matched_by
     violation.add_comment("Info", "<br>".join(lines))
 
     # Every attempt is logged above; email at most once a day so spam stays quiet.
+    # SET NX claims the slot atomically; give it back if this job rolls back.
+    # set_value has no NX, so use raw set with make_key, which adds the site prefix.
     email_sent_key = f"coc_alert_email:{violation.name}"
-    if frappe.cache.get_value(email_sent_key):
+    # nosemgrep: frappe-cache-breaks-multitenancy
+    if not frappe.cache.set(
+        frappe.cache.make_key(email_sent_key), 1, nx=True, ex=EMAIL_INTERVAL_SECONDS
+    ):
         return
-    frappe.cache.set_value(email_sent_key, 1, expires_in_sec=EMAIL_INTERVAL_SECONDS)
+    frappe.db.after_rollback.add(lambda: frappe.cache.delete_value(email_sent_key))
 
     link = get_url_to_form(COC_VIOLATION, violation.name)
     frappe.sendmail(

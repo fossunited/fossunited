@@ -89,6 +89,10 @@ export const cleanedHTML = (htmlData) => {
   return tempDiv.innerHTML
 }
 
+// Plain text of an HTML string, for toasts that cannot render HTML
+export const htmlToText = (htmlData) =>
+  new DOMParser().parseFromString(htmlData || '', 'text/html').body.textContent.trim()
+
 // True when a TipTap/rich-text HTML string has real content, false for
 // blank docs like '<p></p>', '<p>&nbsp;</p>', or whitespace-only strings.
 export const hasHtmlContent = (htmlData) => {
@@ -133,7 +137,7 @@ export function getFriendlyError(error) {
   const status = error?.response?.status ?? error?.status
   const excType = error?.exc_type
   const serverMessage =
-    Array.isArray(error?.messages) && error.messages.length ? error.messages[0] : null
+    Array.isArray(error?.messages) && error.messages.length ? htmlToText(error.messages[0]) : null
 
   if (excType === 'RateLimitExceededError' || status === 429) {
     // Frappe's own rate-limit message doesn't say how long, so we always
