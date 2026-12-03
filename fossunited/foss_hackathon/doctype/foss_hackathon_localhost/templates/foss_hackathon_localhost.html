@@ -1,5 +1,6 @@
 {% extends "templates/foss_base.html" %}
 {% from "fossunited/templates/macros/breadcrumb.html" import v3_navbar %}
+{% from "fossunited/templates/macros/chapter_branding_block.html" import chapter_branding_block %}
 
 {% block head_include %}
   {{ super() }}
@@ -145,6 +146,8 @@
 
 {% macro hero_section() %}
   <div class="mb-3">
+    {{ chapter_branding_block(doc.chapter) }}
+
     <a
       href="{{ hackathon.external_website_url or '/' + hackathon.route }}"
       class="d-inline-block mb-3 p-2 bg-white rounded"

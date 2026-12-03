@@ -55,6 +55,7 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
             FOSSEventSponsor,
         )
 
+        chapter: DF.Link | None
         city: DF.Link | None
         description: DF.TextEditor | None
         email: DF.Data | None
@@ -85,6 +86,7 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
 
     def before_save(self):
         self.set_route()
+        self.set_chapter()
         self.handle_roles()
 
     def get_context(self, context):
@@ -112,6 +114,9 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
         if not self.slug:
             self.slug = frappe.scrub(self.localhost_name)
         self.route = f"{hackathon_route}/host/{self.slug}"
+
+    def set_chapter(self):
+        self.chapter = frappe.db.get_value(HACKATHON, self.parent_hackathon, "chapter")
 
     def handle_roles(self):
         if self.is_new():

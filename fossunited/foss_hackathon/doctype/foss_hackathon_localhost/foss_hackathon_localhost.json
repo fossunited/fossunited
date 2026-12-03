@@ -18,6 +18,7 @@
     "section_break_pnbh",
     "image",
     "parent_hackathon",
+    "chapter",
     "localhost_name",
     "column_break_bvzk",
     "city",
@@ -43,6 +44,13 @@
       "options": "FOSS Hackathon",
       "reqd": 1,
       "search_index": 1
+    },
+    {
+      "fieldname": "chapter",
+      "fieldtype": "Link",
+      "label": "Chapter",
+      "options": "FOSS Chapter",
+      "read_only": 1
     },
     {
       "fieldname": "localhost_name",
