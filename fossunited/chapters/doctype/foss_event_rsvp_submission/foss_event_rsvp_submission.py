@@ -151,7 +151,7 @@ class FOSSEventRSVPSubmission(Document):
         emails = [self.email]
         if frappe.session.user != "Guest":
             emails.append(frappe.session.user)
-        check_coc(emails, f"RSVP for {self.event_name}")
+        check_coc(emails, f"RSVP for {self.event_name}", scope=RSVP_RESPONSE)
 
     def close_rsvp_on_max_count(self):
         rsvp = frappe.get_doc(EVENT_RSVP, self.linked_rsvp)
