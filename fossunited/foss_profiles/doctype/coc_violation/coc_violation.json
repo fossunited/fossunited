@@ -9,6 +9,7 @@
  "field_order": [
   "full_name",
   "status",
+  "applies_to",
   "violation_date",
   "valid_till",
   "emails",
@@ -75,12 +76,19 @@
    "label": "Status",
    "options": "Block\nWarn",
    "reqd": 1
+  },
+  {
+   "description": "Which forms this ban applies to: RSVP, CFP, or Ticket (paid and free). Leave empty to apply to every form.",
+   "fieldname": "applies_to",
+   "fieldtype": "Table MultiSelect",
+   "label": "Doctypes to Apply the action",
+   "options": "User Select Document Type"
   }
  ],
  "grid_page_length": 50,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-30 13:27:08.675583",
+ "modified": "2026-12-04 15:07:47.554375",
  "modified_by": "Administrator",
  "module": "FOSS Profiles",
  "name": "CoC Violation",
