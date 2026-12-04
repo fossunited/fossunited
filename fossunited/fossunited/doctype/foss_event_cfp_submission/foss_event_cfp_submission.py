@@ -233,7 +233,7 @@ class FOSSEventCFPSubmission(WebsiteGenerator):
     def check_coc_violation(self) -> None:
         emails = [speaker.email for speaker in self.speakers]
         emails.append(frappe.session.user)
-        check_coc(emails, f"CFP for {self.event_name}")
+        check_coc(emails, f"CFP for {self.event_name}", scope=PROPOSAL)
 
     def check_coc_for_added_speakers(self) -> None:
         """On edit, check only speaker emails that were not on the saved proposal."""
@@ -243,7 +243,7 @@ class FOSSEventCFPSubmission(WebsiteGenerator):
         saved_emails = {speaker.email for speaker in saved.speakers}
         added = [speaker.email for speaker in self.speakers if speaker.email not in saved_emails]
         if added:
-            check_coc(added, f"CFP edit for {self.event_name}")
+            check_coc(added, f"CFP edit for {self.event_name}", scope=PROPOSAL)
 
     def validate_linked_cfp_exists(self) -> None:
         if not frappe.db.exists(EVENT_CFP, self.linked_cfp):

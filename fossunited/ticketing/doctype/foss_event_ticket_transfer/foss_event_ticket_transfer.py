@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from fossunited.doctype_ids import EVENT, EVENT_TICKET
+from fossunited.doctype_ids import EVENT, EVENT_TICKET, TICKET_TRANSFER
 from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 
@@ -43,7 +43,12 @@ class FOSSEventTicketTransfer(Document):
     def check_coc_violation(self):
         # The sender is not the listed person, so skip the Warn reminder for them.
         event_title = frappe.db.get_value(EVENT, self.event, "event_name")
-        check_coc([self.receiver_email], f"Ticket transfer for {event_title}", remind_user=False)
+        check_coc(
+            [self.receiver_email],
+            f"Ticket transfer for {event_title}",
+            scope=TICKET_TRANSFER,
+            remind_user=False,
+        )
 
     def before_save(self):
         if self.has_value_changed("status"):

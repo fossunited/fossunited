@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from fossunited.api.chapter import check_if_chapter_or_event_core_member
-from fossunited.doctype_ids import EVENT
+from fossunited.doctype_ids import EVENT, FREE_TICKET_CODE
 from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 
@@ -71,7 +71,9 @@ class EventFreeTicketCode(Document):
         if not self.mapped_email:
             return
         event_title = frappe.db.get_value(EVENT, self.event, "event_name")
-        check_coc([self.mapped_email], f"Free ticket code for {event_title}")
+        check_coc(
+            [self.mapped_email], f"Free ticket code for {event_title}", scope=FREE_TICKET_CODE
+        )
 
     def sync_is_used(self):
         """Keep is_used in sync with max_count/used_count."""

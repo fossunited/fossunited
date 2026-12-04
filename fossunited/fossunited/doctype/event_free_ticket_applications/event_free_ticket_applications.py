@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from fossunited.doctype_ids import EVENT, EVENT_TICKET, FREE_TICKET_CODE
+from fossunited.doctype_ids import EVENT, EVENT_TICKET, FREE_TICKET_APPLY, FREE_TICKET_CODE
 from fossunited.foss_profiles.doctype.coc_violation.coc_violation import check_coc
 
 TSHIRT_SKIPPED = "Skip T-shirt"
@@ -57,7 +57,7 @@ class EventFreeTicketApplications(Document):
         if frappe.session.user != "Guest":
             emails.append(frappe.session.user)
         event_title = frappe.db.get_value(EVENT, self.event, "event_name")
-        check_coc(emails, f"Free ticket for {event_title}")
+        check_coc(emails, f"Free ticket for {event_title}", scope=FREE_TICKET_APPLY)
 
     def validate_coupon(self):
         """Ensure the provided coupon is valid and not overused."""
