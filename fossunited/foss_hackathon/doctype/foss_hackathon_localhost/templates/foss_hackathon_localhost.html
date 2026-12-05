@@ -146,7 +146,7 @@
 
 {% macro hero_section() %}
   <div class="mb-3">
-    {{ chapter_branding_block(doc.chapter) }}
+    {{ chapter_branding_block(chapter) }}
 
     <a
       href="{{ hackathon.external_website_url or '/' + hackathon.route }}"

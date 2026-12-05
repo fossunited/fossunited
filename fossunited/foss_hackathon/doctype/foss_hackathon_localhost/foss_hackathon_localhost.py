@@ -77,8 +77,12 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
 
     def validate(self):
         self.description = sanitize_text_content(self.description)
-        if self.chapter and not frappe.db.get_value(CHAPTER, self.chapter, "is_published"):
-            frappe.throw(_("Only published chapters can be linked to a localhost"))
+        if self.has_value_changed("chapter") and self.chapter:
+            if not self.is_chapter_published():
+                frappe.throw(_("Only published chapters can be linked to a localhost"))
+
+    def is_chapter_published(self) -> bool:
+        return bool(self.chapter and frappe.db.get_value(CHAPTER, self.chapter, "is_published"))
 
     def before_insert(self):
         member_profiles = [member.profile for member in self.organizers]
@@ -98,6 +102,7 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
             HACKATHON,
             self.parent_hackathon,
         )
+        context.chapter = self.chapter if self.is_chapter_published() else None
         context.pagetitle = f"{self.localhost_name} | {context.hackathon.hackathon_name}"
         context.description = self.description
         context.image = (

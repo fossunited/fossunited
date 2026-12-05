@@ -213,3 +213,18 @@ class TestFOSSHackathonLocalHost(FrappeTestCase):
 
         frappe.db.set_value(CHAPTER, unpublished.name, "is_published", 1)
         unpublished.delete(force=True)
+
+    def test_save_allowed_when_linked_chapter_is_unpublished(self):
+        club = FOSSChapterFactory.create()
+        new_localhost = FOSSHackathonLocalHostFactory.create(
+            parent_hackathon=self.hackathon.name,
+            chapter=club.name,
+        )
+        frappe.db.set_value(CHAPTER, club.name, "is_published", 0)
+
+        new_localhost.is_accepting_attendees = 0
+        new_localhost.save()
+
+        self.assertEqual(new_localhost.chapter, club.name)
+        new_localhost.delete(force=True)
+        club.delete(force=True)
