@@ -2,9 +2,11 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.website.website_generator import WebsiteGenerator
 
 from fossunited.doctype_ids import (
+    CHAPTER,
     HACKATHON,
     HACKATHON_LOCALHOST,
     HACKATHON_PARTICIPANT,
@@ -75,6 +77,8 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
 
     def validate(self):
         self.description = sanitize_text_content(self.description)
+        if self.chapter and not frappe.db.get_value(CHAPTER, self.chapter, "is_published"):
+            frappe.throw(_("Only published chapters can be linked to a localhost"))
 
     def before_insert(self):
         member_profiles = [member.profile for member in self.organizers]
@@ -86,7 +90,6 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
 
     def before_save(self):
         self.set_route()
-        self.set_chapter()
         self.handle_roles()
 
     def get_context(self, context):
@@ -114,9 +117,6 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
         if not self.slug:
             self.slug = frappe.scrub(self.localhost_name)
         self.route = f"{hackathon_route}/host/{self.slug}"
-
-    def set_chapter(self):
-        self.chapter = frappe.db.get_value(HACKATHON, self.parent_hackathon, "chapter")
 
     def handle_roles(self):
         if self.is_new():
