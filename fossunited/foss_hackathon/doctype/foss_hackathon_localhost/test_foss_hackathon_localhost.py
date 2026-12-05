@@ -173,13 +173,20 @@ class TestFOSSHackathonLocalHost(FrappeTestCase):
 
         return False
 
-    def test_chapter_inherited_from_parent_hackathon(self):
-        self.assertEqual(self.localhost.chapter, self.chapter.name)
+    def test_chapter_can_be_set_on_create(self):
+        new_localhost = FOSSHackathonLocalHostFactory.create(
+            parent_hackathon=self.hackathon.name,
+            chapter=self.chapter.name,
+        )
+        self.assertEqual(new_localhost.chapter, self.chapter.name)
+        new_localhost.delete(force=True)
 
-    def test_chapter_follows_parent_hackathon_change(self):
+    def test_chapter_is_not_touched_by_parent_hackathon_change(self):
         other_chapter = FOSSChapterFactory.create()
         other_hackathon = FOSSHackathonFactory.create(chapter=other_chapter.name)
 
+        self.localhost.chapter = other_chapter.name
+        self.localhost.save()
         self.localhost.parent_hackathon = other_hackathon.name
         self.localhost.save()
 
