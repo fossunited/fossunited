@@ -55,6 +55,7 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
             FOSSEventSponsor,
         )
 
+        chapter: DF.Link | None
         city: DF.Link | None
         description: DF.TextEditor | None
         email: DF.Data | None
