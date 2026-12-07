@@ -18,6 +18,7 @@
     "section_break_pnbh",
     "image",
     "parent_hackathon",
+    "chapter",
     "localhost_name",
     "column_break_bvzk",
     "city",
@@ -43,6 +44,14 @@
       "options": "FOSS Hackathon",
       "reqd": 1,
       "search_index": 1
+    },
+    {
+      "fieldname": "chapter",
+      "fieldtype": "Link",
+      "label": "Chapter",
+      "link_filters": "[[\"FOSS Chapter\", \"is_published\", \"=\", 1]]",
+      "options": "FOSS Chapter",
+      "description": "The community or FOSS Club this localhost belongs to. New links must point to a published chapter."
     },
     {
       "fieldname": "localhost_name",
@@ -169,7 +178,7 @@
   "has_web_view": 1,
   "is_published_field": "is_published",
   "links": [],
-  "modified": "2026-11-11 20:07:16.759069",
+  "modified": "2026-12-05 17:24:06.769352",
   "modified_by": "Administrator",
   "module": "FOSS Hackathon",
   "name": "FOSS Hackathon LocalHost",

@@ -2,9 +2,11 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.website.website_generator import WebsiteGenerator
 
 from fossunited.doctype_ids import (
+    CHAPTER,
     HACKATHON,
     HACKATHON_LOCALHOST,
     HACKATHON_PARTICIPANT,
@@ -55,6 +57,7 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
             FOSSEventSponsor,
         )
 
+        chapter: DF.Link | None
         city: DF.Link | None
         description: DF.TextEditor | None
         email: DF.Data | None
@@ -74,6 +77,12 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
 
     def validate(self):
         self.description = sanitize_text_content(self.description)
+        if self.has_value_changed("chapter") and self.chapter:
+            if not self.is_chapter_published():
+                frappe.throw(_("Only published chapters can be linked to a localhost"))
+
+    def is_chapter_published(self) -> bool:
+        return bool(self.chapter and frappe.db.get_value(CHAPTER, self.chapter, "is_published"))
 
     def before_insert(self):
         member_profiles = [member.profile for member in self.organizers]
@@ -93,6 +102,7 @@ class FOSSHackathonLocalHost(WebsiteGenerator):
             HACKATHON,
             self.parent_hackathon,
         )
+        context.chapter = self.chapter if self.is_chapter_published() else None
         context.pagetitle = f"{self.localhost_name} | {context.hackathon.hackathon_name}"
         context.description = self.description
         context.image = (
