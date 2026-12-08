@@ -7,7 +7,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, today
 
-from fossunited.doctype_ids import COC_VIOLATION
+from fossunited.doctype_ids import COC_VIOLATION, PROPOSAL, RSVP_RESPONSE
 from fossunited.foss_profiles.doctype.coc_violation.coc_violation import (
     check_coc,
     find_violations,
@@ -33,6 +33,12 @@ class TestCoCViolation(FrappeTestCase):
     def test_rejects_entry_with_nothing_to_match(self):
         with self.assertRaises(frappe.ValidationError):
             CoCViolationFactory.create(emails="# only a note")
+
+    def test_rejects_applies_to_outside_the_allowed_forms(self):
+        with self.assertRaises(frappe.ValidationError):
+            CoCViolationFactory.create(
+                emails="scoped@example.com", applies_to=[{"document_type": "User"}]
+            )
 
     def test_matches_gmail_alias(self):
         violation = CoCViolationFactory.create(emails="other@example.com, john.doe@gmail.com")
@@ -67,14 +73,14 @@ class TestCoCViolation(FrappeTestCase):
     def test_block_throws_and_alerts(self, mock_enqueue):
         CoCViolationFactory.create(emails="blocked@example.com")
         with self.assertRaises(frappe.ValidationError):
-            check_coc(["blocked@example.com"], "RSVP for Test Event")
+            check_coc(["blocked@example.com"], "RSVP for Test Event", scope=RSVP_RESPONSE)
         mock_enqueue.assert_called_once()
 
     @patch(ENQUEUE_PATH)
     def test_warn_alerts_and_reminds_without_throwing(self, mock_enqueue):
         CoCViolationFactory.create(emails="warned@example.com", status="Warn")
         frappe.local.message_log = []
-        check_coc(["warned@example.com"], "RSVP for Test Event")
+        check_coc(["warned@example.com"], "RSVP for Test Event", scope=RSVP_RESPONSE)
         mock_enqueue.assert_called_once()
         self.assertIn("Code of Conduct reminder", str(frappe.local.message_log))
 
@@ -82,7 +88,9 @@ class TestCoCViolation(FrappeTestCase):
     def test_warn_without_reminder_still_alerts(self, mock_enqueue):
         CoCViolationFactory.create(emails="warned@example.com", status="Warn")
         frappe.local.message_log = []
-        check_coc(["warned@example.com"], "Ticket transfer", remind_user=False)
+        check_coc(
+            ["warned@example.com"], "Ticket transfer", scope=RSVP_RESPONSE, remind_user=False
+        )
         mock_enqueue.assert_called_once()
         self.assertEqual(frappe.local.message_log, [])
 
@@ -139,3 +147,45 @@ class TestCoCViolation(FrappeTestCase):
         frappe.db.rollback()
 
         self.assertFalse(frappe.cache.exists(email_sent_key))
+
+    @patch(ENQUEUE_PATH)
+    def test_block_scoped_to_cfp_allows_rsvp_but_still_alerts(self, mock_enqueue):
+        CoCViolationFactory.create(
+            emails="scoped@example.com", applies_to=[{"document_type": PROPOSAL}]
+        )
+        frappe.local.message_log = []
+
+        check_coc(["scoped@example.com"], "RSVP for Test Event", scope=RSVP_RESPONSE)
+
+        mock_enqueue.assert_called_once()
+        self.assertEqual(frappe.local.message_log, [])
+
+    @patch(ENQUEUE_PATH)
+    def test_block_scoped_to_cfp_blocks_cfp(self, mock_enqueue):
+        CoCViolationFactory.create(
+            emails="scoped@example.com", applies_to=[{"document_type": PROPOSAL}]
+        )
+        with self.assertRaises(frappe.ValidationError):
+            check_coc(["scoped@example.com"], "CFP for Test Event", scope=PROPOSAL)
+        mock_enqueue.assert_called_once()
+
+    @patch(ENQUEUE_PATH)
+    def test_block_with_empty_applies_to_blocks_every_scope(self, mock_enqueue):
+        CoCViolationFactory.create(emails="universal@example.com")
+        with self.assertRaises(frappe.ValidationError):
+            check_coc(["universal@example.com"], "CFP for Test Event", scope=PROPOSAL)
+        mock_enqueue.assert_called_once()
+
+    @patch(ENQUEUE_PATH)
+    def test_warn_reminds_regardless_of_applies_to(self, mock_enqueue):
+        CoCViolationFactory.create(
+            emails="warned-scoped@example.com",
+            status="Warn",
+            applies_to=[{"document_type": PROPOSAL}],
+        )
+        frappe.local.message_log = []
+
+        check_coc(["warned-scoped@example.com"], "RSVP for Test Event", scope=RSVP_RESPONSE)
+
+        mock_enqueue.assert_called_once()
+        self.assertIn("Code of Conduct reminder", str(frappe.local.message_log))

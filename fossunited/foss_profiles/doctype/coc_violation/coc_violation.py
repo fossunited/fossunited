@@ -8,11 +8,31 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import escape_html, get_url_to_form, getdate, today, validate_email_address
 
-from fossunited.doctype_ids import COC_EMAIL, COC_VIOLATION
+from fossunited.doctype_ids import (
+    COC_EMAIL,
+    COC_VIOLATION,
+    EVENT_TICKET,
+    FREE_TICKET_APPLY,
+    FREE_TICKET_CODE,
+    PROPOSAL,
+    RSVP_RESPONSE,
+    TICKET_TRANSFER,
+)
 
 GMAIL_DOMAINS = ("gmail.com", "googlemail.com")
 EMAIL_INTERVAL_SECONDS = 24 * 60 * 60
 COC_PAGE = "/code-of-conduct"
+SCOPE_DOCTYPE = "User Select Document Type"
+# Every form check_coc is called from. Kept in sync with the applies_to
+# field's dropdown, narrowed in coc_violation.js via set_query.
+APPLICABLE_SCOPES = (
+    RSVP_RESPONSE,
+    PROPOSAL,
+    EVENT_TICKET,
+    FREE_TICKET_APPLY,
+    FREE_TICKET_CODE,
+    TICKET_TRANSFER,
+)
 
 
 class CoCViolation(Document):
@@ -23,8 +43,12 @@ class CoCViolation(Document):
 
     if TYPE_CHECKING:
         from frappe.core.doctype.user_group_member.user_group_member import UserGroupMember
+        from frappe.core.doctype.user_select_document_type.user_select_document_type import (
+            UserSelectDocumentType,
+        )
         from frappe.types import DF
 
+        applies_to: DF.TableMultiSelect[UserSelectDocumentType]
         emails: DF.SmallText | None
         full_name: DF.Data
         name: DF.Int | None
@@ -49,6 +73,11 @@ class CoCViolation(Document):
                 frappe.throw(_("Invalid regex /{0}/: {1}").format(pattern, str(error)))
         if self.valid_till and getdate(self.valid_till) < getdate(self.violation_date):
             frappe.throw(_("Valid Till cannot be before Violation Date."))
+        for row in self.applies_to:
+            if row.document_type not in APPLICABLE_SCOPES:
+                frappe.throw(
+                    _("{0} is not one of the forms this can apply to.").format(row.document_type)
+                )
 
 
 def parse_identifiers(text: str | None) -> tuple[list[str], list[str]]:
@@ -80,9 +109,10 @@ def normalize_email(email: str) -> str:
 
 
 def find_violations(emails: list[str]) -> list[frappe._dict]:
-    """Active CoC Violations that match any of these emails.
+    """Active CoC Violations matching any of these emails.
 
-    Each match carries `matched_email` and `matched_by` (the rule that hit).
+    Each match carries matched_email, matched_by, and applies_to
+    (empty means every form).
     """
     emails = [email.strip().lower() for email in emails if email]
     violations = frappe.get_all(
@@ -92,13 +122,16 @@ def find_violations(emails: list[str]) -> list[frappe._dict]:
     )
     if not violations:
         return []
+    violation_names = [str(v.name) for v in violations]
     linked_users = frappe.get_all(
         "User Group Member",
-        filters={
-            "parenttype": COC_VIOLATION,
-            "parent": ["in", [str(v.name) for v in violations]],
-        },
+        filters={"parenttype": COC_VIOLATION, "parent": ["in", violation_names]},
         fields=["parent", "user"],
+    )
+    scopes = frappe.get_all(
+        SCOPE_DOCTYPE,
+        filters={"parenttype": COC_VIOLATION, "parent": ["in", violation_names]},
+        fields=["parent", "document_type"],
     )
 
     matches = []
@@ -111,6 +144,9 @@ def find_violations(emails: list[str]) -> list[frappe._dict]:
         hit = first_match(emails, rules, patterns)
         if hit:
             violation.matched_email, violation.matched_by = hit
+            violation.applies_to = {
+                row.document_type for row in scopes if row.parent == str(violation.name)
+            }
             matches.append(violation)
     return matches
 
@@ -128,14 +164,11 @@ def first_match(
     return None
 
 
-def check_coc(emails: list[str], source: str, remind_user: bool = True) -> None:
-    """Alert the CoC team when a registration matches a CoC Violation.
+def check_coc(emails: list[str], source: str, scope: str, remind_user: bool = True) -> None:
+    """Block or alert on a CoC match. Throws only if applies_to covers `scope`.
 
-    Throws if any match has status Block, else shows a Warn reminder.
-    The form shows either message to the user. `source` names the form,
-    e.g. "RSVP for IndiaFOSS 2026", for the alert email. Pass
-    `remind_user=False` when the person submitting is not the one listed,
-    e.g. a ticket transfer, so they do not get the Warn reminder.
+    `source` names the form for the alert email. `remind_user=False`
+    skips the Warn message, e.g. for a ticket transfer's sender.
     """
     violations = find_violations(emails)
     if not violations:
@@ -149,8 +182,12 @@ def check_coc(emails: list[str], source: str, remind_user: bool = True) -> None:
             matched_email=violation.matched_email,
             matched_by=violation.matched_by,
         )
+
     coc_link = f'<a href="{COC_PAGE}">{_("Code of Conduct")}</a>'
-    if any(violation.status == "Block" for violation in violations):
+    blocks = any(
+        v.status == "Block" and (not v.applies_to or scope in v.applies_to) for v in violations
+    )
+    if blocks:
         frappe.throw(
             _(
                 "You cannot complete this action. Please reach out to {0} if you have "
@@ -159,16 +196,15 @@ def check_coc(emails: list[str], source: str, remind_user: bool = True) -> None:
             frappe.ValidationError,
             title=_("Registration blocked"),
         )
-    if not remind_user:
-        return
-    frappe.msgprint(
-        _(
-            "You have a warning on record for a Code of Conduct violation. "
-            "Please make sure you follow our {0}."
-        ).format(coc_link),
-        title=_("Code of Conduct reminder"),
-        indicator="orange",
-    )
+    if remind_user and any(v.status == "Warn" for v in violations):
+        frappe.msgprint(
+            _(
+                "You have a warning on record for a Code of Conduct violation. "
+                "Please make sure you follow our {0}."
+            ).format(coc_link),
+            title=_("Code of Conduct reminder"),
+            indicator="orange",
+        )
 
 
 def notify_team(violation_name: int, source: str, matched_email: str, matched_by: str) -> None:

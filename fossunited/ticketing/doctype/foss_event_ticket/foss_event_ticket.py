@@ -341,7 +341,7 @@ def check_coc_for_ticket_order(buyer_email: str, meta_data: dict, event: str):
     if frappe.session.user != "Guest":
         emails.append(frappe.session.user)
     event_title = frappe.db.get_value(EVENT, event, "event_name")
-    check_coc(emails, f"Tickets for {event_title}")
+    check_coc(emails, f"Tickets for {event_title}", scope=EVENT_TICKET)
 
 
 def is_foss_event(doc: "RazorpayPayment"):
