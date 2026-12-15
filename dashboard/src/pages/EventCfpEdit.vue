@@ -1,5 +1,10 @@
 <template>
   <div v-if="cfp_form.data && cfp.doc" class="flex flex-col gap-8 px-4 py-8 md:p-8">
+    <MessageBanner
+      v-if="showReopenNudge"
+      variant="warning"
+      message="Deadline is in the future, but the form is still Closed. Click Publish Form to accept submissions again."
+    />
     <div class="flex flex-row justify-end gap-2">
       <Button
         class="w-fit"
@@ -279,6 +284,7 @@ import { toast } from 'vue-sonner'
 
 import CopyToClipboardComponent from '@/components/CopyToClipboardComponent.vue'
 import FormActionBar from '@/components/FormActionBar.vue'
+import MessageBanner from '@/components/ui/MessageBanner.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
 import { SESSION_TYPES, isSessionTypeAllowed, getUpdatedAllowedSessionTypes } from '@/helpers/cfp'
 
@@ -299,6 +305,12 @@ const event = inject('event')
 
 const getCfpRoute = computed(() => {
   return `${window.location.origin}/${event.doc.route}/cfp`
+})
+
+const showReopenNudge = computed(() => {
+  return (
+    cfp.doc?.status === 'Closed' && !!cfp.doc?.deadline && new Date(cfp.doc.deadline) > new Date()
+  )
 })
 
 const standard_fields = [
