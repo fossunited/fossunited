@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import add_to_date, now_datetime
 
 from fossunited.doctype_ids import (
     CAMPAIGN,
@@ -231,6 +232,21 @@ class TestFOSSChapterEvent(FrappeTestCase):
             frappe.delete_doc(EVENT_CFP, cfp.name, force=True)
             frappe.delete_doc(USER_PROFILE, profile_id, force=True)
             frappe.delete_doc("User", linked_user.name, force=True)
+
+    def test_cfp_status_block_hides_past_deadline_even_if_status_still_live(self):
+        """status="Live" is only flipped to "Closed" lazily, by the dashboard CFP
+        route. A page that reads the raw status field (like this one) must also
+        check the deadline itself, or it shows a stale "open for submissions"
+        badge after the deadline has passed but before that lazy flip ran."""
+        cfp = FOSSEventCFPFactory.create(
+            event=self.event.name,
+            status="Live",
+            deadline=add_to_date(now_datetime(), days=-1),
+        )
+        try:
+            self.assertFalse(self.event.get_cfp_status_block()["is_published"])
+        finally:
+            frappe.delete_doc(EVENT_CFP, cfp.name, force=True)
 
 
 class TestFeedbackEmail(FrappeTestCase):

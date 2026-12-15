@@ -1,5 +1,10 @@
 <template>
   <div v-if="cfp_form.data && cfp.doc" class="flex flex-col gap-8 px-4 py-8 md:p-8">
+    <MessageBanner
+      v-if="showReopenNudge"
+      variant="warning"
+      message="Deadline is in the future, but the form is still Closed. Click Publish Form to accept submissions again."
+    />
     <div class="flex flex-row justify-end gap-2">
       <Button
         class="w-fit"
@@ -82,9 +87,10 @@
         <div class="flex flex-col gap-2">
           <FormControl
             v-model="cfp.doc.deadline"
-            type="datetime-local"
+            type="datetime"
             label="Submission Deadline"
             size="md"
+            @change="onDeadlineChange"
           />
           <span class="text-sm text-ink-gray-5"
             >The form auto-closes once this date and time passes. Leave empty to keep it open and
@@ -279,6 +285,7 @@ import { toast } from 'vue-sonner'
 
 import CopyToClipboardComponent from '@/components/CopyToClipboardComponent.vue'
 import FormActionBar from '@/components/FormActionBar.vue'
+import MessageBanner from '@/components/ui/MessageBanner.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
 import { SESSION_TYPES, isSessionTypeAllowed, getUpdatedAllowedSessionTypes } from '@/helpers/cfp'
 
@@ -299,6 +306,11 @@ const event = inject('event')
 
 const getCfpRoute = computed(() => {
   return `${window.location.origin}/${event.doc.route}/cfp`
+})
+
+const showReopenNudge = computed(() => {
+  const saved = cfp.originalDoc
+  return saved?.status === 'Closed' && !!saved?.deadline && new Date(saved.deadline) > new Date()
 })
 
 const standard_fields = [
@@ -390,6 +402,14 @@ watch(cfp_form, (newForm) => {
     },
   })
 })
+
+// DateTimePicker defaults a date-only pick to 00:00:00 (start of day), which
+// reads as "deadline already passed" for that date. Bump it to end-of-day.
+const onDeadlineChange = (value) => {
+  if (value && value.endsWith(' 00:00:00')) {
+    cfp.doc.deadline = value.slice(0, 10) + ' 23:59:50'
+  }
+}
 
 const emit = defineEmits(['reloadDoc'])
 const togglePublishForm = () => {

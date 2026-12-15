@@ -48,7 +48,7 @@ class FOSSEventCFP(Document):
 
     def is_past_deadline(self) -> bool:
         """True when a deadline is set and has already passed (full datetime precision)."""
-        return bool(self.deadline and get_datetime(self.deadline) < now_datetime())
+        return cfp_deadline_passed(self.deadline)
 
     def close_if_past_deadline(self) -> bool:
         """Lazily flip Live -> Closed once the deadline has passed.
@@ -101,3 +101,13 @@ class FOSSEventCFP(Document):
                     "full_name": reviewer.full_name,
                 },
             )
+
+
+def cfp_deadline_passed(deadline) -> bool:
+    """True when a deadline is set and has already passed (full datetime precision).
+
+    Single source of truth for "is this CFP past its deadline": reused by
+    FOSSEventCFP.is_past_deadline() and by any caller that only has
+    (status, deadline) from a raw query, without loading the full document.
+    """
+    return bool(deadline and get_datetime(deadline) < now_datetime())
