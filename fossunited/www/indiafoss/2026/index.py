@@ -385,10 +385,11 @@ def _get_cta_buttons(event, cfp, custom=None):
     if event.show_schedule:
         base = [_btn("See Schedule", "/indiafoss/schedule", primary=True)]
         return [*base, {**tickets, "primary": False}] if tickets_live else base
-    if cfp and cfp.status == "Closed":
+    cfp_is_live = bool(cfp) and cfp.status == "Live" and not cfp.is_past_deadline()
+    if cfp and not cfp_is_live:
         proposals = _btn("View Proposals", "/indiafoss/talks")
         return [tickets, proposals] if tickets_live else [{**proposals, "primary": True}]
-    if cfp and cfp.status == "Live":
+    if cfp_is_live:
         propose = _btn("Propose a Talk", "/indiafoss/cfp")
         return [tickets, propose] if tickets_live else [{**propose, "primary": True}]
     return [tickets] if tickets_live else []

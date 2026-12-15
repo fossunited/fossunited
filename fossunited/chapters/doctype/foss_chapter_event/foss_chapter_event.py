@@ -25,6 +25,7 @@ from fossunited.doctype_ids import (
     SPEAKER,
     USER_PROFILE,
 )
+from fossunited.fossunited.doctype.foss_event_cfp.foss_event_cfp import cfp_deadline_passed
 from fossunited.fossunited.doctype.foss_united_team.foss_united_team import get_staff, is_staff
 from fossunited.fossunited.utils import get_event_sponsors, get_ograph_url, get_youtube_id
 
@@ -444,7 +445,7 @@ class FOSSChapterEvent(WebsiteGenerator):
         return {
             "has_doc": True,
             "form_route": f"{self.route}/cfp",
-            "is_published": cfp.status == "Live",
+            "is_published": cfp.status == "Live" and not cfp_deadline_passed(cfp.deadline),
             "closing_soon": closing_soon,
             "deadline": cfp.deadline.strftime("%d %b %Y") if cfp.deadline else None,
         }
