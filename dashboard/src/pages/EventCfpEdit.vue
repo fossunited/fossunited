@@ -87,9 +87,10 @@
         <div class="flex flex-col gap-2">
           <FormControl
             v-model="cfp.doc.deadline"
-            type="datetime-local"
+            type="datetime"
             label="Submission Deadline"
             size="md"
+            @change="onDeadlineChange"
           />
           <span class="text-sm text-ink-gray-5"
             >The form auto-closes once this date and time passes. Leave empty to keep it open and
@@ -308,9 +309,8 @@ const getCfpRoute = computed(() => {
 })
 
 const showReopenNudge = computed(() => {
-  return (
-    cfp.doc?.status === 'Closed' && !!cfp.doc?.deadline && new Date(cfp.doc.deadline) > new Date()
-  )
+  const saved = cfp.originalDoc
+  return saved?.status === 'Closed' && !!saved?.deadline && new Date(saved.deadline) > new Date()
 })
 
 const standard_fields = [
@@ -402,6 +402,14 @@ watch(cfp_form, (newForm) => {
     },
   })
 })
+
+// DateTimePicker defaults a date-only pick to 00:00:00 (start of day), which
+// reads as "deadline already passed" for that date. Bump it to end-of-day.
+const onDeadlineChange = (value) => {
+  if (value && value.endsWith(' 00:00:00')) {
+    cfp.doc.deadline = value.slice(0, 10) + ' 23:59:50'
+  }
+}
 
 const emit = defineEmits(['reloadDoc'])
 const togglePublishForm = () => {
