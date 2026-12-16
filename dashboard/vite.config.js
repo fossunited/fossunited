@@ -1,9 +1,10 @@
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
 import path from 'path'
-import frappeui from 'frappe-ui/vite'
 
-const appName = path.basename(path.resolve('..'))
+import vue from '@vitejs/plugin-vue'
+import frappeui from 'frappe-ui/vite'
+import { defineConfig } from 'vite'
+
+const appName = 'fossunited'
 const outDir = `../${appName}/public/dashboard`
 
 // https://vitejs.dev/config/
