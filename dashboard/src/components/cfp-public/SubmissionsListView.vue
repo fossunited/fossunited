@@ -13,11 +13,6 @@ import SubmissionsList from './SubmissionsList.vue'
 
 const route = useRoute()
 
-const filters = useStorage(`submission-filters:${route.params.route}`, {})
-const sortBy = useStorage(`submission-sort:${route.params.route}`, 'creation_desc')
-const searchTitle = ref('')
-const debouncedSearch = ref([])
-
 const SORT_OPTIONS = [
   { label: 'Newest', value: 'creation_desc' },
   { label: 'Oldest', value: 'creation_asc' },
@@ -25,6 +20,15 @@ const SORT_OPTIONS = [
   { label: 'Title A–Z', value: 'title_asc' },
   { label: 'Title Z–A', value: 'title_desc' },
 ]
+const SUPPORTED_SORT_VALUES = new Set(SORT_OPTIONS.map((o) => o.value))
+
+const filters = useStorage(`submission-filters:${route.params.route}`, {})
+const sortBy = useStorage(`submission-sort:${route.params.route}`, 'creation_desc')
+if (!SUPPORTED_SORT_VALUES.has(sortBy.value)) {
+  sortBy.value = 'creation_desc'
+}
+const searchTitle = ref('')
+const debouncedSearch = ref([])
 
 const props = defineProps({
   eventId: { type: String, required: true },

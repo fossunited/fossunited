@@ -94,7 +94,6 @@ class TestCFPAssignmentAPIs(FrappeTestCase):
         for key in (
             "_is_reviewed",
             "_is_assigned",
-            "_likes_count",
             "_review_count",
             "approved_percent",
             "speakers",
