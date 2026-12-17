@@ -52,13 +52,6 @@
 </div></div>
 {% endblock %}
 
-{% macro like_button() %}
-<div class="v3-border v3-bg-card rounded d-inline-flex align-items-center px-2" style="height:35px;">
-  {% include "templates/includes/like/like.html" %}
-</div>
-{% endmacro %}
-
-
 {% macro talk_header() %}
 <header class="d-flex flex-column gap-2">
   <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -107,7 +100,6 @@
           </button>
         {% endif %}
       {% endif %}
-      {{ like_button() }}
     </div>
   </div>
 

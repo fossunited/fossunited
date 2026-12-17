@@ -108,7 +108,7 @@ def get_cfp_submissions(event: str) -> list:
     """
     Returns enriched submissions for an event.
 
-    Reviewers get: _is_reviewed, _is_assigned, review percentages, speakers, likes.
+    Reviewers get: _is_reviewed, _is_assigned, review percentages, speakers.
     Organizers get everything above plus _assigned_users with review verdicts per assignee.
     """
     roles = frappe.get_roles(frappe.session.user)
@@ -140,7 +140,6 @@ def get_cfp_submissions(event: str) -> list:
     names = [s.name for s in submissions]
 
     # Shared data (fetched for both reviewer and organizer)
-    like_counts = _get_bulk_like_counts(names)
     custom_answers = _get_bulk_custom_answers_data(names)
     review_percentages = _get_bulk_review_percentages(names)
     speakers_by = _get_bulk_speakers(names)
@@ -160,7 +159,6 @@ def get_cfp_submissions(event: str) -> list:
             {
                 "_is_reviewed": "Yes" if s.name in reviewed_by_me else "No",
                 "_is_seen": s.name in reviewed_by_me,
-                "_likes_count": like_counts.get(s.name, 0),
             }
         )
         s.update(assignment_data.get(s.name, {}))
@@ -195,23 +193,6 @@ def _get_reviewed_by_current_user(submission_names: list) -> set[str]:
         ["parent"],
     )
     return {r.parent for r in rows}
-
-
-def _get_bulk_like_counts(submission_names: list) -> dict[str, int]:
-    """Returns {submission_name: like_count}."""
-    likes = frappe.db.get_all(
-        "Comment",
-        {
-            "comment_type": "Like",
-            "reference_doctype": PROPOSAL,
-            "reference_name": ("in", submission_names),
-        },
-        ["reference_name"],
-    )
-    counts: dict[str, int] = {}
-    for like in likes:
-        counts[like.reference_name] = counts.get(like.reference_name, 0) + 1
-    return counts
 
 
 def _get_bulk_review_percentages(submission_names: list) -> dict[str, dict]:

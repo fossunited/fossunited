@@ -349,24 +349,6 @@ class FOSSEventCFPSubmission(WebsiteGenerator):
 
         context.pagetitle, context.description, context.image = self.get_meta(context)
 
-        # For Like
-        context.reference_doctype = self.doctype
-        context.reference_name = self.name
-        context.likes = self.get_likes()
-        context.like_count = len(context.likes)
-        user = frappe.session.user
-        if user == "Guest":
-            # Check by IP address for guests
-            current_ip = frappe.local.request_ip
-            context.like = (
-                1 if any(lik.get("ip_address") == current_ip for lik in context.likes) else 0
-            )
-        else:
-            # Check by email for logged-in users
-            context.like = (
-                1 if any(lik.get("comment_email") == user for lik in context.likes) else 0
-            )
-
         context.talk_video = self.cfp_get_talk_video()
         context.youtube_embed_id = get_youtube_id(context.talk_video)
 
@@ -490,19 +472,6 @@ class FOSSEventCFPSubmission(WebsiteGenerator):
             for s in self.speakers
             if s.email and (username := by_name.get(s.linked_user) or by_email.get(s.email))
         }
-
-    def get_likes(self) -> list:
-        """Returns list of dicts with comment_email and ip_address for proper guest handling"""
-        return frappe.db.get_all(
-            "Comment",
-            filters={
-                "comment_type": "Like",
-                "reference_doctype": self.doctype,
-                "reference_name": self.name,
-            },
-            fields=["comment_email", "ip_address"],
-            page_length=9999,
-        )
 
     def get_breadcrumb(self, event) -> list[dict[str, str]]:
         crumbs = [
