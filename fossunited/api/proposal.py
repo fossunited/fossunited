@@ -11,7 +11,7 @@ def get_event_proposals(event: str) -> dict:
     """
     Get all the proposal submissions for the given event.
 
-    Adds number of likes, and redacts speaker name based on is_anonymise condition
+    Redacts speaker name based on is_anonymise condition
 
     Args:
         event (str): The id of the event
@@ -61,10 +61,6 @@ def get_event_proposals(event: str) -> dict:
         return proposals
 
     proposal_names = [proposal.name for proposal in proposals]
-    current_user = frappe.session.user
-
-    # Bulk fetch likes count and user like status
-    likes_data = _get_bulk_likes_data(proposal_names, current_user)
 
     # Bulk fetch speakers if needed
     speakers_data = {}
@@ -79,14 +75,6 @@ def get_event_proposals(event: str) -> dict:
     # Combine all data
     for proposal in proposals:
         proposal_name = proposal.name
-
-        # Add likes data
-        if proposal_name in likes_data:
-            proposal["_likes"] = likes_data[proposal_name]["count"]
-            proposal["_is_liked_by_user"] = likes_data[proposal_name]["is_liked_by_user"]
-        else:
-            proposal["_likes"] = 0
-            proposal["_is_liked_by_user"] = False
 
         # Add speakers data
         if not cfp.anonymise_proposals:
@@ -111,46 +99,6 @@ def get_event_proposals(event: str) -> dict:
         "event_route": event_route,
         "event_name": event_name,
     }
-
-
-def _get_bulk_likes_data(proposal_names: list, current_user: str) -> dict:
-    """
-    Bulk fetch likes count and user like status for all proposals.
-
-    Returns:
-        dict: {proposal_name: {"count": int, "is_liked_by_user": bool}}
-    """
-    if not proposal_names:
-        return {}
-
-    # Use frappe.qb for better performance
-    Comment = qb.DocType("Comment")
-
-    # Get all likes for the proposals with optimized query
-    likes_query = (
-        qb.from_(Comment)
-        .select(Comment.reference_name, Comment.comment_email)
-        .where(
-            (Comment.comment_type == "Like")
-            & (Comment.reference_doctype == PROPOSAL)
-            & (Comment.reference_name.isin(proposal_names))
-        )
-    )
-
-    likes_results = likes_query.run(as_dict=True)
-
-    # Process results more efficiently
-    likes_data = {}
-    for like in likes_results:
-        proposal_name = like.reference_name
-        if proposal_name not in likes_data:
-            likes_data[proposal_name] = {"count": 0, "is_liked_by_user": False}
-
-        likes_data[proposal_name]["count"] += 1
-        if like.comment_email == current_user:
-            likes_data[proposal_name]["is_liked_by_user"] = True
-
-    return likes_data
 
 
 def _get_bulk_speakers_data(proposal_names: list) -> dict:
