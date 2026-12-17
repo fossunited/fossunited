@@ -71,7 +71,8 @@
 {%
   set pastMembers = frappe.get_all("FOSS United Team", fields=["full_name", "username",
       "headshot", "foss_user_profile.profile_photo as profile_photo", "designation"],
-  filters={"status": "Inactive"}, order_by="full_name", limit_page_length=0)
+  filters={"status": "Inactive", "org_role": ["in", ["Full-Time", "Part-Time", "Fellow", "Intern"]]},
+  order_by="full_name", limit_page_length=0)
 %}
 
 <style>
@@ -89,8 +90,8 @@
 <div class="container">
   <h4 class="foss-mint my-6">Meet the Workforce</h4>
   {{ render_team_section("Board of Directors", boardMembers) }}
-  {{ render_team_section("Governing Board", GovBoardMembers, '<a href="https://fossunited.org/blog/organization/meet-the-2026-foss-united-governing-board" class="text-sm">View Blog Post</a>') }}
+  {{ render_team_section("Governing Board (2026-27)", GovBoardMembers, '<a href="https://fossunited.org/blog/organization/meet-the-2026-foss-united-governing-board" class="text-sm">View Blog Post</a>') }}
   {{ render_team_section("Full-time and Part-time Staff", staff) }}
   {{ render_team_section("Fellows and Interns", fellowsInterns) }}
-  {{ render_team_section("Past Employees and Volunteers", pastMembers) }}
+  {{ render_team_section("Past Employees", pastMembers) }}
 </div>
