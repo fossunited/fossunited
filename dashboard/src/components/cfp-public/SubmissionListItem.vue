@@ -1,10 +1,10 @@
 <script setup>
-import { computed } from 'vue'
-import ProposalBadgeGroup from '@/components/reviewers/ProposalBadgeGroup.vue'
-import { getStatusBadgeTheme } from '@/helpers/reviewer'
-import { statusIndicatorColor } from '@/helpers/cfp'
-import { IconHeart } from '@tabler/icons-vue'
 import { Badge, Avatar } from 'frappe-ui'
+import { computed } from 'vue'
+
+import ProposalBadgeGroup from '@/components/reviewers/ProposalBadgeGroup.vue'
+import { statusIndicatorColor } from '@/helpers/cfp'
+import { getStatusBadgeTheme } from '@/helpers/reviewer'
 
 const props = defineProps({
   submission: {
@@ -19,7 +19,12 @@ const speakerNames = computed(() =>
 
 const accessibleLabel = computed(() => {
   const s = props.submission
-  return [s.talk_title, s.session_type, speakerNames.value && `by ${speakerNames.value}`, `Status: ${s.status}`]
+  return [
+    s.talk_title,
+    s.session_type,
+    speakerNames.value && `by ${speakerNames.value}`,
+    `Status: ${s.status}`,
+  ]
     .filter(Boolean)
     .join('. ')
 })
@@ -30,48 +35,37 @@ const accessibleLabel = computed(() => {
     target="_blank"
     rel="noopener noreferrer"
     :aria-label="accessibleLabel"
-    class="p-2 md:p-6 bg-surface-base rounded-4 border flex gap-3 h-fit hover:border-outline-gray-4 transition-colors ease-in-out duration-200"
+    class="flex h-fit gap-3 rounded-4 border bg-surface-base p-2 transition-colors duration-200 ease-in-out hover:border-outline-gray-4 md:p-6"
   >
     <!-- Status colour bar -->
     <div
-      class="w-1 self-stretch rounded-full shrink-0"
+      class="w-1 shrink-0 self-stretch rounded-full"
       :class="'bg-' + statusIndicatorColor(submission.status)"
       aria-hidden="true"
     />
 
-    <div class="flex flex-col gap-2 min-w-0 flex-1" aria-hidden="true">
-      <!-- Top row: session type left, likes right -->
-      <div class="flex items-center justify-between gap-2">
-        <Badge
-          :label="submission.session_type"
-          class="w-fit rounded-1 uppercase font-medium shrink-0"
-        />
-        <Badge size="sm" variant="ghost" class="gap-1 shrink-0 ml-auto">
-          <IconHeart
-            size="13"
-            aria-hidden="true"
-            :class="submission._is_liked_by_user ? 'fill-red-400 stroke-red-400' : ''"
-          />
-          <span>{{ submission._likes }}</span>
-        </Badge>
-      </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-2" aria-hidden="true">
+      <Badge
+        :label="submission.session_type"
+        class="w-fit shrink-0 rounded-1 font-medium uppercase"
+      />
 
-      <h4 class="text-base-medium md:text-md leading-snug">{{ submission.talk_title }}</h4>
+      <h4 class="text-base-medium leading-snug md:text-md">{{ submission.talk_title }}</h4>
 
-      <div v-if="submission._speaker" class="flex flex-wrap gap-x-4 gap-y-2 mt-1">
+      <div v-if="submission._speaker" class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
         <div
           v-for="speaker in submission._speaker"
           :key="speaker.full_name"
-          class="text-sm flex items-center gap-1.5 text-ink-gray-6 min-w-0"
+          class="flex min-w-0 items-center gap-1.5 text-sm text-ink-gray-6"
         >
           <Avatar :image="speaker.photo" :label="speaker.full_name" size="xs" class="shrink-0" />
           <span class="truncate max-w-[120px] sm:max-w-none">{{ speaker.full_name }}</span>
         </div>
       </div>
 
-      <div class="flex items-center justify-end mt-1">
+      <div class="mt-1 flex items-center justify-end">
         <Badge
-          class="rounded-1 uppercase font-medium"
+          class="rounded-1 font-medium uppercase"
           :label="submission.status"
           :theme="getStatusBadgeTheme(submission.status)"
         />

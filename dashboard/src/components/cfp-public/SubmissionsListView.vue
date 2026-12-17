@@ -1,13 +1,15 @@
 <script setup>
-import SubmissionsList from './SubmissionsList.vue'
-import Filter from '@/components/ui/Filter.vue'
 import { IconSearch, IconDownload, IconX } from '@tabler/icons-vue'
+import { useStorage } from '@vueuse/core'
 import { createResource, FormControl, LoadingText, Select } from 'frappe-ui'
+import { watch, ref, computed, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
+
+import Filter from '@/components/ui/Filter.vue'
 import { filterSubmissions } from '@/helpers/cfp'
 import { matchesQuery, tokenizeQuery } from '@/helpers/search'
-import { watch, ref, computed, onUnmounted } from 'vue'
-import { useStorage } from '@vueuse/core'
-import { useRoute } from 'vue-router'
+
+import SubmissionsList from './SubmissionsList.vue'
 
 const route = useRoute()
 
@@ -22,7 +24,6 @@ const SORT_OPTIONS = [
   { label: 'Latest Updated', value: 'modified_desc' },
   { label: 'Title A–Z', value: 'title_asc' },
   { label: 'Title Z–A', value: 'title_desc' },
-  { label: 'Most Liked', value: 'likes_desc' },
 ]
 
 const props = defineProps({
@@ -120,8 +121,6 @@ function sortResult(arr, sort) {
       return sorted.sort((a, b) =>
         (b.talk_title ?? '').trim().localeCompare((a.talk_title ?? '').trim()),
       )
-    case 'likes_desc':
-      return sorted.sort((a, b) => (b._likes ?? 0) - (a._likes ?? 0))
     case 'modified_desc':
       return sorted.sort((a, b) => new Date(b.modified) - new Date(a.modified))
     case 'creation_desc':
@@ -254,7 +253,7 @@ watch(filteredSubmissions, (val) => {
 
 <template>
   <Suspense>
-    <div class="flex flex-col gap-4 w-full mb-12">
+    <div class="mb-12 flex w-full flex-col gap-4">
       <FormControl v-model="searchTitle" label="Search" variant="outline" icon-left="search">
         <template #suffix>
           <IconSearch class="w-4" aria-hidden="true" />
@@ -267,26 +266,36 @@ watch(filteredSubmissions, (val) => {
           aria-label="Filter by status"
           class="shrink-0"
         />
-        <Select v-model="sortBy" :options="SORT_OPTIONS" aria-label="Sort proposals" class="shrink-0" />
+        <Select
+          v-model="sortBy"
+          :options="SORT_OPTIONS"
+          aria-label="Sort proposals"
+          class="shrink-0"
+        />
         <Filter v-if="filterFields.data" v-model="filters" :docfields="filterFields.data" />
         <button
           v-if="hasActiveFilters"
-          class="flex items-center text-sm text-ink-gray-5 hover:text-ink-gray-9 gap-1 shrink-0"
+          class="flex shrink-0 items-center gap-1 text-sm text-ink-gray-5 hover:text-ink-gray-9"
           @click="clearAll"
         >
-          <IconX class="w-3.5 h-3.5" aria-hidden="true" />
+          <IconX class="h-3.5 w-3.5" aria-hidden="true" />
           <span>Clear filters</span>
         </button>
         <button
-          class="flex items-center ml-auto bg-surface-gray-10 text-ink-base px-3 py-2 rounded-4 text-sm hover:bg-surface-gray-9 shrink-0"
+          class="ml-auto flex shrink-0 items-center rounded-4 bg-surface-gray-10 px-3 py-2 text-sm text-ink-base hover:bg-surface-gray-9"
           aria-label="Download list as CSV"
           @click="downloadCSV"
         >
-          <IconDownload class="w-4 h-4 mr-1" aria-hidden="true" />
+          <IconDownload class="mr-1 h-4 w-4" aria-hidden="true" />
           <span aria-hidden="true">CSV</span>
         </button>
       </div>
-      <p v-if="submissions.originalData" class="text-sm text-ink-gray-5" role="status" aria-live="polite">
+      <p
+        v-if="submissions.originalData"
+        class="text-sm text-ink-gray-5"
+        role="status"
+        aria-live="polite"
+      >
         Showing {{ filteredSubmissions.length }} of {{ totalCount }} proposals
       </p>
       <SubmissionsList
@@ -295,7 +304,7 @@ watch(filteredSubmissions, (val) => {
       />
       <div
         v-if="submissions.data?.length === 0"
-        class="w-full flex justify-center items-center text-base text-ink-gray-5"
+        class="flex w-full items-center justify-center text-base text-ink-gray-5"
         role="status"
         aria-live="polite"
       >
@@ -303,5 +312,5 @@ watch(filteredSubmissions, (val) => {
       </div>
     </div>
   </Suspense>
-  <LoadingText v-if="submissions.loading" class="w-5 h-5 self-center" />
+  <LoadingText v-if="submissions.loading" class="h-5 w-5 self-center" />
 </template>
