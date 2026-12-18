@@ -19,8 +19,8 @@ def execute():
         fields=["name", "is_published", "event"],
     )
     for row in rows:
-        event_status = frappe.db.get_value(EVENT, row.event, "status")
-        if event_status == "Concluded":
-            frappe.db.set_value(EVENT_RSVP, row.name, {"is_published": 1, "is_closed": 1})
-        elif not row.is_published:
+        event = frappe.db.get_value(EVENT, row.event, ["status", "is_published"], as_dict=True)
+        if not event or not event.is_published or event.status == "Concluded":
+            continue
+        if not row.is_published:
             frappe.db.set_value(EVENT_RSVP, row.name, {"is_published": 1, "is_closed": 1})
