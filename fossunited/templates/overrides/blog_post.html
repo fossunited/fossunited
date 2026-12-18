@@ -24,6 +24,29 @@
     .comment-view .title {
       color: var(--v3-text-color);
     }
+
+    .v3-prose li.ql-indent-1:not(.ql-direction-rtl) {
+      padding-left: 2.5em;
+    }
+    .v3-prose li.ql-indent-2:not(.ql-direction-rtl) {
+      padding-left: 4em;
+    }
+    .v3-prose ul,
+    .v3-prose ol {
+      padding-left: 1.5em;
+    }
+    @media (max-width: 480px) {
+      .v3-prose li.ql-indent-1:not(.ql-direction-rtl) {
+        padding-left: 1em;
+      }
+      .v3-prose li.ql-indent-2:not(.ql-direction-rtl) {
+        padding-left: 1.75em;
+      }
+      .v3-prose ul,
+      .v3-prose ol {
+        padding-left: 1em;
+      }
+    }
   </style>
 
   <div class="v3-page">
