@@ -19,14 +19,17 @@
         <div class="flex flex-col gap-3">
           <div class="text-md-semibold">
             <span>RSVP Form is </span>
-            <span v-if="!rsvp.doc.is_closed" class="text-ink-green-6">Open</span>
+            <span v-if="!effectivelyClosed" class="text-ink-green-6">Open</span>
             <span v-else class="text-red-500">Closed</span>
           </div>
-          <span v-if="!rsvp.doc.is_closed" class="text-sm text-ink-gray-5">
+          <span v-if="!effectivelyClosed" class="text-sm text-ink-gray-5">
             Closing RSVP will stop accepting new responses.
           </span>
-          <span v-else class="text-sm text-ink-gray-5">
+          <span v-else-if="rsvp.doc.is_closed" class="text-sm text-ink-gray-5">
             Reopen RSVP to start accepting responses again.
+          </span>
+          <span v-else class="text-sm text-ink-gray-5">
+            Closed automatically: the deadline has passed. Move the deadline to reopen.
           </span>
         </div>
         <div class="flex flex-col gap-2 text-base">
@@ -60,8 +63,7 @@
           type="datetime"
           label="Deadline"
           size="md"
-          description="RSVP closes automatically after this. Leave blank to close at the event end time."
-          @change="onDeadlineChange"
+          description="RSVP closes automatically after this. Pick a specific time (e.g. 11:59 PM) for an end-of-day cutoff. Leave blank to close at the event end time."
         />
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center gap-2">
@@ -210,7 +212,7 @@
 import { IconPlus, IconCancel, IconUpload } from '@tabler/icons-vue'
 import { createDocumentResource, createResource, FormControl, Dialog, Switch } from 'frappe-ui'
 import { ListView } from 'frappe-ui/experimental'
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
@@ -270,6 +272,16 @@ watch(rsvp_form, (newForm) => {
   })
 })
 
+// Deadline-based closure, shown alongside the manual is_closed toggle but
+// never driving it -- the button always controls is_closed only. Doesn't
+// know the event's own end date (not fetched on this page), so this misses
+// the server's deadline-less fallback to event end; that path still blocks
+// submission server-side (is_rsvp_closed), it just won't show here.
+const deadlinePassed = computed(
+  () => !!rsvp.doc?.deadline && new Date(rsvp.doc.deadline) < new Date(),
+)
+const effectivelyClosed = computed(() => !!rsvp.doc?.is_closed || deadlinePassed.value)
+
 const toggleCloseRsvp = () => {
   const value = !rsvp.doc.is_closed
   toggleDocField(
@@ -279,14 +291,6 @@ const toggleCloseRsvp = () => {
     value ? 'RSVP Closed' : 'RSVP Reopened',
     'Failed to update RSVP status',
   )
-}
-
-// DateTimePicker defaults a date-only pick to 00:00:00 (start of day), which
-// reads as "deadline already passed" for that date. Bump it to end-of-day.
-const onDeadlineChange = (value) => {
-  if (value && value.endsWith(' 00:00:00')) {
-    rsvp.doc.deadline = value.slice(0, 10) + ' 23:59:50'
-  }
 }
 
 let show_dialog = ref(false)
