@@ -144,8 +144,11 @@ class FOSSEventRSVP(WebsiteGenerator):
         """Closed if the organiser closed it manually, or the deadline (default: event end) has passed."""
         if self.is_closed:
             return True
-        cutoff = self.deadline or event_end_date
-        return bool(cutoff) and frappe.utils.now_datetime() > frappe.utils.get_datetime(cutoff)
+        cutoffs = [c for c in (self.deadline, event_end_date) if c]
+        if not cutoffs:
+            return False
+        cutoff = min(frappe.utils.get_datetime(c) for c in cutoffs)
+        return frappe.utils.now_datetime() > cutoff
 
     def check_if_already_rsvp(self):
         return frappe.db.exists(

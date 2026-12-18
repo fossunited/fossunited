@@ -80,6 +80,18 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
         with self.assertRaises(frappe.ValidationError):
             FOSSEventRSVPSubmissionFactory.create(linked_rsvp=rsvp.name, email=fake.email())
 
+    def test_submission_blocked_when_rsvp_closed(self):
+        rsvp = FOSSEventRSVPFactory.create(event=self.event.name, is_closed=1)
+
+        with self.assertRaises(frappe.ValidationError):
+            FOSSEventRSVPSubmissionFactory.create(linked_rsvp=rsvp.name, email=fake.email())
+
+    def test_submission_blocked_when_deadline_passed(self):
+        rsvp = FOSSEventRSVPFactory.create(event=self.event.name, deadline=add_days(nowdate(), -1))
+
+        with self.assertRaises(frappe.ValidationError):
+            FOSSEventRSVPSubmissionFactory.create(linked_rsvp=rsvp.name, email=fake.email())
+
     def test_add_to_email_group(self):
         with self.set_user("Guest"):
             FOSSEventRSVPSubmissionFactory.create(
