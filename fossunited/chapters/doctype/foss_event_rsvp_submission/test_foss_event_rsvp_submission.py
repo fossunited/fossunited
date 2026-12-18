@@ -329,12 +329,12 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
 
     def test_checkin_outside_event_dates_fails(self):
         with self.set_user(self.core_team_user.name):
+            submission = FOSSEventRSVPSubmissionFactory.create(linked_rsvp=self.rsvp.name)
+
             event = frappe.get_doc(EVENT, self.event.name)
             event.event_start_date = add_days(nowdate(), -10)
             event.event_end_date = add_days(nowdate(), -5)
             event.save()
-
-            submission = FOSSEventRSVPSubmissionFactory.create(linked_rsvp=self.rsvp.name)
 
             with self.assertRaises(frappe.ValidationError):
                 submission.add_check_in()
