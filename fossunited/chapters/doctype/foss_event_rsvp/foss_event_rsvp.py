@@ -30,13 +30,14 @@ class FOSSEventRSVP(WebsiteGenerator):
         allow_edit: DF.Check
         chapter: DF.Data | None
         custom_questions: DF.Table[FOSSCustomQuestion]
+        deadline: DF.Datetime | None
         event: DF.Link
         event_name: DF.Data | None
+        is_closed: DF.Check
         is_published: DF.Check
         max_rsvp_count: DF.Int
         requires_host_approval: DF.Check
         route: DF.Data | None
-        rsvp_count: DF.Int
         rsvp_description: DF.TextEditor | None
     # end: auto-generated types
 
@@ -109,6 +110,7 @@ class FOSSEventRSVP(WebsiteGenerator):
             )
 
         context.event_concluded = context.event.status == "Concluded"
+        context.rsvp_closed = self.is_rsvp_closed(context.event.event_end_date)
         context.rsvp_full = self.is_full()
 
         context.no_cache = 1
@@ -137,6 +139,13 @@ class FOSSEventRSVP(WebsiteGenerator):
             return False
         current_count = frappe.db.count(RSVP_RESPONSE, {"linked_rsvp": self.name})
         return current_count >= self.max_rsvp_count
+
+    def is_rsvp_closed(self, event_end_date=None) -> bool:
+        """Closed if the organiser closed it manually, or the deadline (default: event end) has passed."""
+        if self.is_closed:
+            return True
+        cutoff = self.deadline or event_end_date
+        return bool(cutoff) and frappe.utils.now_datetime() > frappe.utils.get_datetime(cutoff)
 
     def check_if_already_rsvp(self):
         return frappe.db.exists(
