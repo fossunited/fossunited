@@ -74,6 +74,13 @@ def get_checkin_data(attendee_id: str) -> dict:
     return checkin_data
 
 
+def _get_event_ticket(event_id: str, ticket_id: str):
+    ticket = frappe.get_doc(EVENT_TICKET, ticket_id)
+    if ticket.event != event_id:
+        frappe.throw(_("Ticket does not belong to this event"), frappe.PermissionError)
+    return ticket
+
+
 @frappe.whitelist()
 @require_chapter_or_event_member(event_id="event_id")
 def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False):
@@ -85,7 +92,7 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
         attendee (dict): The attendee details / ticket details
         assign_tshirt (bool): Whether to assign a T-shirt to the attendee
     """
-    ticket = frappe.get_doc(EVENT_TICKET, attendee["name"])
+    ticket = _get_event_ticket(event_id, attendee["name"])
 
     already_checked_in = check_if_already_checked_in(attendee["name"])
 
@@ -142,7 +149,7 @@ def undo_attendee_checkin(event_id: str, attendee: dict):
         attendee (dict): The attendee details / ticket details
         user (str): The user who is undoing the check-in
     """
-    ticket = frappe.get_doc(EVENT_TICKET, attendee["name"])
+    ticket = _get_event_ticket(event_id, attendee["name"])
     ticket.check_ins.pop()
     ticket.save(ignore_permissions=True)
 
@@ -158,7 +165,7 @@ def assign_tshirt(event_id: str, attendee: dict):
         attendee (dict): The attendee details / ticket details
         user (str): The user who is assigning the Tshirt
     """
-    ticket = frappe.get_doc(EVENT_TICKET, attendee["name"])
+    ticket = _get_event_ticket(event_id, attendee["name"])
     ticket.tshirt_delivered = True
     ticket.save(ignore_permissions=True)
 

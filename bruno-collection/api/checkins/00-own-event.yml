@@ -1,0 +1,19 @@
+info:
+  name: own-event
+  type: http
+  seq: 0
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.checkins.get_attendee_with_checkin_data?event_id={{checkin_event_id}}'
+  headers:
+    - name: Authorization
+      value: '{{auth_token}}'
+    - name: X-Frappe-Site-Name
+      value: '{{checkin_site}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("organizer can access their event", function() {
+          expect(res.getStatus()).to.equal(200);
+        });
