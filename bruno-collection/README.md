@@ -1,7 +1,6 @@
 # Bruno API Tests
 
-End-to-end security tests for the fossunited API layer, written in
-[Bruno](https://www.usebruno.com/) `.bru` format.
+End-to-end security tests for the fossunited API layer, written in [Bruno](https://www.usebruno.com/) `.bru` format.
 
 ## Prerequisites
 
@@ -36,27 +35,25 @@ for folder in api/*/; do
 done
 ```
 
-Tests also run automatically via the pre-commit hook when Python API files
-or `.bru` test files are changed (see `development/run_bruno_tests.sh`).
+Tests also run automatically via the pre-commit hook when Python API files or `.bru` test files are changed (see `development/run_bruno_tests.sh`).
 
 ## Environment variables
 
-Edit `environments/local-development.bru` to match your local seed data.
-Key variables:
+Edit `environments/local-development.yml` to match your local seed data. Key variables:
 
-| Variable | Description | Source |
-|---|---|---|
-| `base` | Frappe API base URL | site config |
-| `hackathon_id` | FOSS Hackathon docname | `MOCK-FOSSIT Hackathon` from seed |
-| `hackathon_permalink` | Hackathon permalink slug | seed `HACKATHON_CFG` |
-| `rsvp_form_id` | FOSS Event RSVP docname | seed `_create_rsvps` |
-| `rsvp_submission_own` | RSVP submission by attendee-1 | seed |
-| `rsvp_submission_other` | RSVP submission by attendee-2 | seed |
-| `cfp_submission_id` | CFP submission docname | seed `_create_cfps` |
-| `newsletter_id` | Newsletter Campaign docname | manual or seed |
-| `attendee_email` | Test attendee login | `mock-attendee-1@example.com` |
-| `attacker_email` | Second user for ownership tests | `mock-attendee-2@example.com` |
-| `chapter_lead_email` | Chapter team member login | `mock-bangalore-lead@example.com` |
+| Variable                | Description                     | Source                            |
+| ----------------------- | ------------------------------- | --------------------------------- |
+| `base`                  | Frappe API base URL             | site config                       |
+| `hackathon_id`          | FOSS Hackathon docname          | `MOCK-FOSSIT Hackathon` from seed |
+| `hackathon_permalink`   | Hackathon permalink slug        | seed `HACKATHON_CFG`              |
+| `rsvp_form_id`          | FOSS Event RSVP docname         | seed `_create_rsvps`              |
+| `rsvp_submission_own`   | RSVP submission by attendee-1   | seed                              |
+| `rsvp_submission_other` | RSVP submission by attendee-2   | seed                              |
+| `cfp_submission_id`     | CFP submission docname          | seed `_create_cfps`               |
+| `newsletter_id`         | Newsletter Campaign docname     | manual or seed                    |
+| `attendee_email`        | Test attendee login             | `mock-attendee-1@example.com`     |
+| `attacker_email`        | Second user for ownership tests | `mock-attendee-2@example.com`     |
+| `chapter_lead_email`    | Chapter team member login       | `mock-bangalore-lead@example.com` |
 
 All test user passwords default to `password` (set by `development/seed.py`).
 
@@ -81,7 +78,7 @@ SELECT name, hackathon_name, permalink FROM `tabFOSS Hackathon`
 ```
 bruno-collection/
 ├── environments/
-│   └── local-development.bru    # env vars for local dev
+│   └── local-development.yml    # env vars for local dev
 ├── api/
 │   ├── hackathon/               # Group 2: field exposure
 │   ├── forms/                   # Group 3: auth checks on CFP/forms
@@ -93,5 +90,16 @@ bruno-collection/
 └── README.md
 ```
 
-Each folder has a `folder.bru` for shared config (pre-request scripts for
-session cookies) and numbered test files that run in sequence.
+Each folder has a `folder.bru` for shared config (pre-request scripts for session cookies) and numbered test files that run in sequence.
+
+### Ticket check-in authorization tests
+
+Use a local chapter organizer's API token and configure:
+
+- `checkin_event_id`: an event managed by the organizer.
+- `other_event_ticket_id`: a checked-in ticket from an unrelated event, with a T-shirt requested but not delivered.
+- `checkin_site`: the local Frappe site name.
+
+Run `yarn bru run api/checkins --env local-development`.
+
+Use synthetic fixtures on a local development site.
