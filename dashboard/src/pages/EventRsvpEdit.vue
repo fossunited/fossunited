@@ -5,11 +5,11 @@
         <Button
           class="w-fit"
           size="md"
-          :theme="rsvp.doc.is_published ? 'red' : 'green'"
-          :icon-left="rsvp.doc.is_published ? IconCancel : IconUpload"
-          :label="rsvp.doc.is_published ? 'Unpublish Form' : 'Publish Form'"
+          :theme="rsvp.doc.is_closed ? 'green' : 'red'"
+          :icon-left="rsvp.doc.is_closed ? IconUpload : IconCancel"
+          :label="rsvp.doc.is_closed ? 'Open RSVP' : 'Close RSVP'"
           :disabled="rsvp.setValue.loading"
-          @click="togglePublishForm"
+          @click="toggleCloseRsvp"
         />
         <Button size="md" variant="solid" label="Update Form" @click="updateRsvpForm" />
       </div>
@@ -19,14 +19,17 @@
         <div class="flex flex-col gap-3">
           <div class="text-md-semibold">
             <span>RSVP Form is </span>
-            <span v-if="rsvp.doc.is_published" class="text-ink-green-6">Live</span>
-            <span v-else class="text-red-500">Unpublished</span>
+            <span v-if="!effectivelyClosed" class="text-ink-green-6">Open</span>
+            <span v-else class="text-red-500">Closed</span>
           </div>
-          <span v-if="rsvp.doc.is_published" class="text-sm text-ink-gray-5">
-            Unpublishing the form will make it unaccessible to users.
+          <span v-if="!effectivelyClosed" class="text-sm text-ink-gray-5">
+            Closing RSVP will stop accepting new responses.
+          </span>
+          <span v-else-if="rsvp.doc.is_closed" class="text-sm text-ink-gray-5">
+            Reopen RSVP to start accepting responses again.
           </span>
           <span v-else class="text-sm text-ink-gray-5">
-            Publish this form to make it accessible to public.
+            Closed automatically: the deadline has passed. Move the deadline to reopen.
           </span>
         </div>
         <div class="flex flex-col gap-2 text-base">
@@ -54,6 +57,13 @@
           type="number"
           label="Max RSVP Count"
           description="Maximum RSVP Count for the event. Default is 100."
+        />
+        <FormControl
+          v-model="rsvp.doc.deadline"
+          type="datetime"
+          label="Deadline"
+          size="md"
+          description="RSVP closes automatically after this. Pick a specific time (e.g. 11:59 PM) for an end-of-day cutoff. Leave blank to close at the event end time."
         />
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center gap-2">
@@ -202,7 +212,7 @@
 import { IconPlus, IconCancel, IconUpload } from '@tabler/icons-vue'
 import { createDocumentResource, createResource, FormControl, Dialog, Switch } from 'frappe-ui'
 import { ListView } from 'frappe-ui/experimental'
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
@@ -262,14 +272,24 @@ watch(rsvp_form, (newForm) => {
   })
 })
 
-const togglePublishForm = () => {
-  const value = !rsvp.doc.is_published
+// Deadline-based closure, shown alongside the manual is_closed toggle but
+// never driving it -- the button always controls is_closed only. Doesn't
+// know the event's own end date (not fetched on this page), so this misses
+// the server's deadline-less fallback to event end; that path still blocks
+// submission server-side (is_rsvp_closed), it just won't show here.
+const deadlinePassed = computed(
+  () => !!rsvp.doc?.deadline && new Date(rsvp.doc.deadline) < new Date(),
+)
+const effectivelyClosed = computed(() => !!rsvp.doc?.is_closed || deadlinePassed.value)
+
+const toggleCloseRsvp = () => {
+  const value = !rsvp.doc.is_closed
   toggleDocField(
     rsvp,
-    'is_published',
+    'is_closed',
     value,
-    value ? 'RSVP Form Published Successfully' : 'RSVP Form Unpublished',
-    'Failed to update publish status',
+    value ? 'RSVP Closed' : 'RSVP Reopened',
+    'Failed to update RSVP status',
   )
 }
 

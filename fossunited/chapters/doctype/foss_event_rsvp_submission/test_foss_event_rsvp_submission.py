@@ -80,6 +80,18 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
         with self.assertRaises(frappe.ValidationError):
             FOSSEventRSVPSubmissionFactory.create(linked_rsvp=rsvp.name, email=fake.email())
 
+    def test_submission_blocked_when_rsvp_closed(self):
+        rsvp = FOSSEventRSVPFactory.create(event=self.event.name, is_closed=1)
+
+        with self.assertRaises(frappe.ValidationError):
+            FOSSEventRSVPSubmissionFactory.create(linked_rsvp=rsvp.name, email=fake.email())
+
+    def test_submission_blocked_when_deadline_passed(self):
+        rsvp = FOSSEventRSVPFactory.create(event=self.event.name, deadline=add_days(nowdate(), -1))
+
+        with self.assertRaises(frappe.ValidationError):
+            FOSSEventRSVPSubmissionFactory.create(linked_rsvp=rsvp.name, email=fake.email())
+
     def test_add_to_email_group(self):
         with self.set_user("Guest"):
             FOSSEventRSVPSubmissionFactory.create(
@@ -317,12 +329,12 @@ class TestFOSSEventRSVPSubmission(FrappeTestCase):
 
     def test_checkin_outside_event_dates_fails(self):
         with self.set_user(self.core_team_user.name):
+            submission = FOSSEventRSVPSubmissionFactory.create(linked_rsvp=self.rsvp.name)
+
             event = frappe.get_doc(EVENT, self.event.name)
             event.event_start_date = add_days(nowdate(), -10)
             event.event_end_date = add_days(nowdate(), -5)
             event.save()
-
-            submission = FOSSEventRSVPSubmissionFactory.create(linked_rsvp=self.rsvp.name)
 
             with self.assertRaises(frappe.ValidationError):
                 submission.add_check_in()

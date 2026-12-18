@@ -416,17 +416,14 @@ class FOSSChapterEvent(WebsiteGenerator):
         return [speakers[key] for key in order]
 
     def get_rsvp_status_block(self):
-        rsvp = frappe.db.get_value(
-            EVENT_RSVP,
-            {"event": self.name},
-            ["route", "is_published"],
-            as_dict=1,
-        )
-        if not rsvp:
+        rsvp_name = frappe.db.get_value(EVENT_RSVP, {"event": self.name}, "name")
+        if not rsvp_name:
             return {"has_doc": False, "is_published": False, "form_route": None}
+        rsvp = frappe.get_doc(EVENT_RSVP, rsvp_name)
         return {
             "has_doc": True,
-            "is_published": bool(rsvp.is_published),
+            "is_published": bool(rsvp.is_published)
+            and not rsvp.is_rsvp_closed(self.event_end_date),
             "form_route": rsvp.route,
         }
 

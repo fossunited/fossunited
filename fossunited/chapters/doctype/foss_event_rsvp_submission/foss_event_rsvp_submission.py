@@ -75,7 +75,7 @@ class FOSSEventRSVPSubmission(Document):
     def before_insert(self):
         self.deny_if_duplicate()
         self.validate_rsvp_is_published()
-        self.validate_event_not_concluded()
+        self.validate_rsvp_not_closed()
         self.validate_rsvp_not_full()
         self.check_coc_violation()
         self.handle_submission_status()
@@ -138,12 +138,12 @@ class FOSSEventRSVPSubmission(Document):
         if rsvp.is_full():
             frappe.throw(_("RSVP is full. Registration is closed."), frappe.ValidationError)
 
-    def validate_event_not_concluded(self):
-        event_status = frappe.db.get_value(EVENT, self.event, "status")
-        if event_status == "Concluded":
+    def validate_rsvp_not_closed(self):
+        rsvp = frappe.get_doc(EVENT_RSVP, self.linked_rsvp)
+        event_end_date = frappe.db.get_value(EVENT, self.event, "event_end_date")
+        if rsvp.is_rsvp_closed(event_end_date):
             frappe.throw(
-                _("This event has concluded. Registrations are closed."),
-                frappe.ValidationError,
+                _("RSVP is closed. Registration is no longer accepted."), frappe.ValidationError
             )
 
     def check_coc_violation(self):

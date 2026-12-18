@@ -17,7 +17,8 @@
     "requires_host_approval",
     "allow_edit",
     "column_break_rwlt",
-    "rsvp_count",
+    "deadline",
+    "is_closed",
     "event_information_section",
     "event",
     "max_rsvp_count",
@@ -114,12 +115,6 @@
       "label": "Max RSVP Count"
     },
     {
-      "default": "0",
-      "fieldname": "rsvp_count",
-      "fieldtype": "Int",
-      "label": "RSVP Count"
-    },
-    {
       "fetch_from": "event.event_name",
       "fieldname": "event_name",
       "fieldtype": "Data",
@@ -131,10 +126,22 @@
       "fieldname": "requires_host_approval",
       "fieldtype": "Check",
       "label": "Requires Host Approval"
+    },
+    {
+      "fieldname": "deadline",
+      "fieldtype": "Datetime",
+      "label": "Deadline"
+    },
+    {
+      "default": "0",
+      "fieldname": "is_closed",
+      "fieldtype": "Check",
+      "label": "Is Closed"
     }
   ],
   "has_web_view": 1,
   "is_published_field": "is_published",
+  "link_display_mode": "Search",
   "links": [
     {
       "group": "Submissions",
@@ -142,7 +149,7 @@
       "link_fieldname": "linked_rsvp"
     }
   ],
-  "modified": "2026-11-09 13:33:35.454356",
+  "modified": "2026-12-17 22:20:25.884815",
   "modified_by": "Administrator",
   "module": "Chapters",
   "name": "FOSS Event RSVP",
