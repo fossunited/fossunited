@@ -1,0 +1,27 @@
+info:
+  name: assign_tshirt
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: '{{base}}/method/fossunited.api.checkins.assign_tshirt'
+  headers:
+    - name: Authorization
+      value: '{{auth_token}}'
+    - name: X-Frappe-Site-Name
+      value: '{{checkin_site}}'
+  body:
+    type: json
+    data: |-
+      {
+        "event_id": "{{checkin_event_id}}",
+        "attendee": {"name": "{{other_event_ticket_id}}"}
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("rejects ticket belonging to another event", function() {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().exc_type).to.equal("PermissionError");
+        });
