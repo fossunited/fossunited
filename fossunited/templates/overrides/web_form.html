@@ -19,6 +19,9 @@
       {% if webform_banner_image %}
         <img class="web-form-banner-image w-100 object-cover rounded-lg my-4" src="{{ webform_banner_image }}" alt="" />
       {% endif %}
+      {# Generic hook: empty/hidden by default, any web form's own Client Script can fill
+         it in via plain DOM JS (document.getElementById). Not tied to one web form. #}
+      <div id="web-form-extra-content" class="hide"></div>
 
       <div class="web-form-container v3-card mt-4 mb-5">
         <!-- header -->
@@ -59,6 +62,7 @@
 
         <!-- main form: only the fields live inside the card -->
         <form role="form" class="web-form" id="web-form-fields">
+          <div class="web-form-stepper mb-3"></div>
           <div class="web-form-body">
             <div class="web-form-wrapper">
               {% include "website/doctype/web_form/templates/web_form_skeleton.html" %}
@@ -91,17 +95,15 @@
         {% endif %}
       </div>
 
-      {# Progress + action buttons sit below the card, not inside it. The literal class
+      {# Action buttons sit below the card, not inside it. The literal class
          "web-form-footer" must stay -- web_form.bundle.js binds discard/delete clicks to
          ".web-form-footer .discard-btn"/".delete-btn" by that class, regardless of DOM position.
          The submit button uses form="web-form-fields" so it still submits the form above even
-         though it's no longer a descendant of it. Layout is plain BS4 utilities: order-first +
-         w-100 puts the progress bar on its own row above the buttons. #}
+         though it's no longer a descendant of it. #}
       <div class="web-form-footer d-flex flex-column gap-3 mt-4 mb-5">
         <div class="web-form-actions d-flex flex-wrap gap-3">
           {% block actions_buttons %}
             <div class="left-area"></div>
-            <div class="center-area paging order-first d-flex w-100 justify-content-center"></div>
             <div class="right-area d-flex justify-content-end gap-2 ml-auto">
               {% if not in_view_mode %}
                 <button class="discard-btn v3-btn v3-btn-secondary">{{ _("Discard", context="Button in web form") }}</button>
@@ -169,25 +171,6 @@
     }
   </script>
   {{ include_script("web_form.bundle.js") }}
-
-  <script>
-    // web_form.bundle.js renders page progress as a row of dots; swap it for a real BS4
-    // progress bar whenever the bundle (re)builds it, since the dots carry no width to reuse.
-    ;(() => {
-      const paging = document.querySelector('.center-area.paging')
-      if (!paging) return
-      const render = () => {
-        const steps = paging.querySelectorAll('.slides-progress .slide-step')
-        if (!steps.length) return // no Page Break fields, or already converted
-        const activeIndex = Array.prototype.findIndex.call(steps, (s) => s.classList.contains('active'))
-        const current = activeIndex >= 0 ? activeIndex : steps.length - 1
-        const pct = Math.round(((current + 1) / steps.length) * 100)
-        paging.innerHTML = `<div class="progress v3-bg-subtle" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar v3-bg-brand" style="width:${pct}%"></div></div>`
-      }
-      render()
-      new MutationObserver(render).observe(paging, { childList: true, subtree: true })
-    })()
-  </script>
 
   <script>
     // Field descriptions (.help-box) are set as raw HTML by web_form.bundle.js, so hand-written
@@ -259,14 +242,10 @@
     .web-form-banner-image {
       max-height: 320px;
     }
-    .web-form-footer .progress {
-      width: 100%;
-      max-width: 280px;
-      height: 8px;
-    }
-    /* "Page X of Y" text shown instead of the bar when viewing an already-submitted response */
-    .web-form-footer .center-area.paging > div:not(.progress) {
-      color: var(--v3-text-color2);
+    /* .v3-event-card is a fixed 310x310 square; center it in the page instead of it
+       sitting flush left. */
+    #web-form-extra-content .v3-event-card {
+      margin-inline: auto;
     }
     /* frappe's own form-control chrome leaves these unstyled, falling back to
        website.bundle.css's body { color: rgb(82,82,82) }, static and not theme-aware */
