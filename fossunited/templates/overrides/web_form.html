@@ -19,6 +19,9 @@
       {% if webform_banner_image %}
         <img class="web-form-banner-image w-100 object-cover rounded-lg my-4" src="{{ webform_banner_image }}" alt="" />
       {% endif %}
+      {# Generic hook: empty/hidden by default, any web form's own Client Script can fill
+         it in via plain DOM JS (document.getElementById). Not tied to one web form. #}
+      <div id="web-form-extra-content" class="hide"></div>
 
       <div class="web-form-container v3-card mt-4 mb-5">
         <!-- header -->
@@ -238,6 +241,11 @@
     }
     .web-form-banner-image {
       max-height: 320px;
+    }
+    /* .v3-event-card is a fixed 310x310 square; center it in the page instead of it
+       sitting flush left. */
+    #web-form-extra-content .v3-event-card {
+      margin-inline: auto;
     }
     /* frappe's own form-control chrome leaves these unstyled, falling back to
        website.bundle.css's body { color: rgb(82,82,82) }, static and not theme-aware */
