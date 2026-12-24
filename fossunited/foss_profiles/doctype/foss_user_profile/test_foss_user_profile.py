@@ -21,6 +21,30 @@ class TestFOSSUserProfile(FrappeTestCase):
         # Then verify that the Profile has been stored as expected
         self.assertTrue(frappe.db.exists(USER_PROFILE, {"user": user.name}))
 
+    def test_new_user_with_existing_profile_does_not_crash(self):
+        # The first user gets a profile from the after_insert hook.
+        user = UserFactory.create()
+        email = user.email
+        frappe.delete_doc("User", user.name, force=True)
+        self.assertTrue(frappe.db.exists(USER_PROFILE, {"email": email}))
+
+        second_name = None
+        try:
+            # A second user with the same email finds the profile already there.
+            # Before the fix the hook used an unbound profile and frappe.throw()
+            # turned the UnboundLocalError into a crash.
+            second_user = UserFactory.create(email=email)
+            second_name = second_user.name
+            self.assertTrue(second_name)
+            self.assertTrue(frappe.db.exists(USER_PROFILE, {"email": email}))
+        finally:
+            profile = frappe.db.get_value(USER_PROFILE, {"email": email}, "name")
+            if profile:
+                frappe.delete_doc(USER_PROFILE, profile, force=True)
+            for name in {user.name, second_name}:
+                if name and frappe.db.exists("User", name):
+                    frappe.delete_doc("User", name, force=True)
+
     def test_private_profile_access(self):
         test_user = UserFactory.create()
 
