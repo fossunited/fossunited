@@ -990,7 +990,10 @@ const stateOptions = [
   { label: 'Chandigarh', value: 'Chandigarh' },
   { label: 'Daman and Diu', value: 'Daman and Diu' },
   { label: 'Lakshadweep', value: 'Lakshadweep' },
-  { label: 'Delhi (National Capital Territory of Delhi)', value: 'Delhi (National Capital Territory of Delhi)' },
+  {
+    label: 'Delhi (National Capital Territory of Delhi)',
+    value: 'Delhi (National Capital Territory of Delhi)',
+  },
   { label: 'Puducherry', value: 'Puducherry' },
   { label: 'Jammu and Kashmir', value: 'Jammu and Kashmir' },
 ]
