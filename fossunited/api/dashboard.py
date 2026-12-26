@@ -87,12 +87,6 @@ def get_event(name: str, by_route: bool = False) -> dict:
     return data
 
 
-# nosemgrep: guest-whitelisted-method
-@frappe.whitelist(allow_guest=True)
-def get_states():
-    return frappe.get_all("State", fields=["name"], page_length=1000, order_by="name")
-
-
 def _compute_order_amount(meta_data: dict, ref_doctype: str, ref_docname: str) -> float:
     """Compute order total server-side from tier prices + t-shirt costs."""
     tier_counts = meta_data.get("tier_counts") or {}
