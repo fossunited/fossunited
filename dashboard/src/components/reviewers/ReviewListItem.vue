@@ -5,8 +5,10 @@
   >
     <div class="mb-2 flex flex-col gap-1">
       <div class="flex gap-2 text-sm uppercase">
-        <span>{{ event.chapter_name }}</span>
-        <span> - {{ dayjs(event.start_date).format('D MMM YYYY') }}</span>
+        <span v-if="event.chapter_name">{{ event.chapter_name }}</span>
+        <span>
+          {{ event.chapter_name ? '-' : '' }} {{ dayjs(event.start_date).format('D MMM YYYY') }}
+        </span>
       </div>
       <h4 class="text-md-semibold">{{ event.event_name }}</h4>
     </div>
