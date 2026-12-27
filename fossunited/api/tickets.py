@@ -539,6 +539,29 @@ def get_checkin_insights(event_id: str) -> dict:
     return {"daily_data": daily_data}
 
 
+@frappe.whitelist()
+@require_chapter_or_event_member(event_id="event_id")
+def get_tshirt_counts(event_id: str) -> list[dict]:
+    """
+    Count the t-shirts of an event by ticket tier and size
+
+    Returns:
+        list: Rows of {tier, tshirt_size, total, delivered}
+    """
+    return frappe.get_all(
+        EVENT_TICKET,
+        filters={"event": event_id, "wants_tshirt": 1},
+        fields=[
+            "tier",
+            "tshirt_size",
+            {"COUNT": "name", "as": "total"},
+            {"SUM": "tshirt_delivered", "as": "delivered"},
+        ],
+        group_by="tier, tshirt_size",
+        order_by="tier, tshirt_size",
+    )
+
+
 def get_tshirt_insights(event_id: str) -> dict:
     """
     Get the insights of the t-shirts for the event
