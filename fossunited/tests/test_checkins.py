@@ -233,5 +233,13 @@ class TestAttendeeCheckinList(FrappeTestCase):
         with self.set_user(self.member.name), self.assertRaises(frappe.ValidationError):
             undo_attendee_checkin(self.event.name, {"name": ticket})
 
+    def test_actions_return_the_updated_attendee(self):
+        ticket = {"name": self._ticket()}
+
+        with self.set_user(self.member.name):
+            self.assertEqual(len(checkin_attendee(self.event.name, ticket).checkin_data), 1)
+            self.assertTrue(assign_tshirt(self.event.name, ticket).tshirt_delivered)
+            self.assertEqual(undo_attendee_checkin(self.event.name, ticket).checkin_data, [])
+
     def test_event_without_attendees_returns_empty_list(self):
         self.assertEqual(self._attendees(), [])

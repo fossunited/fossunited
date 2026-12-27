@@ -7,6 +7,17 @@ from frappe.utils import getdate, now_datetime
 from fossunited.doctype_ids import EVENT_CHECKIN, EVENT_TICKET
 from fossunited.utils.decorators import require_chapter_or_event_member
 
+ATTENDEE_FIELDS = [
+    "name",
+    "full_name",
+    "designation",
+    "organization",
+    "wants_tshirt",
+    "tier",
+    "tshirt_delivered",
+    "tshirt_size",
+]
+
 
 @frappe.whitelist()
 @require_chapter_or_event_member(event_id="event_id")
@@ -35,21 +46,11 @@ def get_attendee_with_checkin_data(event_id: str, filters: dict | None = None) -
             if key in ALLOWED_FILTER_KEYS:
                 _filters[key] = ["like", f"%{value}%"]
 
-    tickets = frappe.db.get_all(
-        EVENT_TICKET,
-        _filters,
-        [
-            "name",
-            "full_name",
-            "designation",
-            "organization",
-            "wants_tshirt",
-            "tier",
-            "tshirt_delivered",
-            "tshirt_size",
-        ],
-    )
+    return add_checkin_data(frappe.db.get_all(EVENT_TICKET, _filters, ATTENDEE_FIELDS))
 
+
+def add_checkin_data(tickets: list[dict]) -> list[dict]:
+    """Add each ticket's check-ins to it as `checkin_data`."""
     checkins = get_checkins_by_ticket([ticket["name"] for ticket in tickets])
     for ticket in tickets:
         ticket["checkin_data"] = checkins.get(ticket["name"], [])
@@ -95,9 +96,14 @@ def _get_event_ticket(event_id: str, ticket_id: str):
     return ticket
 
 
+def _get_attendee(ticket) -> dict:
+    attendee = frappe._dict({field: ticket.get(field) for field in ATTENDEE_FIELDS})
+    return add_checkin_data([attendee])[0]
+
+
 @frappe.whitelist()
 @require_chapter_or_event_member(event_id="event_id")
-def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False):
+def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False) -> dict:
     """
     Check-in the attendee for the event.
 
@@ -105,6 +111,9 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
         event_id (str): The event ID
         attendee (dict): The attendee details / ticket details
         assign_tshirt (bool): Whether to assign a T-shirt to the attendee
+
+    Returns:
+        dict: The updated attendee, as in get_attendee_with_checkin_data
     """
     ticket = _get_event_ticket(event_id, attendee["name"])
 
@@ -113,7 +122,7 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
             # Only update tshirt_delivered, do not add another check-in
             ticket.tshirt_delivered = True
             ticket.save(ignore_permissions=True)
-            return  # Success, exit early
+            return _get_attendee(ticket)
         else:
             frappe.throw(_("Attendee is already checked in"), frappe.ValidationError)
 
@@ -122,35 +131,43 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
     if assign_tshirt:
         ticket.tshirt_delivered = True
     ticket.save(ignore_permissions=True)
+    return _get_attendee(ticket)
 
 
 @frappe.whitelist()
 @require_chapter_or_event_member(event_id="event_id")
-def undo_attendee_checkin(event_id: str, attendee: dict):
+def undo_attendee_checkin(event_id: str, attendee: dict) -> dict:
     """
     Undo today's check-in for the attendee
 
     Args:
         attendee (dict): The attendee details / ticket details
+
+    Returns:
+        dict: The updated attendee, as in get_attendee_with_checkin_data
     """
     ticket = _get_event_ticket(event_id, attendee["name"])
     remove_today_checkin(ticket, ignore_permissions=True)
+    return _get_attendee(ticket)
 
 
 @frappe.whitelist()
 @require_chapter_or_event_member(event_id="event_id")
-def assign_tshirt(event_id: str, attendee: dict):
+def assign_tshirt(event_id: str, attendee: dict) -> dict:
     """
     Assign Tshirt to the attendee
 
     Args:
         event_id (str): The event id
         attendee (dict): The attendee details / ticket details
-        user (str): The user who is assigning the Tshirt
+
+    Returns:
+        dict: The updated attendee, as in get_attendee_with_checkin_data
     """
     ticket = _get_event_ticket(event_id, attendee["name"])
     ticket.tshirt_delivered = True
     ticket.save(ignore_permissions=True)
+    return _get_attendee(ticket)
 
 
 # for event checkins
