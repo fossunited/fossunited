@@ -44,7 +44,7 @@ import { inject, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
 import FileUploaderArea from '@/components/ui/FileUploaderArea.vue'
-import { ensureHttpsPrefix } from '@/helpers/utils'
+import { ensureHttpsPrefix, showError } from '@/helpers/utils'
 
 const sponsorOptions = ref(['Platinum', 'Gold', 'Silver', 'Bronze', 'Venue Partner', 'Custom'])
 
@@ -105,7 +105,7 @@ const addSponsor = () => {
       toast.success('Sponsor Added Successfully!')
     })
     .catch((err) => {
-      toast.error(err)
+      showError(err, 'Failed to add sponsor')
       errorMessages.value = err
     })
 }
@@ -142,7 +142,7 @@ const handleSponsorUpdate = () => {
     },
     onError(err) {
       errorMessages.value = err
-      toast.error(err)
+      showError(err, 'Failed to update sponsor')
     },
     auto: true,
   })

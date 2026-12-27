@@ -36,6 +36,8 @@ import { Button } from 'frappe-ui'
 import { ref, computed, watch, nextTick } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { showError } from '@/helpers/utils'
+
 const props = defineProps({
   documentResource: {
     type: Object,
@@ -101,7 +103,7 @@ const handleCancel = () => {
       emit('cancel')
     })
     .catch((error) => {
-      toast.error('Failed to discard changes ' + error)
+      showError(error, 'Failed to discard changes')
     })
 }
 </script>

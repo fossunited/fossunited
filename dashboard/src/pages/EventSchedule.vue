@@ -34,7 +34,7 @@ import { toast } from 'vue-sonner'
 
 import DocsInfo from '@/components/DocsInfo.vue'
 import { parseTime } from '@/helpers/date'
-import { redirectRoute, toggleDocField } from '@/helpers/utils'
+import { getFriendlyError, redirectRoute, showError, toggleDocField } from '@/helpers/utils'
 
 // ── Category metadata ──────────────────────────────────────────────────────
 // Icon + badge colour per category. Mirrors the icon set already used for the
@@ -241,17 +241,22 @@ const hallOptionsList = computed({
   set: (list) => (event.doc.hall_options = list.join('\n')),
 })
 const newHallOption = ref('')
+function saveHallOptions() {
+  event.setValue
+    .submit({ hall_options: event.doc.hall_options })
+    .catch((error) => showError(error, 'Failed to update hall options'))
+}
 function addHallOption() {
   const option = newHallOption.value.trim()
   if (!option || hallOptionsList.value.includes(option)) return
   hallOptionsList.value = [...hallOptionsList.value, option]
   newHallOption.value = ''
-  event.setValue.submit({ hall_options: event.doc.hall_options })
+  saveHallOptions()
 }
 function removeHallOption(option) {
   hallOptionsList.value = hallOptionsList.value.filter((o) => o !== option)
   if (hallFilter.value === option) hallFilter.value = ''
-  event.setValue.submit({ hall_options: event.doc.hall_options })
+  saveHallOptions()
 }
 
 // ── Add / edit / delete a schedule item ─────────────────────────────────────
@@ -373,7 +378,7 @@ async function saveItem() {
     showItemDialog.value = false
     toast.info('Schedule updated')
   } catch (error) {
-    errorMessages.value = error.message || 'Failed to save schedule item'
+    errorMessages.value = getFriendlyError(error).message
   } finally {
     saving.value = false
   }
@@ -397,7 +402,7 @@ async function deleteItem() {
     toast.info('Schedule item removed')
   } catch (error) {
     showDeleteItemDialog.value = false
-    toast.error('Failed to remove schedule item', { description: error.message })
+    showError(error, 'Failed to remove schedule item')
   } finally {
     saving.value = false
   }
@@ -417,9 +422,7 @@ function saveScheduleDescription() {
   event.setValue
     .submit({ schedule_page_description: event.doc.schedule_page_description })
     .then(() => toast.success('Schedule page description updated successfully'))
-    .catch((error) =>
-      toast.error('Failed to update schedule page description', { description: error.message }),
-    )
+    .catch((error) => showError(error, 'Failed to update schedule page description'))
 }
 </script>
 

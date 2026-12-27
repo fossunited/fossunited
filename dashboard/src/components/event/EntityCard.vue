@@ -34,6 +34,8 @@ import { Dialog } from 'frappe-ui'
 import { inject, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { showError } from '@/helpers/utils'
+
 const props = defineProps({
   item: { type: Object, required: true },
   imageKey: { type: String, required: true },
@@ -60,7 +62,7 @@ const handleDelete = () => {
       showConfirmation.value = false
     })
     .catch((err) => {
-      toast.error(`Failed to remove ${props.label.toLowerCase()}: ` + err)
+      showError(err, `Failed to remove ${props.label.toLowerCase()}`)
     })
 }
 </script>

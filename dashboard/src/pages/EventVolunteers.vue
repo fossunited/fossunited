@@ -100,6 +100,7 @@ import AddMemberDialog from '@/components/chapter/AddMember.vue'
 import EditMemberDialog from '@/components/chapter/EditMember.vue'
 import EventHeader from '@/components/EventHeader.vue'
 import Card from '@/components/ui/Card.vue'
+import { showError } from '@/helpers/utils'
 const session = inject('$session')
 
 const route = useRoute()
@@ -124,6 +125,12 @@ const handleEditmodal = (member) => {
   selectedMember.value = member
 }
 
+const saveMembers = (members) => {
+  event.setValue
+    .submit({ event_members: members })
+    .catch((err) => showError(err, 'Failed to update volunteers'))
+}
+
 const editNewMember = (member, role) => {
   showEditmodal.value = false
   let updatedMembers = event.doc.event_members
@@ -133,9 +140,7 @@ const editNewMember = (member, role) => {
     }
     m.idx = idx + 1
   })
-  event.setValue.submit({
-    event_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
 }
 
 const addNewMember = (newMembers, role) => {
@@ -148,9 +153,7 @@ const addNewMember = (newMembers, role) => {
       }
     }),
   )
-  event.setValue.submit({
-    event_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
   showAddmodal.value = false
 }
 
@@ -166,8 +169,6 @@ const removeMember = (member) => {
   updatedMembers.forEach((m, idx) => {
     m.idx = idx + 1
   })
-  event.setValue.submit({
-    event_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
 }
 </script>

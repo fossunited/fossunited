@@ -34,7 +34,7 @@ import { inject, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
 import FileUploaderArea from '@/components/ui/FileUploaderArea.vue'
-import { ensureHttpsPrefix } from '@/helpers/utils'
+import { ensureHttpsPrefix, showError } from '@/helpers/utils'
 
 const event = inject('event')
 const errorMessages = ref('')
@@ -84,7 +84,7 @@ const addPartner = () => {
       toast.success('Community Partner Added Successfully!')
     })
     .catch((err) => {
-      toast.error(err)
+      showError(err, 'Failed to add partner')
       errorMessages.value = err
     })
 }
@@ -119,7 +119,7 @@ const handlePartnerUpdate = () => {
     },
     onError(err) {
       errorMessages.value = err
-      toast.error(err)
+      showError(err, 'Failed to update partner')
     },
     auto: true,
   })

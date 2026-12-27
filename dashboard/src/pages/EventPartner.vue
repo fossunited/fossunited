@@ -45,6 +45,7 @@ import { inject } from 'vue'
 import { toast } from 'vue-sonner'
 
 import EventHeader from '@/components/EventHeader.vue'
+import { showError } from '@/helpers/utils'
 import ManagePartnerView from '@/layout/event/ManagePartnerView.vue'
 import ManageSponsorView from '@/layout/event/ManageSponsorView.vue'
 
@@ -54,7 +55,7 @@ const saveDeckLink = () => {
   event.setValue
     .submit({ deck_link: event.doc.deck_link })
     .then(() => toast.success('Deck link updated successfully'))
-    .catch((error) => toast.error('Failed to update deck link', { description: error.message }))
+    .catch((error) => showError(error, 'Failed to update deck link'))
 }
 
 const validateDeckFile = (file) => {
@@ -71,6 +72,6 @@ const setDeckLink = (fileUrl) => {
   event.setValue
     .submit({ deck_link: absoluteUrl })
     .then(() => toast.success('Deck uploaded successfully'))
-    .catch((error) => toast.error('Failed to save deck link', { description: error.message }))
+    .catch((error) => showError(error, 'Failed to save deck link'))
 }
 </script>

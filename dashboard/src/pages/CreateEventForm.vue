@@ -142,7 +142,7 @@ import { toast } from 'vue-sonner'
 
 import ChapterHeader from '@/components/ChapterHeader.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
-import { createAbsoluteUrlFromRoute } from '@/helpers/utils.js'
+import { createAbsoluteUrlFromRoute, showError } from '@/helpers/utils.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -194,8 +194,8 @@ const createEvent = createResource({
     })
   },
   onError(err) {
-    errorMessages.value = err.messages
-    toast.error('Error creating the event.' + err.messages)
+    errorMessages.value = err
+    showError(err, 'Failed to create the event')
   },
 })
 

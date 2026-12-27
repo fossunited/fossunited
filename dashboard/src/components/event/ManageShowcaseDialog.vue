@@ -36,7 +36,7 @@ import { inject, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
 import FileUploaderArea from '@/components/ui/FileUploaderArea.vue'
-import { ensureHttpsPrefix } from '@/helpers/utils'
+import { ensureHttpsPrefix, showError } from '@/helpers/utils'
 
 const event = inject('event')
 const errorMessages = ref('')
@@ -86,7 +86,7 @@ const addShowcase = () => {
       toast.success('Project Showcase Added Successfully!')
     })
     .catch((err) => {
-      toast.error(err)
+      showError(err, 'Failed to add project showcase')
       errorMessages.value = err
     })
 }
@@ -122,7 +122,7 @@ const handleShowcaseUpdate = () => {
     },
     onError(err) {
       errorMessages.value = err
-      toast.error(err)
+      showError(err, 'Failed to update project showcase')
     },
     auto: true,
   })
