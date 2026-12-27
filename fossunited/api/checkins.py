@@ -127,6 +127,16 @@ def escape_like(text: str) -> str:
 
 @frappe.whitelist()
 @require_chapter_or_event_member(event_id="event_id")
+def get_attendee_by_ticket(event_id: str, ticket_id: str) -> dict | None:
+    """Get one attendee of the event by their exact ticket ID, or None if there is none."""
+    attendee = frappe.db.get_value(
+        EVENT_TICKET, {"name": ticket_id, "event": event_id}, ATTENDEE_FIELDS, as_dict=True
+    )
+    return add_checkin_data([attendee])[0] if attendee else None
+
+
+@frappe.whitelist()
+@require_chapter_or_event_member(event_id="event_id")
 def get_attendee_tiers(event_id: str) -> list[str]:
     """Get the ticket tiers that the event's attendees have, including free passes."""
     return frappe.get_all(

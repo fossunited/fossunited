@@ -192,16 +192,14 @@ const tierOptions = computed(() => [
   ...(tiers.data || []).map((name) => ({ label: name, value: name })),
 ])
 
-const searchAttendees = (params) =>
-  call('fossunited.api.checkins.search_attendees', { event_id: route.params.id, ...params })
-
 async function loadAttendees({ more = false } = {}) {
   // Typing starts a new request before the last one is back; only the latest may be shown
   const request = ++latestRequest
   loading.value = true
   loadFailed.value = false
   try {
-    const page = await searchAttendees({
+    const page = await call('fossunited.api.checkins.search_attendees', {
+      event_id: route.params.id,
       search: search.value,
       status: status.value,
       tier: tier.value,
@@ -253,8 +251,10 @@ const showScanner = ref(false)
 const handleScan = async (ticketId) => {
   showScanner.value = false
   try {
-    const page = await searchAttendees({ search: ticketId })
-    const attendee = page.attendees.find((a) => a.name === ticketId)
+    const attendee = await call('fossunited.api.checkins.get_attendee_by_ticket', {
+      event_id: route.params.id,
+      ticket_id: ticketId,
+    })
     if (!attendee) {
       toast.error('This ticket is not for this event')
       return

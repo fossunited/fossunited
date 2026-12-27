@@ -8,6 +8,7 @@ from fossunited.api.chapter import check_if_chapter_or_event_core_member
 from fossunited.api.checkins import (
     assign_tshirt,
     checkin_attendee,
+    get_attendee_by_ticket,
     get_attendee_tiers,
     get_attendee_with_checkin_data,
     search_attendees,
@@ -340,3 +341,18 @@ class TestAttendeeCheckinList(FrappeTestCase):
 
         rest = self._found(after_name="Asha", after=last)
         self.assertEqual(rest, ["Bela", "Chitra", "Zara"])
+
+    def test_attendee_by_ticket_needs_the_exact_ticket_of_this_event(self):
+        ticket = self._ticket(full_name="Asha Rao")
+        other_event = FOSSChapterEventFactory.create(
+            "with_paid_tickets", chapter=self.chapter.name
+        )
+        other = FOSSEventTicketFactory.create(event=other_event.name)
+        self.addCleanup(frappe.delete_doc, EVENT, other_event.name, force=True)
+        self.addCleanup(frappe.delete_doc, EVENT_TICKET, other.name, force=True)
+
+        with self.set_user(self.member.name):
+            found = get_attendee_by_ticket(self.event.name, ticket)
+            self.assertEqual([found.full_name, found.checkin_data], ["Asha Rao", []])
+            self.assertIsNone(get_attendee_by_ticket(self.event.name, ticket[:-1]))
+            self.assertIsNone(get_attendee_by_ticket(self.event.name, other.name))
