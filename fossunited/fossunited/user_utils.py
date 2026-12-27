@@ -3,6 +3,7 @@ import re
 import frappe
 from frappe import _
 
+from fossunited.api.profile import is_valid_username
 from fossunited.doctype_ids import DEFAULT_USER_PHOTO, USER_PROFILE
 
 _PROFILE_FIELDS = ["name", "full_name", "profile_photo", "bio", "route", "email"]
@@ -90,12 +91,15 @@ def generate_username(username, user=None):
 
     Usernames are unique for both User and FOSS User Profile, so check both.
     `user` is the User the username is for, its own username is not a clash.
+    Restricted usernames are skipped, the profile would reject them.
     """
     base = username.ljust(3, "_")
     username = base[:30]
     count = 0
-    while frappe.db.exists(USER_PROFILE, {"username": username}) or frappe.db.exists(
-        "User", {"username": username, "name": ["!=", user or ""]}
+    while (
+        frappe.db.exists(USER_PROFILE, {"username": username})
+        or frappe.db.exists("User", {"username": username, "name": ["!=", user or ""]})
+        or not is_valid_username(username, "")
     ):
         count += 1
         suffix = str(count)
