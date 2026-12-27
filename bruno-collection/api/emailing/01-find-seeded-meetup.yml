@@ -15,7 +15,8 @@ runtime:
           const event = scheduled.find(e => /^MOCK-.*Meetup/.test(e.event_name));
           expect(event, "no seeded meetup, run the seed script").to.be.an("object");
           bru.setVar("emailing_event_id", event.name);
-          bru.setVar("emailing_chapter", encodeURIComponent(chapters[0].name));
+          const chapter = chapters.find(c => c.chapter_name === event.chapter_name);
+          bru.setVar("emailing_chapter", encodeURIComponent(chapter.name));
         });
 docs: |-
   Looks up the seeded meetup, so no document IDs need to be configured. The seed script gives
