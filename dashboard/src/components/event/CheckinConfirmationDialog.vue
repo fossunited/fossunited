@@ -100,7 +100,7 @@
 <script setup>
 import dayjs from 'dayjs'
 import { createResource, Dialog, Checkbox } from 'frappe-ui'
-import { defineProps, defineModel, inject, ref } from 'vue'
+import { defineProps, defineModel, inject, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 const isToday = (datetime) => dayjs(datetime).isSame(dayjs(), 'day')
 
@@ -129,6 +129,11 @@ const showDialog = defineModel({
   type: Boolean,
 })
 
+// Also when cancelled, so the tick does not carry over to the next attendee
+watch(showDialog, (open) => {
+  if (!open) assignTshirt.value = false
+})
+
 const checkinAttendee = createResource({
   url: 'fossunited.api.checkins.checkin_attendee',
   makeParams() {
@@ -141,7 +146,6 @@ const checkinAttendee = createResource({
   onSuccess(attendee) {
     emit('updated', attendee)
     emit('update:selectedAttendee', null)
-    assignTshirt.value = false
     showDialog.value = false
   },
   onError(error) {
