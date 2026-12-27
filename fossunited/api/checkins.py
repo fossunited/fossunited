@@ -2,7 +2,7 @@ from collections import defaultdict
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, now_datetime, today
+from frappe.utils import getdate, now_datetime
 
 from fossunited.doctype_ids import EVENT_CHECKIN, EVENT_TICKET
 from fossunited.utils.decorators import require_chapter_or_event_member
@@ -88,7 +88,8 @@ def get_checkins_by_ticket(ticket_ids: list[str]) -> dict[str, list[dict]]:
 
 
 def _get_event_ticket(event_id: str, ticket_id: str):
-    ticket = frappe.get_doc(EVENT_TICKET, ticket_id)
+    # Locked, so two volunteers acting on the same ticket are handled one after the other
+    ticket = frappe.get_doc(EVENT_TICKET, ticket_id, for_update=True)
     if ticket.event != event_id:
         frappe.throw(_("Ticket does not belong to this event"), frappe.PermissionError)
     return ticket
@@ -107,9 +108,7 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
     """
     ticket = _get_event_ticket(event_id, attendee["name"])
 
-    already_checked_in = check_if_already_checked_in(attendee["name"])
-
-    if already_checked_in:
+    if has_checked_in_today(ticket):
         if assign_tshirt and ticket.get("wants_tshirt") and not ticket.get("tshirt_delivered"):
             # Only update tshirt_delivered, do not add another check-in
             ticket.tshirt_delivered = True
@@ -123,33 +122,6 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
     if assign_tshirt:
         ticket.tshirt_delivered = True
     ticket.save(ignore_permissions=True)
-
-
-def check_if_already_checked_in(attendee_id: str) -> bool:
-    """
-    Check if the attendee is already checked in
-
-    Args:
-        attendee_id (str): The attendee / ticket id
-
-    Returns:
-        bool: True if the attendee is already checked in, False otherwise
-    """
-    checkins = frappe.db.get_all(
-        "Event Check In",
-        {"parent": attendee_id, "parenttype": EVENT_TICKET, "parentfield": "check_ins"},
-        ["check_in_time"],
-    )
-
-    if not checkins:
-        return False
-
-    today_date = getdate(today())
-    for checkin in checkins:
-        if getdate(checkin["check_in_time"]) == today_date:
-            return True
-
-    return False
 
 
 @frappe.whitelist()
