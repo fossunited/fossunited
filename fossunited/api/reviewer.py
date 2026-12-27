@@ -1,5 +1,6 @@
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Count
 
 from fossunited.doctype_ids import (
     CHAPTER,
@@ -20,33 +21,23 @@ def has_reviewer_role() -> bool:
     )
 
 
-def get_reviewed_count(event: str) -> tuple:
-    """
-    Return the count of reviewed / not reviewed proposals for an event
-
-    Args:
-        event: event ID
-
-    returns:
-        tuple: (reviewed count, not reviewed count)
-    """
-    cfp = frappe.db.get_value(EVENT_CFP, {"event": event}, "name")
-
+def get_reviewed_counts(cfps: list[str]) -> dict[str, int]:
+    """Return how many reviews the current user has given in each CFP."""
     reviewer_profile = frappe.db.get_value(USER_PROFILE, {"email": frappe.session.user}, "name")
 
-    reviewed_count = frappe.db.count(
-        PROPOSAL_REVIEW,
-        {
-            "parenttype": PROPOSAL,
-            "reviewer_profile": reviewer_profile,
-            "parent": ("in", frappe.db.get_list(PROPOSAL, {"linked_cfp": cfp}, pluck="name")),
-        },
-    )
-
-    total_count = frappe.db.count(PROPOSAL, {"linked_cfp": cfp})
-    not_reviewed_count = total_count - reviewed_count
-
-    return reviewed_count, not_reviewed_count
+    Review = frappe.qb.DocType(PROPOSAL_REVIEW)
+    Proposal = frappe.qb.DocType(PROPOSAL)
+    rows = (
+        frappe.qb.from_(Review)
+        .join(Proposal)
+        .on(Review.parent == Proposal.name)
+        .select(Proposal.linked_cfp, Count(Review.name))
+        .where(Review.parenttype == PROPOSAL)
+        .where(Review.reviewer_profile == reviewer_profile)
+        .where(Proposal.linked_cfp.isin(cfps))
+        .groupby(Proposal.linked_cfp)
+    ).run()
+    return dict(rows)
 
 
 @frappe.whitelist()
@@ -79,28 +70,45 @@ def get_events_by_open_cfp() -> list:
         order_by="event_start_date",
     )
 
+    cfps = {}
+    for cfp in frappe.get_all(
+        EVENT_CFP, {"event": ["in", [event.name for event in events]]}, ["name", "event"]
+    ):
+        cfps.setdefault(cfp.event, cfp.name)
+
+    if not cfps:
+        return []
+
+    cfp_names = list(cfps.values())
+    chapters = {
+        chapter.name: chapter
+        for chapter in frappe.get_all(
+            CHAPTER,
+            {"name": ["in", [event.chapter for event in events if event.chapter]]},
+            ["name", "chapter_name", "chapter_type"],
+        )
+    }
+    submission_counts = {
+        row.linked_cfp: row.count
+        for row in frappe.get_all(
+            PROPOSAL,
+            {"linked_cfp": ["in", cfp_names]},
+            ["linked_cfp", {"COUNT": "name", "as": "count"}],
+            group_by="linked_cfp",
+        )
+    }
+    reviewed_counts = get_reviewed_counts(cfp_names)
+
     cfps_to_review = []
 
     for event in events:
-        cfp = frappe.db.get_value(
-            EVENT_CFP,
-            {"event": event.name},
-            ["name"],
-            pluck=True,
-        )
-
+        cfp = cfps.get(event.name)
         if not cfp:
             continue
 
-        chapter = frappe.db.get_value(
-            CHAPTER,
-            event.chapter,
-            ["name", "chapter_name", "chapter_type"],
-            as_dict=1,
-        )
-
-        submission_count = frappe.db.count(PROPOSAL, {"linked_cfp": cfp})
-        reviewed_count, not_reviewed_count = get_reviewed_count(event=event.name)
+        chapter = chapters[event.chapter]
+        submission_count = submission_counts.get(cfp, 0)
+        reviewed_count = reviewed_counts.get(cfp, 0)
 
         cfps_to_review.append(
             {
@@ -111,7 +119,7 @@ def get_events_by_open_cfp() -> list:
                 "cfp": cfp,
                 "submission_count": submission_count,
                 "reviewed_count": reviewed_count,
-                "not_reviewed_count": not_reviewed_count,
+                "not_reviewed_count": submission_count - reviewed_count,
                 "chapter": chapter.name,
                 "chapter_name": chapter.chapter_name,
                 "chapter_type": chapter.chapter_type,
