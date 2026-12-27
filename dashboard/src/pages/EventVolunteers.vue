@@ -17,11 +17,7 @@
     <!-- VOLUNTEERS GRID -->
     <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       <Card v-for="member in event.doc.event_members" :key="member.name" :title="member.full_name">
-        <template v-if="member.email != session.user && isCoreTeam()" #actions>
-          <Button label="Edit" @click="handleEditmodal(member)" />
-          <Button theme="red" label="Remove" @click="handleRemoveModal(member)" />
-        </template>
-        <template v-if="member.email === session.user" #actions>
+        <template v-if="member.email === session.user || isCoreTeam()" #actions>
           <Button label="Edit" @click="handleEditmodal(member)" />
           <Button theme="red" label="Remove" @click="handleRemoveModal(member)" />
         </template>

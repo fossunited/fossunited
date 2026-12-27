@@ -24,11 +24,7 @@
         :key="member.name"
         :title="member.full_name"
       >
-        <template v-if="member.email != session.user && isCoreTeam()" #actions>
-          <Button label="Edit" @click="handleEditmodal(member)" />
-          <Button theme="red" label="Remove" @click="handleRemoveModal(member)" />
-        </template>
-        <template v-if="member.email === session.user" #actions>
+        <template v-if="member.email === session.user || isCoreTeam()" #actions>
           <Button label="Edit" @click="handleEditmodal(member)" />
           <Button theme="red" label="Remove" @click="handleRemoveModal(member)" />
         </template>

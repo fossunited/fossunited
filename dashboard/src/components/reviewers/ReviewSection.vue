@@ -28,11 +28,7 @@
 
     <!-- Review List -->
     <div class="flex flex-col">
-      <div
-        v-for="(review, index) in sortedReviews"
-        :key="review.name"
-        class="my-2 flex flex-col gap-1"
-      >
+      <div v-for="review in sortedReviews" :key="review.name" class="my-2 flex flex-col gap-1">
         <div v-if="isReviewOwner(review)" class="flex flex-col gap-2 rounded-4 border p-4">
           <div class="flex items-center gap-2">
             <h5 class="text-base-semibold">Your Review</h5>
