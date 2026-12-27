@@ -41,6 +41,7 @@
                 <span>-></span>
                 <span>
                   {{ dayjs(data.check_in_time).format('DD MMM YYYY, h:mm A') }}
+                  <template v-if="data.checked_in_by">by {{ data.checked_in_by }}</template>
                 </span>
               </div>
             </div>

@@ -65,13 +65,25 @@ def get_checkins_by_ticket(ticket_ids: list[str]) -> dict[str, list[dict]]:
     rows = frappe.db.get_all(
         EVENT_CHECKIN,
         {"parent": ["in", ticket_ids], "parenttype": EVENT_TICKET, "parentfield": "check_ins"},
-        ["parent", "check_in_time"],
+        ["parent", "check_in_time", "checked_in_by"],
         order_by="idx asc",
     )
 
+    users = {row.checked_in_by for row in rows if row.checked_in_by}
+    names = {}
+    if users:
+        names = dict(
+            frappe.db.get_all("User", {"name": ["in", users]}, ["name", "full_name"], as_list=True)
+        )
+
     checkins = defaultdict(list)
     for row in rows:
-        checkins[row.parent].append({"check_in_time": row.check_in_time})
+        checkins[row.parent].append(
+            {
+                "check_in_time": row.check_in_time,
+                "checked_in_by": names.get(row.checked_in_by) or row.checked_in_by,
+            }
+        )
     return checkins
 
 
@@ -107,7 +119,7 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
             frappe.throw(_("Attendee is already checked in"), frappe.ValidationError)
 
     # Perform full check-in
-    ticket.append("check_ins", {"check_in_time": frappe.utils.now()})
+    ticket.append("check_ins", new_checkin())
     if assign_tshirt:
         ticket.tshirt_delivered = True
     ticket.save(ignore_permissions=True)
@@ -172,6 +184,10 @@ def assign_tshirt(event_id: str, attendee: dict):
 
 
 # for event checkins
+def new_checkin() -> dict:
+    return {"check_in_time": now_datetime(), "checked_in_by": frappe.session.user}
+
+
 def has_checked_in_today(doc):
     """Check if document has a check-in today"""
     today = getdate()
@@ -185,7 +201,7 @@ def add_checkin(doc):
     """Add a check-in to document"""
     if has_checked_in_today(doc):
         frappe.throw(_("Already checked in today"))
-    doc.append("check_ins", {"check_in_time": now_datetime()})
+    doc.append("check_ins", new_checkin())
     doc.save()
 
 

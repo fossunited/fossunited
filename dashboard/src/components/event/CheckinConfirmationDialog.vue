@@ -55,6 +55,7 @@
               }"
             >
               {{ formatCheckinLog(log.check_in_time) }}
+              <template v-if="log.checked_in_by">by {{ log.checked_in_by }}</template>
             </li>
           </ul>
         </div>

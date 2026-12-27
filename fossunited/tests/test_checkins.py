@@ -205,5 +205,19 @@ class TestAttendeeCheckinList(FrappeTestCase):
 
         self.assertEqual(checkins, {both_days: [day_1, day_2], second_day: [day_2], never: []})
 
+    def test_checkin_records_who_did_it(self):
+        ticket = self._ticket()
+        with self.set_user(self.member.name):
+            checkin_attendee(self.event.name, {"name": ticket})
+
+        (row,) = self._attendees()[0].checkin_data
+        self.assertEqual(row["checked_in_by"], self.member.full_name)
+
+    def test_checkin_without_recorded_volunteer_has_no_name(self):
+        self._ticket("2026-01-01 10:00:00")
+
+        (row,) = self._attendees()[0].checkin_data
+        self.assertIsNone(row["checked_in_by"])
+
     def test_event_without_attendees_returns_empty_list(self):
         self.assertEqual(self._attendees(), [])

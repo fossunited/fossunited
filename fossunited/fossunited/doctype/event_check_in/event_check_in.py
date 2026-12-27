@@ -15,6 +15,7 @@ class EventCheckIn(Document):
         from frappe.types import DF
 
         check_in_time: DF.Datetime | None
+        checked_in_by: DF.Data | None
         parent: DF.Data
         parentfield: DF.Data
         parenttype: DF.Data
