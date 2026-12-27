@@ -110,6 +110,7 @@ import { debounce } from 'lodash-es'
 import { ref, computed, reactive, watch, onUnmounted } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { downloadCsv } from '@/helpers/csv'
 import { matchesQuery, tokenizeQuery } from '@/helpers/search'
 
 const props = defineProps({
@@ -355,35 +356,17 @@ const mergedOptions = computed(() => ({
 }))
 
 // Export
-const escapeCSV = (str) => {
-  const s = String(str ?? '')
-  return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s
-}
-
 const handleExport = () => {
   const rows = visibleRows.value
   if (!rows.length) {
     toast.error('No data to export')
     return
   }
-  const cols = props.exportColumns || props.columns
-  const headers = cols.map((c) => c.label || c.key)
-  const data = rows.map((row) =>
-    cols.map((col) => {
-      if (typeof col.exportValue === 'function') return col.exportValue(row)
-      const v = row[col.key]
-      if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-      if (typeof v === 'object' && v !== null) return ''
-      return v ?? ''
-    }),
+  downloadCsv(
+    rows,
+    props.exportColumns || props.columns,
+    `${props.exportFilename}${debouncedSearch.value ? '_filtered' : ''}`,
   )
-  const csv = [headers, ...data].map((r) => r.map(escapeCSV).join(',')).join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `${props.exportFilename}${debouncedSearch.value ? '_filtered' : ''}.csv`
-  link.click()
-  URL.revokeObjectURL(link.href)
   toast.success('CSV downloaded successfully')
 }
 
