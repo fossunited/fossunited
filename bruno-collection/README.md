@@ -50,10 +50,10 @@ Edit `environments/local-development.yml` to match your local seed data. Key var
 | `rsvp_submission_own`   | RSVP submission by attendee-1   | seed                              |
 | `rsvp_submission_other` | RSVP submission by attendee-2   | seed                              |
 | `cfp_submission_id`     | CFP submission docname          | seed `_create_cfps`               |
-| `newsletter_id`         | Newsletter Campaign docname     | manual or seed                    |
 | `attendee_email`        | Test attendee login             | `mock-attendee-1@example.com`     |
 | `attacker_email`        | Second user for ownership tests | `mock-attendee-2@example.com`     |
 | `chapter_lead_email`    | Chapter team member login       | `mock-bangalore-lead@example.com` |
+| `reviewer_email`        | CFP reviewer login              | `mock-reviewer@example.com`       |
 
 All test user passwords default to `password` (set by `development/seed.py`).
 
@@ -83,7 +83,9 @@ bruno-collection/
 │   ├── hackathon/               # Group 2: field exposure
 │   ├── forms/                   # Group 3: auth checks on CFP/forms
 │   ├── dashboard/               # Group 4: dashboard field exposure
-│   ├── emailing/                # Group 4: campaign field whitelist
+│   ├── emailing/                # Campaign access, field whitelist
+│   ├── schedule/                # Schedule data, downloads, filters
+│   ├── reviewer/                # Reviewer role check, review counts
 │   ├── rsvp/                    # Group 5: mass assignment, ownership
 │   └── profile/                 # Group 5: path traversal
 ├── bruno.json                   # Bruno project config
@@ -91,6 +93,8 @@ bruno-collection/
 ```
 
 Each folder has a `folder.bru` for shared config (pre-request scripts for session cookies) and numbered test files that run in sequence.
+
+The `schedule`, `reviewer` and `emailing` folders look up the seeded event and campaign themselves, so they need no document IDs. If they report missing data, run the seed script again.
 
 ### Ticket check-in authorization tests
 
