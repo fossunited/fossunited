@@ -156,15 +156,13 @@ def check_if_already_checked_in(attendee_id: str) -> bool:
 @require_chapter_or_event_member(event_id="event_id")
 def undo_attendee_checkin(event_id: str, attendee: dict):
     """
-    Undo the check-in for the attendee
+    Undo today's check-in for the attendee
 
     Args:
         attendee (dict): The attendee details / ticket details
-        user (str): The user who is undoing the check-in
     """
     ticket = _get_event_ticket(event_id, attendee["name"])
-    ticket.check_ins.pop()
-    ticket.save(ignore_permissions=True)
+    remove_today_checkin(ticket, ignore_permissions=True)
 
 
 @frappe.whitelist()
@@ -205,12 +203,12 @@ def add_checkin(doc):
     doc.save()
 
 
-def remove_today_checkin(doc):
+def remove_today_checkin(doc, ignore_permissions=False):
     """Remove today's check-in from document"""
     today = getdate()
     for check_in in reversed(doc.check_ins):
         if getdate(check_in.check_in_time) == today:
             doc.remove(check_in)
-            doc.save()
+            doc.save(ignore_permissions=ignore_permissions)
             return True
     frappe.throw(_("No check-in found for today"))

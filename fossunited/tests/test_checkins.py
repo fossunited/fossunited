@@ -219,5 +219,19 @@ class TestAttendeeCheckinList(FrappeTestCase):
         (row,) = self._attendees()[0].checkin_data
         self.assertIsNone(row["checked_in_by"])
 
+    def test_undo_keeps_checkins_from_earlier_days(self):
+        ticket = self._ticket("2026-01-01 10:00:00")
+
+        with self.set_user(self.member.name), self.assertRaises(frappe.ValidationError):
+            undo_attendee_checkin(self.event.name, {"name": ticket})
+
+        self.assertEqual(len(self._attendees()[0].checkin_data), 1)
+
+    def test_undo_without_checkins_is_rejected(self):
+        ticket = self._ticket()
+
+        with self.set_user(self.member.name), self.assertRaises(frappe.ValidationError):
+            undo_attendee_checkin(self.event.name, {"name": ticket})
+
     def test_event_without_attendees_returns_empty_list(self):
         self.assertEqual(self._attendees(), [])
