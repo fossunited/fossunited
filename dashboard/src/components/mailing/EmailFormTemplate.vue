@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-full justify-between relative gap-4 pb-4">
+  <div class="relative flex h-full flex-col justify-between gap-4 pb-4">
     <div class="flex flex-col gap-4">
       <div class="space-y-3">
         <h5 class="text-base-semibold mb-1">Email Group</h5>
@@ -51,17 +51,17 @@
             />
             <div v-if="uploading" class="text-sm">Uploading {{ progress }}%</div>
             <div v-if="message" class="text-sm">{{ message }}</div>
-            <div v-if="error" class="text-ink-red-8 text-sm">{{ error }}</div>
+            <div v-if="error" class="text-sm text-ink-red-8">{{ error }}</div>
           </template>
         </FileUploader>
         <div v-if="data.attachments" class="flex flex-col gap-2 py-1">
           <div v-for="item in data.attachments" :key="item">
             <a
-              class="flex gap-2 items-center text-base cursor-pointer hover:underline"
+              class="flex cursor-pointer items-center gap-2 text-base hover:underline"
               :href="createAbsoluteUrlFromRoute(item.file_url.substring(1))"
               target="_blank"
             >
-              <IconFile class="w-4 h-4" />
+              <IconFile class="h-4 w-4" />
               {{ item.file_name }}
             </a>
           </div>
@@ -69,7 +69,7 @@
       </div>
       <div
         v-if="data.schedule_sending"
-        class="space-y-3 bg-surface-blue-1 border border-outline-blue-1 border-dashed p-4 rounded-4"
+        class="space-y-3 rounded-4 border border-dashed border-outline-blue-1 bg-surface-blue-1 p-4"
       >
         <h5 class="text-base-semibold mb-1">Scheduled Sending</h5>
         <FormControl
@@ -90,10 +90,11 @@
   </div>
 </template>
 <script setup>
-import TextEditor from '@/components/ui/TextEditor.vue'
-import { FormControl, FileUploader, createResource, MultiSelect } from 'frappe-ui'
 import { IconPlus, IconFile } from '@tabler/icons-vue'
+import { FormControl, FileUploader, createResource, MultiSelect } from 'frappe-ui'
 import { computed, reactive, ref, watch } from 'vue'
+
+import TextEditor from '@/components/ui/TextEditor.vue'
 import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
 
 const props = defineProps({
