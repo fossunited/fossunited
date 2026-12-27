@@ -110,6 +110,7 @@
     v-model="dialogs.manage"
     :selected-attendee="selectedAttendee"
     @updated="updateAttendee"
+    @give-tshirt="openDialog('tshirt', selectedAttendee)"
   />
   <GiveTshirtDialog
     v-model="dialogs.tshirt"

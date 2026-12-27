@@ -2,9 +2,9 @@
   <Dialog v-model:open="showDialog" class="z-50" title="Manage Attendee">
     <template v-if="selectedAttendee">
       <div class="flex flex-col gap-4">
-        <div class="space-y-2">
+        <div class="flex flex-col items-start gap-2">
           <div class="text-sm-medium uppercase">Details</div>
-          <div class="rounded-1 bg-surface-gray-1 p-2 font-mono text-sm">
+          <div class="w-full rounded-1 bg-surface-gray-1 p-2 font-mono text-sm">
             <p class="leading-5">
               Name: {{ selectedAttendee.full_name }}
               <br />
@@ -47,6 +47,13 @@
             </div>
           </div>
           <Button
+            v-if="selectedAttendee.wants_tshirt && !selectedAttendee.tshirt_delivered"
+            label="Give T-shirt"
+            size="sm"
+            variant="outline"
+            @click="giveTshirt"
+          />
+          <Button
             v-if="isCheckedInToday(selectedAttendee)"
             class="border-outline-orange-1 !text-sm text-ink-amber-6 hover:border-orange-400"
             :icon-left="IconAlertTriangle"
@@ -79,12 +86,17 @@ const props = defineProps({
 })
 
 const route = inject('route')
-const emit = defineEmits(['updated'])
+const emit = defineEmits(['updated', 'give-tshirt'])
 
 const showDialog = defineModel({
   type: Boolean,
   default: false,
 })
+
+const giveTshirt = () => {
+  showDialog.value = false
+  emit('give-tshirt')
+}
 
 const undoAttendeeCheckin = createResource({
   url: 'fossunited.api.checkins.undo_attendee_checkin',
