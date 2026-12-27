@@ -51,6 +51,7 @@
             label="Give T-shirt"
             size="sm"
             variant="outline"
+            :disabled="undoAttendeeCheckin.loading"
             @click="giveTshirt"
           />
           <Button
