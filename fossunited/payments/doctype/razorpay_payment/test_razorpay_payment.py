@@ -165,6 +165,23 @@ class TestRazorpayPayment(FrappeTestCase):
         self.assertEqual(payment.payment_id, "pay_captured")
         self.assertEqual(frappe.db.count(EVENT_TICKET, {"razorpay_payment": payment.name}), 1)
 
+    def test_refund_sends_the_full_amount_in_paise(self):
+        # Given a captured payment with a price that floats cannot hold exactly
+        payment = RazorpayPaymentFactory.create(event=self.event.name)
+        payment.db_set({"amount": 19.99, "status": "Captured", "payment_id": "pay_001"})
+        client = MagicMock()
+        client.payment.refund.return_value = {"id": "rfnd_001", "status": "processed"}
+
+        # When it is refunded
+        with patch(
+            "fossunited.payments.doctype.razorpay_payment.razorpay_payment.get_razorpay_client",
+            return_value=client,
+        ):
+            payment.refund()
+
+        # Then the whole amount is sent
+        client.payment.refund.assert_called_once_with("pay_001", {"amount": 1999})
+
     def test_payment_creation_on_closed_tickets(self):
         # Given an event with tickets closed
         self.event.tickets_status = "Closed"
@@ -571,6 +588,24 @@ class TestCreateRazorpayOrderAmount(FrappeTestCase):
             )
         payload = client.order.create.call_args.kwargs["data"]
         self.assertEqual(payload, {"amount": 40000, "currency": "INR"})
+
+    def test_fractional_price_is_sent_as_whole_paise(self):
+        frappe.db.set_value(TICKET_TIER, self.tier_standard.name, "price", 19.99)
+        attendee = _make_attendee(ticket_type=self.tier_standard.name, wants_tshirt=0)
+        client = self._mock_client("ord_paise")
+        with patch("fossunited.api.dashboard.get_razorpay_client", return_value=client):
+            create_razorpay_order(
+                checkout_info={"amount": 19.99, "email": "buyer@example.com"},
+                meta_data={
+                    "event": self.event.name,
+                    "tier_counts": {self.tier_standard.name: 1},
+                    "attendees": [attendee],
+                },
+                ref_doctype=EVENT,
+                ref_docname=self.event.name,
+            )
+        payload = client.order.create.call_args.kwargs["data"]
+        self.assertEqual(payload["amount"], 1999)
 
     def test_standard_tier_no_tshirt(self):
         attendee = _make_attendee(ticket_type=self.tier_standard.name, wants_tshirt=0)

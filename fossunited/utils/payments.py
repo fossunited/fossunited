@@ -19,4 +19,5 @@ def get_razorpay_client():
 
 
 def get_in_razorpay_money(amount):
-    return amount * 100
+    # Razorpay takes whole paise, and 19.99 * 100 is 1998.9999999999998
+    return round(amount * 100)
