@@ -1,0 +1,24 @@
+info:
+  name: login-chapter-lead
+  type: http
+  seq: 0
+http:
+  method: POST
+  url: '{{base}}/method/login'
+  body:
+    type: json
+    data: |-
+      {
+        "usr": "{{chapter_lead_email}}",
+        "pwd": "{{chapter_lead_password}}"
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("logs in", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody()).to.have.property("full_name");
+        });
+docs: |-
+  Login as mock-bangalore-lead, who manages the event's campaigns.

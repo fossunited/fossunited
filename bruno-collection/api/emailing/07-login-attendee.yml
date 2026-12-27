@@ -1,0 +1,24 @@
+info:
+  name: login-attendee
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: '{{base}}/method/login'
+  body:
+    type: json
+    data: |-
+      {
+        "usr": "{{attendee_email}}",
+        "pwd": "{{attendee_password}}"
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("logs in", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody()).to.have.property("full_name");
+        });
+docs: |-
+  Login as mock-attendee-1, who is not a member of the chapter.

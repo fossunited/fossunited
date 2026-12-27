@@ -1,0 +1,19 @@
+info:
+  name: get-email-groups
+  type: http
+  seq: 3
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.emailing.get_email_groups?reference_document={{emailing_event_id}}&chapter={{emailing_chapter}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("lists the email groups of the event", function() {
+          expect(res.getStatus()).to.equal(200);
+          const groups = res.getBody().message;
+          expect(groups.map(g => g.group_type)).to.include("Event Participants");
+          groups.forEach(g => expect(g).to.have.all.keys("name", "group_type", "total_subscribers"));
+        });
+docs: |-
+  get_email_groups as a chapter lead.

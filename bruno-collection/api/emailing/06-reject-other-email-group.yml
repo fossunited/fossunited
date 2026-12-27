@@ -1,0 +1,24 @@
+info:
+  name: reject-other-email-group
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: '{{base}}/method/fossunited.api.emailing.update_campaign'
+  body:
+    type: json
+    data: |-
+      {
+        "campaign_id": "{{newsletter_id}}",
+        "data": {"email_group": [{"value": "Another Group"}]}
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("rejects an email group the event does not own", function() {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().exc_type).to.equal("PermissionError");
+        });
+docs: |-
+  update_campaign may only use the email groups of the campaign's own event or chapter.

@@ -1,0 +1,24 @@
+info:
+  name: reject-sending-test-email
+  type: http
+  seq: 14
+http:
+  method: POST
+  url: '{{base}}/method/fossunited.api.emailing.send_test_email'
+  body:
+    type: json
+    data: |-
+      {
+        "campaign_id": "{{newsletter_id}}",
+        "email": "mock-attendee-1@example.com"
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("rejects sending a test email", function() {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().exc_type).to.equal("PermissionError");
+        });
+docs: |-
+  send_test_email is limited to members of the chapter.
