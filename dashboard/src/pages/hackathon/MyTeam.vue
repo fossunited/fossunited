@@ -105,12 +105,12 @@ import { IconEdit } from '@tabler/icons-vue'
 import { createResource, usePageMeta, Dialog } from 'frappe-ui'
 import { inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { toast } from 'vue-sonner'
 
 import HackathonAttendanceMode from '@/components/hackathon/HackathonAttendanceMode.vue'
 import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
 import HackathonTeamMember from '@/components/hackathon/HackathonTeamMember.vue'
 import Header from '@/components/Header.vue'
+import { showError } from '@/helpers/utils'
 
 const session = inject('$session')
 const route = useRoute()
@@ -208,7 +208,7 @@ const updateTeamName = () => {
       team.fetch()
     },
     onError: (error) => {
-      toast.error('Error updating team name' + error.message)
+      showError(error, 'Failed to update team name')
     },
   })
 }
@@ -227,7 +227,7 @@ const removeMember = (member) => {
       team.fetch()
     },
     onError: (error) => {
-      toast.error('Error removing member' + error.message)
+      showError(error, 'Failed to remove member')
     },
   })
 }

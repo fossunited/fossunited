@@ -156,7 +156,7 @@ import CopyToClipboardComponent from '@/components/CopyToClipboardComponent.vue'
 import FormActionBar from '@/components/FormActionBar.vue'
 import LocalhostHeader from '@/components/localhost/LocalhostHeader.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
-import { toggleDocField } from '@/helpers/utils'
+import { toggleDocField, showError } from '@/helpers/utils'
 import ManageSponsorView from '@/layout/event/ManageSponsorView.vue'
 
 const route = useRoute()
@@ -168,7 +168,7 @@ const localhost = createDocumentResource({
   fields: ['*'],
   auto: true,
   onError(error) {
-    toast.error('Failed to load localhost', { description: error.message })
+    showError(error, 'Failed to load localhost')
     setTimeout(() => {
       router.push({ name: 'MyLocalhosts' })
     }, 2000)
@@ -193,8 +193,10 @@ const getImage = () => {
 }
 
 const setImage = (file) => {
-  localhost.setValue.submit({ image: file.file_url })
-  toast.success(file.file_url ? 'Image updated' : 'Image removed')
+  localhost.setValue
+    .submit({ image: file.file_url })
+    .then(() => toast.success(file.file_url ? 'Image updated' : 'Image removed'))
+    .catch((err) => showError(err, 'Failed to update image'))
 }
 
 const togglePublish = () => {
@@ -212,6 +214,6 @@ const updateLocalhost = () => {
   localhost.save
     .submit()
     .then(() => toast.success('Localhost updated successfully'))
-    .catch((err) => toast.error('Failed to update localhost', { description: err.message }))
+    .catch((err) => showError(err, 'Failed to update localhost'))
 }
 </script>

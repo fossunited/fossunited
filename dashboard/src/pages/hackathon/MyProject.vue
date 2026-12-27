@@ -162,6 +162,7 @@ import HackathonProjectDetail from '@/components/hackathon/HackathonProjectDetai
 import HackathonProjectIssue from '@/components/hackathon/HackathonProjectIssue.vue'
 import HackathonProjectManage from '@/components/hackathon/HackathonProjectManage.vue'
 import Header from '@/components/Header.vue'
+import { showError } from '@/helpers/utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -238,7 +239,7 @@ const deleteProject = createResource({
     router.replace(`/hack/${route.params.permalink}`)
   },
   onError(error) {
-    toast.error('Failed to delete project' + error.message)
+    showError(error, 'Failed to delete project')
   },
 })
 
@@ -268,7 +269,7 @@ const updateProjectName = createResource({
     toast.success('Project name updated')
   },
   onError(error) {
-    toast.error('Failed to update project name' + error.message)
+    showError(error, 'Failed to update project name')
   },
 })
 </script>

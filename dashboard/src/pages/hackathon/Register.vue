@@ -162,6 +162,7 @@ import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import Header from '@/components/Header.vue'
+import { getFriendlyError } from '@/helpers/utils'
 
 let session = inject('$session')
 
@@ -353,7 +354,7 @@ const registerForHackathon = createResource({
     if (error?.response?.status === 429) {
       dialog_content.message = 'Too many attempts. Please wait a few minutes before trying again.'
     } else {
-      dialog_content.message = error.message || 'Something went wrong'
+      dialog_content.message = getFriendlyError(error).message
     }
 
     show_dialog.value = true

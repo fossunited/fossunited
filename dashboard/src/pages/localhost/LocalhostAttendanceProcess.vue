@@ -37,6 +37,7 @@ import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.v
 import Header from '@/components/Header.vue'
 import LocalhostHeader from '@/components/localhost/LocalhostHeader.vue'
 import StatusMessage from '@/components/localhost/StatusMessage.vue'
+import { getFriendlyError } from '@/helpers/utils'
 
 const route = useRoute()
 
@@ -81,7 +82,7 @@ const participant_doc = createResource({
   },
   onError(err) {
     showDialog.value = true
-    dialogMessage.value = err.message
+    dialogMessage.value = getFriendlyError(err).message
   },
 })
 
@@ -152,7 +153,7 @@ const validateParticipant = createResource({
   },
   onError(err) {
     showDialog.value = true
-    dialogMessage.value = err.messages.join('\n')
+    dialogMessage.value = getFriendlyError(err).message
   },
 })
 
@@ -172,7 +173,7 @@ const changeLocalhostStatus = (_status) => {
     },
     onError(err) {
       showDialog.value = true
-      dialogMessage.value = err.message
+      dialogMessage.value = getFriendlyError(err).message
     },
     auto: true,
   })
