@@ -57,24 +57,6 @@
             @click="undoAttendeeCheckin.fetch()"
           />
         </div>
-        <div v-if="selectedAttendee.wants_tshirt && !selectedAttendee.tshirt_delivered">
-          <hr class="mb-4" />
-          <div class="text-sm-medium uppercase">Assign T-shirt</div>
-          <p class="mt-1 text-sm leading-5">
-            <span class="text-ink-amber-6">Pending</span> T-shirt assignment.
-            <br />
-            Click the button below when you have assigned a T-shirt to the attendee.
-          </p>
-          <Button
-            class="mt-2"
-            label="Mark as Assigned"
-            size="sm"
-            variant="solid"
-            :loading="assignTshirt.loading"
-            loading-text="Assigning..."
-            @click="assignTshirt.fetch()"
-          />
-        </div>
       </div>
     </template>
   </Dialog>
@@ -102,21 +84,6 @@ const emit = defineEmits(['updated'])
 const showDialog = defineModel({
   type: Boolean,
   default: false,
-})
-
-const assignTshirt = createResource({
-  url: 'fossunited.api.checkins.assign_tshirt',
-  makeParams() {
-    return {
-      event_id: route.params.id,
-      attendee: { name: props.selectedAttendee.name },
-    }
-  },
-  onSuccess(attendee) {
-    showDialog.value = false
-    emit('updated', attendee)
-  },
-  onError: (err) => showError(err, 'Could not assign the T-shirt'),
 })
 
 const undoAttendeeCheckin = createResource({

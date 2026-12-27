@@ -86,6 +86,7 @@
             :attendee="attendee"
             @check-in="openDialog('confirm', attendee)"
             @manage="openDialog('manage', attendee)"
+            @give-tshirt="openDialog('tshirt', attendee)"
           />
         </ul>
 
@@ -110,6 +111,11 @@
     :selected-attendee="selectedAttendee"
     @updated="updateAttendee"
   />
+  <GiveTshirtDialog
+    v-model="dialogs.tshirt"
+    :attendee="selectedAttendee"
+    @updated="updateAttendee"
+  />
 </template>
 
 <script setup>
@@ -123,6 +129,7 @@ import { toast } from 'vue-sonner'
 import AttendeeCheckinCard from '@/components/event/AttendeeCheckinCard.vue'
 import CheckinConfirmationDialog from '@/components/event/CheckinConfirmationDialog.vue'
 import CheckinManageDialog from '@/components/event/CheckinManageDialog.vue'
+import GiveTshirtDialog from '@/components/event/GiveTshirtDialog.vue'
 import QRTicketScanner from '@/components/event/QRTicketScanner.vue'
 import TicketTierInsightCard from '@/components/event/TicketTierInsightCard.vue'
 import EventHeader from '@/components/EventHeader.vue'
@@ -221,7 +228,7 @@ loadAttendees()
 
 // Dialogs
 const selectedAttendee = ref(null)
-const dialogs = reactive({ confirm: false, manage: false })
+const dialogs = reactive({ confirm: false, manage: false, tshirt: false })
 
 const openDialog = (name, attendee) => {
   selectedAttendee.value = attendee

@@ -29,6 +29,15 @@
 
     <div class="grid auto-cols-fr grid-flow-col gap-2 md:flex md:w-56 md:justify-end">
       <Button
+        v-if="tshirtPending"
+        class="!h-10 md:!h-7"
+        variant="outline"
+        :aria-label="`Give T-shirt to ${attendee.full_name}`"
+        @click="$emit('give-tshirt')"
+      >
+        Give T-shirt
+      </Button>
+      <Button
         v-if="todayCheckin"
         class="!h-10 md:!h-7"
         :aria-label="`Manage ${attendee.full_name}`"
@@ -60,7 +69,7 @@ const props = defineProps({
   attendee: { type: Object, required: true },
 })
 
-defineEmits(['check-in', 'manage'])
+defineEmits(['check-in', 'manage', 'give-tshirt'])
 
 const todayCheckin = computed(() =>
   props.attendee.checkin_data.find((c) => dayjs(c.check_in_time).isToday()),
@@ -71,6 +80,10 @@ const earlierDays = computed(() =>
     .filter((c) => c !== todayCheckin.value)
     .map((c) => dayjs(c.check_in_time).format('D MMM'))
     .join(', '),
+)
+
+const tshirtPending = computed(
+  () => Boolean(props.attendee.wants_tshirt) && !props.attendee.tshirt_delivered,
 )
 
 const tshirtLabel = computed(() => {
