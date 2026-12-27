@@ -2,7 +2,8 @@ from collections import defaultdict
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, now_datetime
+from frappe.query_builder.functions import Count
+from frappe.utils import add_days, getdate, now_datetime
 
 from fossunited.doctype_ids import EVENT_CHECKIN, EVENT_TICKET
 from fossunited.utils.decorators import require_chapter_or_event_member
@@ -47,6 +48,82 @@ def get_attendee_with_checkin_data(event_id: str, filters: dict | None = None) -
                 _filters[key] = ["like", f"%{value}%"]
 
     return add_checkin_data(frappe.db.get_all(EVENT_TICKET, _filters, ATTENDEE_FIELDS))
+
+
+@frappe.whitelist()
+@require_chapter_or_event_member(event_id="event_id")
+def search_attendees(
+    event_id: str,
+    search: str = "",
+    status: str = "",
+    tier: str = "",
+    after: str = "",
+    limit: int = 20,
+) -> dict:
+    """
+    Search the attendees of an event, sorted by name, one page at a time.
+
+    Args:
+        event_id (str): The event id
+        search (str): Words to find in the attendee's name or ticket ID, in any order
+        status (str): "not_checked_in" or "checked_in" (both for today), or "tshirt_pending"
+        tier (str): Only attendees with this ticket tier
+        after (str): Ticket ID of the last attendee already loaded, to get the next page
+        limit (int): Attendees per page, at most 100
+
+    Returns:
+        dict: "attendees", as in get_attendee_with_checkin_data, and the "total" matching
+    """
+    Ticket = frappe.qb.DocType(EVENT_TICKET)
+    query = frappe.qb.from_(Ticket).where(Ticket.event == event_id)
+
+    for word in search.split():
+        pattern = f"%{escape_like(word)}%"
+        query = query.where(Ticket.full_name.like(pattern) | Ticket.name.like(pattern))
+
+    if tier:
+        query = query.where(Ticket.tier == tier)
+
+    if status == "tshirt_pending":
+        query = query.where((Ticket.wants_tshirt == 1) & (Ticket.tshirt_delivered == 0))
+    elif status in ("checked_in", "not_checked_in"):
+        CheckIn = frappe.qb.DocType(EVENT_CHECKIN)
+        checked_in_today = (
+            frappe.qb.from_(CheckIn)
+            .select(CheckIn.parent)
+            .where(CheckIn.parenttype == EVENT_TICKET)
+            .where(CheckIn.parentfield == "check_ins")
+            .where(CheckIn.check_in_time >= getdate())
+            .where(CheckIn.check_in_time < add_days(getdate(), 1))
+        )
+        condition = Ticket.name.isin(checked_in_today)
+        query = query.where(condition if status == "checked_in" else condition.negate())
+
+    total = query.select(Count(Ticket.name)).run()[0][0]
+
+    # Continue from the last loaded attendee instead of an offset: checking people in
+    # shortens a filtered list, so an offset would skip some of them.
+    if after:
+        last_name = frappe.db.get_value(
+            EVENT_TICKET, {"name": after, "event": event_id}, "full_name"
+        )
+        query = query.where(
+            (Ticket.full_name > last_name)
+            | ((Ticket.full_name == last_name) & (Ticket.name > after))
+        )
+
+    attendees = (
+        query.select(*[Ticket[field] for field in ATTENDEE_FIELDS])
+        .orderby(Ticket.full_name, Ticket.name)
+        .limit(min(max(limit, 1), 100))
+        .run(as_dict=True)
+    )
+    return {"attendees": add_checkin_data(attendees), "total": total}
+
+
+def escape_like(text: str) -> str:
+    """Escape LIKE wildcards, so they are searched for as plain text."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def add_checkin_data(tickets: list[dict]) -> list[dict]:

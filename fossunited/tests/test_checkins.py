@@ -2,12 +2,14 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import now_datetime
 
 from fossunited.api.chapter import check_if_chapter_or_event_core_member
 from fossunited.api.checkins import (
     assign_tshirt,
     checkin_attendee,
     get_attendee_with_checkin_data,
+    search_attendees,
     undo_attendee_checkin,
 )
 from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_CHECKIN, EVENT_TICKET
@@ -160,11 +162,19 @@ class TestAttendeeCheckinList(FrappeTestCase):
         frappe.delete_doc(CHAPTER, self.chapter.name, force=True)
         frappe.delete_doc("User", self.member.name, force=True)
 
-    def _ticket(self, *check_in_times):
+    def _ticket(self, *check_in_times, **attributes):
         return FOSSEventTicketFactory.create(
             event=self.event.name,
             check_ins=[{"check_in_time": time} for time in check_in_times],
+            **attributes,
         ).name
+
+    def _search(self, **params):
+        with self.set_user(self.member.name):
+            return search_attendees(self.event.name, **params)
+
+    def _found(self, **params):
+        return [attendee.full_name for attendee in self._search(**params)["attendees"]]
 
     def _attendees(self):
         with self.set_user(self.member.name):
@@ -243,3 +253,71 @@ class TestAttendeeCheckinList(FrappeTestCase):
 
     def test_event_without_attendees_returns_empty_list(self):
         self.assertEqual(self._attendees(), [])
+
+    def test_search_matches_name_words_in_any_order(self):
+        self._ticket(full_name="David Malan")
+        self._ticket(full_name="David Warner")
+
+        self.assertEqual(self._found(search="mala dav"), ["David Malan"])
+
+    def test_search_matches_ticket_id(self):
+        ticket = self._ticket(full_name="Asha Rao")
+        self._ticket(full_name="Bela Rao")
+
+        self.assertEqual(self._found(search=ticket), ["Asha Rao"])
+
+    def test_search_treats_wildcards_as_text(self):
+        self._ticket(full_name="Asha Rao")
+
+        self.assertEqual(self._found(search="%"), [])
+        self.assertEqual(self._found(search="_"), [])
+
+    def test_search_only_returns_this_events_attendees(self):
+        other_event = FOSSChapterEventFactory.create(
+            "with_paid_tickets", chapter=self.chapter.name
+        )
+        other = FOSSEventTicketFactory.create(event=other_event.name)
+        self.addCleanup(frappe.delete_doc, EVENT, other_event.name, force=True)
+        self.addCleanup(frappe.delete_doc, EVENT_TICKET, other.name, force=True)
+
+        self.assertEqual(self._search(search=other.name), {"attendees": [], "total": 0})
+
+    def test_search_requires_event_membership(self):
+        outsider = UserFactory.create("with_foss_website_user_role")
+        self.addCleanup(frappe.delete_doc, "User", outsider.name, force=True)
+
+        with self.set_user(outsider.name), self.assertRaises(frappe.PermissionError):
+            search_attendees(self.event.name)
+
+    def test_status_filters(self):
+        self._ticket(full_name="Never")
+        self._ticket("2026-01-01 10:00:00", full_name="Earlier Day")
+        self._ticket(now_datetime(), full_name="Today", wants_tshirt=1, tshirt_size="M")
+
+        self.assertEqual(self._found(status="not_checked_in"), ["Earlier Day", "Never"])
+        self.assertEqual(self._found(status="checked_in"), ["Today"])
+        self.assertEqual(self._found(status="tshirt_pending"), ["Today"])
+
+    def test_tier_filter(self):
+        self._ticket(full_name="Asha Rao", tier="General")
+        self._ticket(full_name="Bela Rao", tier="Speaker Free Pass")
+
+        self.assertEqual(self._found(tier="Speaker Free Pass"), ["Bela Rao"])
+
+    def test_next_page_skips_nobody_after_a_checkin(self):
+        first = self._ticket(full_name="Asha")
+        self._ticket(full_name="Bela")
+        self._ticket(full_name="Bela")
+        self._ticket(full_name="Chitra")
+
+        page = self._search(status="not_checked_in", limit=2)
+        self.assertEqual([page["total"], len(page["attendees"])], [4, 2])
+        seen = [attendee.name for attendee in page["attendees"]]
+        self.assertEqual(seen[0], first)
+
+        with self.set_user(self.member.name):
+            for name in seen:
+                checkin_attendee(self.event.name, {"name": name})
+
+        rest = self._found(status="not_checked_in", limit=2, after=seen[-1])
+        self.assertEqual(rest, ["Bela", "Chitra"])

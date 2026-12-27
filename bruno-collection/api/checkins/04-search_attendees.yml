@@ -1,0 +1,22 @@
+info:
+  name: search_attendees
+  type: http
+  seq: 4
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.checkins.search_attendees?event_id={{checkin_event_id}}&limit=1'
+  headers:
+    - name: Authorization
+      value: '{{auth_token}}'
+    - name: X-Frappe-Site-Name
+      value: '{{checkin_site}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("returns one page of attendees and the total", function() {
+          expect(res.getStatus()).to.equal(200);
+          const { attendees, total } = res.getBody().message;
+          expect(attendees).to.be.an("array").with.lengthOf.at.most(1);
+          expect(total).to.be.at.least(attendees.length);
+        });
