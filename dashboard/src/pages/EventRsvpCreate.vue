@@ -152,6 +152,7 @@ import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 import TextEditor from '@/components/ui/TextEditor.vue'
+import { showError } from '@/helpers/utils'
 
 const route = useRoute()
 const emit = defineEmits(['rsvpCreated'])
@@ -244,9 +245,7 @@ const createRsvpForm = () => {
       emit('rsvpCreated')
     })
     .catch((err) => {
-      toast.error('Failed to create RSVP Form', {
-        description: err.message,
-      })
+      showError(err, 'Failed to create RSVP Form')
     })
 }
 </script>

@@ -74,6 +74,7 @@ import {
   validateSpeakerFields,
   getTransformedSubmissionFields,
 } from '@/helpers/cfp'
+import { showError } from '@/helpers/utils'
 
 const route = useRoute()
 const session = inject('$session')
@@ -246,9 +247,7 @@ const saveProposal = () => {
       toast.success('Proposal Updated Successfully!')
     })
     .catch((err) => {
-      toast.error('Failed to update your proposal', {
-        description: err.message,
-      })
+      showError(err, 'Failed to update your proposal')
     })
 }
 </script>

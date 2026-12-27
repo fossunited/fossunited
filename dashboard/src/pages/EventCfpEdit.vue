@@ -288,6 +288,7 @@ import FormActionBar from '@/components/FormActionBar.vue'
 import MessageBanner from '@/components/ui/MessageBanner.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
 import { SESSION_TYPES, isSessionTypeAllowed, getUpdatedAllowedSessionTypes } from '@/helpers/cfp'
+import { showError } from '@/helpers/utils'
 
 const route = useRoute()
 
@@ -427,8 +428,7 @@ const togglePublishForm = () => {
         }
       },
       onError: (err) => {
-        toast.error('Failed to update CFP status')
-        console.error(err)
+        showError(err, 'Failed to update CFP status')
       },
     },
   )
@@ -479,9 +479,7 @@ const updateCfpForm = () => {
       toast.success('CFP Form Updated Successfully')
     })
     .catch((error) => {
-      toast.error('Failed to update CFP Form', {
-        description: error.message,
-      })
+      showError(error, 'Failed to update CFP Form')
     })
 }
 

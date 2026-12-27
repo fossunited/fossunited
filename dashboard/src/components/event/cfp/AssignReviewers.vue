@@ -45,6 +45,8 @@ import { createResource, MultiSelect, Avatar, Button, Tooltip } from 'frappe-ui'
 import { ref, computed, watch } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { showError } from '@/helpers/utils'
+
 const props = defineProps({
   submissionId: { type: String, required: true },
   eventId: { type: String, required: true },
@@ -110,7 +112,7 @@ const saveResource = createResource({
     })
   },
   onError(err) {
-    toast.error('Failed to update reviewers', { description: err.message })
+    showError(err, 'Failed to update reviewers')
   },
 })
 

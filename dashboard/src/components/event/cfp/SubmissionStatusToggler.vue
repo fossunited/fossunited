@@ -5,6 +5,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 
 import { getStatusBadgeTheme } from '@/helpers/reviewer'
+import { showError } from '@/helpers/utils'
 
 const submission = inject('curr_submission')
 const refreshSubmissions = inject('refreshSubmissions')
@@ -102,7 +103,7 @@ const changeStatus = createResource({
     toast.success(`Marked as ${newStatus.value}`)
   },
   onError(error) {
-    toast.error('Failed to update status', { description: error.messages?.[0] ?? error.message })
+    showError(error, 'Failed to update status')
   },
 })
 

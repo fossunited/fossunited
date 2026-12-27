@@ -251,6 +251,7 @@ import { toast } from 'vue-sonner'
 
 import TextEditor from '@/components/ui/TextEditor.vue'
 import { SESSION_TYPES, isSessionTypeAllowed, getUpdatedAllowedSessionTypes } from '@/helpers/cfp'
+import { showError } from '@/helpers/utils'
 
 const route = useRoute()
 const emit = defineEmits(['cfpCreated'])
@@ -404,9 +405,7 @@ const createCfpForm = () => {
       emit('cfpCreated')
     })
     .catch((error) => {
-      toast.error('Error creating CFP Form.', {
-        description: error.message,
-      })
+      showError(error, 'Error creating CFP Form')
     })
 }
 </script>

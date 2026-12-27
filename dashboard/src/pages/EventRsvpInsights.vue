@@ -214,6 +214,7 @@ import { toast } from 'vue-sonner'
 import DocsInfo from '@/components/DocsInfo.vue'
 import CheckInsTable from '@/components/ui/CheckInsTable.vue'
 import SearchListView from '@/components/ui/SearchListView.vue'
+import { showError } from '@/helpers/utils'
 
 const route = useRoute()
 
@@ -471,7 +472,7 @@ const updateRsvpStatus = async (row, status) => {
     submissions.fetch()
     eventStats.reload()
   } catch (err) {
-    toast.error(err.messages?.[0] || err.message)
+    showError(err, 'Failed to update RSVP')
   }
 }
 
@@ -492,7 +493,7 @@ const checkInAttendee = async (row) => {
     checkins.reload()
     eventStats.reload()
   } catch (err) {
-    toast.error(err.messages?.[0] || err.message)
+    showError(err, 'Failed to check in attendee')
   }
 }
 
@@ -514,7 +515,7 @@ const undoCheckIn = async (row) => {
     checkins.reload()
     eventStats.reload()
   } catch (err) {
-    toast.error(err.messages?.[0] || err.message)
+    showError(err, 'Failed to remove check-in')
   }
 }
 </script>

@@ -99,11 +99,10 @@ import {
 } from '@tabler/icons-vue'
 import { Badge, Tooltip, createResource } from 'frappe-ui'
 import { ref, inject, computed } from 'vue'
-import { toast } from 'vue-sonner'
 
 import MessageBanner from '@/components/ui/MessageBanner.vue'
 import { defaultSelectedReviewValue } from '@/helpers/reviewer'
-import { cleanedHTML } from '@/helpers/utils'
+import { cleanedHTML, showError } from '@/helpers/utils'
 
 import ReviewCommentBox from './ReviewCommentBox.vue'
 import ReviewStatsComponent from './ReviewStatsComponent.vue'
@@ -150,7 +149,7 @@ const deleteReview = (reviewId) => {
       submission.fetch()
     },
     onError(err) {
-      toast.error('Failed to delete review', err.message)
+      showError(err, 'Failed to delete review')
     },
   })
 }

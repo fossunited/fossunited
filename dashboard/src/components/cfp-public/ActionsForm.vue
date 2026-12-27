@@ -58,6 +58,8 @@ import { Button, Dialog, createDocumentResource } from 'frappe-ui'
 import { ref, inject } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { showError } from '@/helpers/utils'
+
 const cfpid = defineModel('cfpid', {
   type: String,
   required: true,
@@ -76,9 +78,7 @@ const toggleWithdrawCFP = () => {
       toast.success('Proposal Withdrawal Status Changed!')
     })
     .catch((err) => {
-      toast.error('Failed to withdraw your proposal', {
-        description: err.message,
-      })
+      showError(err, 'Failed to change the withdrawal status')
     })
   showConfirmDialog.value = false
 }
