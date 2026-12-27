@@ -25,12 +25,30 @@
       </div>
       <div class="space-y-3">
         <h5 class="text-base-semibold mb-1">Content</h5>
+        <Select
+          :model-value="contentType"
+          :disabled="data.status == 'Sent'"
+          label="Content Type"
+          :options="Object.keys(MESSAGE_FIELDS)"
+          @update:model-value="($event) => (data.content_type = $event)"
+        />
         <TextEditor
+          v-if="contentType == 'Rich Text'"
           :disabled="data.status == 'Sent'"
           class="col-span-2 mt-2"
           label="Message"
           :model-value="data.message"
           @update:model-value="($event) => (data.message = $event)"
+        />
+        <Textarea
+          v-else
+          :key="contentType"
+          v-model="data[MESSAGE_FIELDS[contentType]]"
+          :disabled="data.status == 'Sent'"
+          class="[&_textarea]:font-mono"
+          label="Message&ast;"
+          :rows="14"
+          :description="contentHints[contentType]"
         />
       </div>
       <div class="space-y-3">
@@ -91,10 +109,18 @@
 </template>
 <script setup>
 import { IconPlus, IconFile } from '@tabler/icons-vue'
-import { FormControl, FileUploader, createResource, MultiSelect } from 'frappe-ui'
+import {
+  FormControl,
+  FileUploader,
+  createResource,
+  MultiSelect,
+  Select,
+  Textarea,
+} from 'frappe-ui'
 import { computed, reactive, ref, watch } from 'vue'
 
 import TextEditor from '@/components/ui/TextEditor.vue'
+import { MESSAGE_FIELDS } from '@/helpers/emailing'
 import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
 
 const props = defineProps({
@@ -151,6 +177,15 @@ const data = defineModel({
 // truth, kept in sync via @update:selected-options; emailGroupIds is a
 // derived, read-only view for MultiSelect's modelValue.
 const emailGroupIds = computed(() => (data.value.email_group || []).map((group) => group.value))
+
+// Campaigns without a content type are sent as rich text
+const contentType = computed(() => data.value.content_type || 'Rich Text')
+
+const contentHints = {
+  Markdown:
+    'Write links as [text](https://example.com). HTML tags are not fully supported here, use the HTML content type for them.',
+  HTML: 'Use inline styles. Style and script tags are removed.',
+}
 
 const handleAttachment = (file) => {
   data.value.attachments.push(file)
