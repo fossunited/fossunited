@@ -44,6 +44,8 @@
           <TicketTshirtInsightCard
             v-if="tshirt_counts.data"
             :counts="tshirt_counts.data"
+            :loading="tshirt_counts.loading"
+            :failed="Boolean(tshirt_counts.error)"
             @refresh="tshirt_counts.fetch()"
           />
         </div>

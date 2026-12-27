@@ -2,6 +2,10 @@
   <Dialog v-model:open="showDialog" title="T-shirt Details" size="xl">
     <div class="flex flex-col gap-4">
       <Select v-model="selectedGroup" label="Show" :options="groups" />
+      <p v-if="loading" class="text-sm text-ink-gray-6" role="status">Updating counts...</p>
+      <p v-else-if="failed" class="text-sm text-ink-red-8" role="alert">
+        Could not update the counts, so they may be out of date.
+      </p>
       <table class="w-full table-fixed text-center text-base">
         <thead class="bg-surface-gray-1 text-xs uppercase text-ink-gray-6">
           <tr>
@@ -48,7 +52,7 @@
 <script setup>
 import { IconShirtFilled } from '@tabler/icons-vue'
 import { Button, Dialog, Select } from 'frappe-ui'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { getTshirtGroups, summarizeTshirts } from '@/helpers/tshirts'
 
@@ -56,6 +60,14 @@ const props = defineProps({
   counts: {
     type: Array,
     required: true,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  failed: {
+    type: Boolean,
+    default: false,
   },
 })
 
@@ -69,6 +81,11 @@ const overall = computed(() => summarizeTshirts(props.counts))
 const summary = computed(() =>
   summarizeTshirts(groups.value.find((group) => group.value === selectedGroup.value)?.rows || []),
 )
+
+// The selected tier can be gone after the counts are updated
+watch(groups, (newGroups) => {
+  if (!newGroups.some((group) => group.value === selectedGroup.value)) selectedGroup.value = 'all'
+})
 
 // T-shirts are given out while this page is open, so get the latest counts
 const openDetails = () => {
