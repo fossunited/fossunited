@@ -1,6 +1,11 @@
-const escapeCSV = (str) => {
-  const s = String(str ?? '')
-  return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s
+// Spreadsheets run text starting with these as a formula, and names come from attendees.
+// Numbers such as -5 or +91 98765 43210 are safe.
+const isFormula = (s) => /^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s.]+$/.test(s)
+
+const escapeCSV = (value) => {
+  const text = String(value ?? '')
+  const s = isFormula(text) ? `'${text}` : text
+  return /[,"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
 /**
