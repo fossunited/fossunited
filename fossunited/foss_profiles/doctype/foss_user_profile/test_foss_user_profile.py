@@ -4,7 +4,7 @@ import frappe
 from faker import Faker
 from frappe.tests.utils import FrappeTestCase
 
-from fossunited.doctype_ids import USER_PROFILE
+from fossunited.doctype_ids import RESTRICTED_USERNAME, USER_PROFILE
 from fossunited.foss_profiles.doctype.foss_user_profile.foss_user_profile import (
     PrivateProfileError,
 )
@@ -116,3 +116,9 @@ class TestFOSSUserProfile(FrappeTestCase):
     def test_single_name_keeps_its_own_username(self):
         # Frappe already saved the username "xwvut" on this same user
         self.assert_usernames("Xwvut", "", "xwvut")
+
+    def test_restricted_usernames_are_skipped(self):
+        for username in ("wvuts_quux", "wvuts_quux1"):
+            frappe.get_doc({"doctype": RESTRICTED_USERNAME, "username": username}).insert()
+
+        self.assert_usernames("Wvuts", "Quux", "wvuts_quux2")
