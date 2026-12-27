@@ -126,6 +126,19 @@ def escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+@frappe.whitelist()
+@require_chapter_or_event_member(event_id="event_id")
+def get_attendee_tiers(event_id: str) -> list[str]:
+    """Get the ticket tiers that the event's attendees have, including free passes."""
+    return frappe.get_all(
+        EVENT_TICKET,
+        filters={"event": event_id, "tier": ["is", "set"]},
+        pluck="tier",
+        distinct=True,
+        order_by="tier asc",
+    )
+
+
 def add_checkin_data(tickets: list[dict]) -> list[dict]:
     """Add each ticket's check-ins to it as `checkin_data`."""
     checkins = get_checkins_by_ticket([ticket["name"] for ticket in tickets])

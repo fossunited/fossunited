@@ -8,6 +8,7 @@ from fossunited.api.chapter import check_if_chapter_or_event_core_member
 from fossunited.api.checkins import (
     assign_tshirt,
     checkin_attendee,
+    get_attendee_tiers,
     get_attendee_with_checkin_data,
     search_attendees,
     undo_attendee_checkin,
@@ -303,6 +304,8 @@ class TestAttendeeCheckinList(FrappeTestCase):
         self._ticket(full_name="Bela Rao", tier="Speaker Free Pass")
 
         self.assertEqual(self._found(tier="Speaker Free Pass"), ["Bela Rao"])
+        with self.set_user(self.member.name):
+            self.assertEqual(get_attendee_tiers(self.event.name), ["General", "Speaker Free Pass"])
 
     def test_next_page_skips_nobody_after_a_checkin(self):
         first = self._ticket(full_name="Asha")
