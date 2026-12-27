@@ -95,7 +95,7 @@
           class="!h-10 w-full md:mx-auto md:!h-7 md:w-fit"
           :label="loadFailed ? 'Try again' : 'Load more'"
           :loading="loading"
-          @click="loadAttendees({ more: attendees.length > 0 })"
+          @click="loadAttendees({ more: loadFailed ? failedMore : true })"
         />
       </div>
     </div>
@@ -179,6 +179,7 @@ const loading = ref(false)
 const loadFailed = ref(false)
 
 const PAGE_SIZE = 20
+let failedMore = false // whether the failed request was for the next page
 let latestRequest = 0
 let lastLoaded = null // as it was sorted, to continue from
 
@@ -218,6 +219,7 @@ async function loadAttendees({ more = false } = {}) {
   } catch (err) {
     if (request !== latestRequest) return
     loadFailed.value = true
+    failedMore = more
     showError(err, 'Could not load attendees')
   } finally {
     if (request === latestRequest) loading.value = false
