@@ -87,6 +87,15 @@ class TestReviewerEvents(FrappeTestCase):
         event = self.create_event()
         self.assertNotIn(event.name, self.get_events())
 
+    def test_event_without_a_chapter_is_listed(self):
+        event, _ = self.create_event_with_proposals([[]])
+        event.db_set("chapter", None)
+
+        result = self.get_events()[event.name]
+
+        self.assertIsNone(result["chapter_name"])
+        self.assertEqual(result["submission_count"], 1)
+
     def test_only_reviewers_can_list_events(self):
         frappe.set_user(UserFactory.create("with_foss_website_user_role").name)
         with self.assertRaises(frappe.PermissionError):

@@ -106,7 +106,7 @@ def get_events_by_open_cfp() -> list:
         if not cfp:
             continue
 
-        chapter = chapters[event.chapter]
+        chapter = chapters.get(event.chapter) or frappe._dict()
         submission_count = submission_counts.get(cfp, 0)
         reviewed_count = reviewed_counts.get(cfp, 0)
 
