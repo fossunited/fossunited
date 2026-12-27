@@ -28,7 +28,7 @@
             @click="
               () => {
                 ticket_insights.fetch()
-                tshirt_counts.fetch()
+                refreshTshirtCounts()
                 ticket_checkin_insights.fetch()
                 ticket_sales_trend.fetch()
               }
@@ -46,7 +46,7 @@
             :counts="tshirt_counts.data"
             :loading="tshirt_counts.loading"
             :failed="Boolean(tshirt_counts.error)"
-            @refresh="tshirt_counts.fetch()"
+            @refresh="refreshTshirtCounts"
           />
         </div>
         <div
@@ -181,6 +181,11 @@ const tshirt_counts = createResource({
     showError(error, 'Failed to load T-shirt counts')
   },
 })
+
+// One request at a time, so the loading and error states always match the counts shown
+const refreshTshirtCounts = () => {
+  if (!tshirt_counts.loading) tshirt_counts.fetch()
+}
 
 const ticket_sales_trend = createResource({
   url: 'fossunited.api.tickets.get_tickets_sold_over_time',
