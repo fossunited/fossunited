@@ -11,6 +11,7 @@ from frappe import _, local
 from frappe.utils.response import as_csv, as_json
 from ics import Calendar, Event
 from ics.grammar.parse import ContentLine
+from ics.utils import escape_string
 
 from fossunited.doctype_ids import EVENT, EVENT_MEDIA, EVENT_SCHEDULE, PROPOSAL, SPEAKER
 
@@ -312,7 +313,7 @@ def _format_content(fmt, doc, sessions, meta):
         cal.extra.append(
             ContentLine(
                 name="X-WR-CALDESC",
-                value="\n".join(f"{k}: {v}" for k, v in meta.items()),
+                value=escape_string("\n".join(f"{k}: {v}" for k, v in meta.items())),
             )
         )
         tz = ZoneInfo(frappe.db.get_single_value("System Settings", "time_zone") or "Asia/Kolkata")
