@@ -10,7 +10,7 @@ from fossunited.api.checkins import (
     get_attendee_with_checkin_data,
     undo_attendee_checkin,
 )
-from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_TICKET
+from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_CHECKIN, EVENT_TICKET
 from fossunited.tests.factories import (
     FOSSChapterEventFactory,
     FOSSChapterFactory,
@@ -191,6 +191,12 @@ class TestAttendeeCheckinList(FrappeTestCase):
         both_days = self._ticket(day_1, day_2)
         second_day = self._ticket(day_2)
         never = self._ticket()
+        # Give the later check-in the later `modified`, so the default sort would return it first
+        for row in frappe.get_all(EVENT_CHECKIN, {"parent": both_days}, ["name", "idx"]):
+            modified = f"2026-01-0{row.idx} 10:00:00"
+            frappe.db.set_value(
+                EVENT_CHECKIN, row.name, "modified", modified, update_modified=False
+            )
 
         checkins = {
             attendee.name: [str(row["check_in_time"]) for row in attendee.checkin_data]
