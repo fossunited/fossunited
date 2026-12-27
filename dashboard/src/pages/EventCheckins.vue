@@ -181,6 +181,7 @@ const loadFailed = ref(false)
 const PAGE_SIZE = 20
 let failedMore = false // whether the failed request was for the next page
 let latestRequest = 0
+const updatedWhileLoading = new Map() // newer than what the running request returns
 let lastLoaded = null // as it was sorted, to continue from
 
 const tiers = createResource({
@@ -196,6 +197,7 @@ const tierOptions = computed(() => [
 async function loadAttendees({ more = false } = {}) {
   // Typing starts a new request before the last one is back; only the latest may be shown
   const request = ++latestRequest
+  updatedWhileLoading.clear()
   loading.value = true
   loadFailed.value = false
   try {
@@ -211,7 +213,9 @@ async function loadAttendees({ more = false } = {}) {
     if (request !== latestRequest) return
     // A renamed ticket can come up again on a later page
     const loaded = new Set(more ? attendees.value.map((a) => a.name) : [])
-    const rows = page.attendees.filter((a) => !loaded.has(a.name))
+    const rows = page.attendees
+      .filter((a) => !loaded.has(a.name))
+      .map((a) => updatedWhileLoading.get(a.name) ?? a)
     attendees.value = more ? [...attendees.value, ...rows] : rows
     lastLoaded = page.attendees.at(-1) ?? lastLoaded
     if (!more) total.value = page.total
@@ -244,6 +248,7 @@ const openDialog = (name, attendee) => {
 // The attendee stays in the list even if they no longer match the filter,
 // so the volunteer sees that it worked
 const updateAttendee = (updated) => {
+  updatedWhileLoading.set(updated.name, updated)
   const index = attendees.value.findIndex((a) => a.name === updated.name)
   if (index !== -1) attendees.value[index] = updated
 }
