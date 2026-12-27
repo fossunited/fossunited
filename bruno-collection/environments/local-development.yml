@@ -12,6 +12,10 @@ variables:
     value: 'mock-attendee-1@example.com'
   - name: attendee_password
     value: 'password'
+  - name: reviewer_email
+    value: 'mock-reviewer@example.com'
+  - name: reviewer_password
+    value: 'password'
   - name: rsvp_form_id
     value: 'ncgt5qgglr'
   - name: rsvp_submission_other
