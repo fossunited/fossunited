@@ -6,7 +6,13 @@ from faker import Faker
 from frappe.tests.utils import FrappeTestCase
 
 from fossunited.api.dashboard import create_razorpay_order
-from fossunited.doctype_ids import EVENT, EVENT_TICKET, RAZORPAY_PAYMENT, TICKET_TIER
+from fossunited.doctype_ids import (
+    EVENT,
+    EVENT_TICKET,
+    RAZORPAY_PAYMENT,
+    RAZORPAY_SETTINGS,
+    TICKET_TIER,
+)
 from fossunited.payments.doctype.razorpay_payment.razorpay_payment import (
     capture_payment,
     fail_payment,
@@ -21,6 +27,7 @@ from fossunited.ticketing.doctype.foss_event_ticket.foss_event_ticket import (
     TicketTierMismatchError,
     validate_attendee_tiers,
 )
+from fossunited.utils.payments import get_razorpay_client
 
 fake = Faker()
 
@@ -758,3 +765,22 @@ class TestRazorpayPaymentAttendeeTiers(FrappeTestCase):
         tiers = self.capture(payment, tier_counts={})
         self.assertEqual(payment.status, "Captured")
         self.assertEqual(tiers, [])
+
+
+class TestRazorpayClient(FrappeTestCase):
+    def _set_keys(self, key_id, key_secret):
+        settings = frappe.get_doc(RAZORPAY_SETTINGS)
+        settings.key_id = key_id
+        settings.key_secret = key_secret
+        settings.save()
+
+    def test_both_keys_are_required(self):
+        for key_id, key_secret in [("", ""), ("test_key", ""), ("", "test_secret")]:
+            with self.subTest(key_id=key_id, key_secret=key_secret):
+                self._set_keys(key_id, key_secret)
+                with self.assertRaisesRegex(frappe.ValidationError, "Please set API keys"):
+                    get_razorpay_client()
+
+    def test_client_uses_the_saved_keys(self):
+        self._set_keys("test_key", "test_secret")
+        self.assertEqual(get_razorpay_client().auth, ("test_key", "test_secret"))
