@@ -28,6 +28,7 @@
             @click="
               () => {
                 ticket_insights.fetch()
+                tshirt_counts.fetch()
                 ticket_checkin_insights.fetch()
                 ticket_sales_trend.fetch()
               }
@@ -40,7 +41,11 @@
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
           <TicketTierInsightCard :tier="today_stats" />
-          <TicketTshirtInsightCard :insight="ticket_insights.data.tshirt_insights" />
+          <TicketTshirtInsightCard
+            v-if="tshirt_counts.data"
+            :counts="tshirt_counts.data"
+            @refresh="tshirt_counts.fetch()"
+          />
         </div>
         <div
           v-if="ticket_sales_trend.loading || ticket_sales_trend.data?.data?.length"
@@ -125,6 +130,7 @@ import { toast } from 'vue-sonner'
 import TicketList from '@/components/event/TicketList.vue'
 import TicketTierInsightCard from '@/components/event/TicketTierInsightCard.vue'
 import TicketTshirtInsightCard from '@/components/event/TicketTshirtInsightCard.vue'
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
   event: {
@@ -160,6 +166,17 @@ const ticket_insights = createResource({
   },
   onError(error) {
     toast.error(error.message)
+  },
+})
+
+const tshirt_counts = createResource({
+  url: 'fossunited.api.tickets.get_tshirt_counts',
+  makeParams() {
+    return { event_id: props.event.data.name }
+  },
+  auto: true,
+  onError(error) {
+    showError(error, 'Failed to load T-shirt counts')
   },
 })
 
