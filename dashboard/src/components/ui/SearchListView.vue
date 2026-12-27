@@ -1,8 +1,8 @@
 <template>
-  <div class="flex flex-col h-full">
+  <div class="flex h-full flex-col">
     <!-- Controls -->
     <div class="flex-shrink-0">
-      <div class="flex flex-col md:flex-row gap-2 my-2 md:items-end flex-wrap">
+      <div class="my-2 flex flex-col flex-wrap gap-2 md:flex-row md:items-end">
         <FormControl
           v-if="searchable"
           v-model="searchRaw"
@@ -23,14 +23,14 @@
         <!-- Group by pill selector — only when multiple options provided -->
         <div v-if="groupByOptions && groupByOptions.length > 1" class="flex items-center gap-2">
           <span class="text-sm text-ink-gray-5">Group by:</span>
-          <div class="flex border border-outline-gray-2 rounded-6 overflow-hidden">
+          <div class="flex overflow-hidden rounded-6 border border-outline-gray-2">
             <button
               v-for="(opt, i) in groupByOptions"
               :key="opt.value"
               class="px-3 py-1 text-sm transition-colors"
               :class="
                 activeGroupByIndex === i
-                  ? 'bg-surface-gray-3 text-ink-gray-9 font-medium'
+                  ? 'bg-surface-gray-3 font-medium text-ink-gray-9'
                   : 'text-ink-gray-5 hover:text-ink-gray-8'
               "
               @click="activeGroupByIndex = i"
@@ -53,14 +53,14 @@
 
       <div
         v-if="(debouncedSearch || activeFilterApplied) && showCount"
-        class="text-sm text-ink-gray-5 mb-2"
+        class="mb-2 text-sm text-ink-gray-5"
       >
         {{ filteredCount }} of {{ totalCount }} {{ itemLabel }}
       </div>
     </div>
 
     <!-- scroll control; ListView expands to full content height inside -->
-    <div class="overflow-y-auto overflow-x-auto max-h-[calc(100vh-220px)]">
+    <div class="max-h-[calc(100vh-220px)] overflow-x-auto overflow-y-auto">
       <ListView
         v-bind="$attrs"
         :rows="listRows"
@@ -79,20 +79,22 @@
       <template #title>
         <span class="font-semibold text-ink-gray-9">{{ drawerTitle || 'Details' }}</span>
       </template>
-      <div v-if="selectedRow" class="flex flex-col divide-y divide-outline-gray-1 mt-1">
+      <div v-if="selectedRow" class="mt-1 flex flex-col divide-y divide-outline-gray-1">
         <div
-          v-for="col in columns.filter(c => c.drawer !== false)"
+          v-for="col in columns.filter((c) => c.drawer !== false)"
           :key="col.key"
           class="flex flex-col gap-1 py-3 first:pt-0"
         >
-          <span class="text-xs-medium text-ink-gray-4 uppercase tracking-wide">{{ col.label }}</span>
+          <span class="text-xs-medium uppercase tracking-wide text-ink-gray-4">{{
+            col.label
+          }}</span>
           <slot name="drawer-cell" :column="col" :item="selectedRow[col.key]" :row="selectedRow">
-            <span class="text-sm text-ink-gray-7 break-words whitespace-pre-wrap">
+            <span class="whitespace-pre-wrap break-words text-sm text-ink-gray-7">
               {{ selectedRow[col.key] ?? '—' }}
             </span>
           </slot>
         </div>
-        <div v-if="$slots['drawer-actions']" class="pt-4 flex gap-2 flex-wrap">
+        <div v-if="$slots['drawer-actions']" class="flex flex-wrap gap-2 pt-4">
           <slot name="drawer-actions" :row="selectedRow" />
         </div>
       </div>
@@ -101,13 +103,14 @@
 </template>
 
 <script setup>
+import { IconDownload } from '@tabler/icons-vue'
 import { FormControl, Button, Dialog } from 'frappe-ui'
 import { ListView } from 'frappe-ui/experimental'
-import { ref, computed, reactive, watch, onUnmounted } from 'vue'
 import { debounce } from 'lodash-es'
-import { matchesQuery, tokenizeQuery } from '@/helpers/search'
+import { ref, computed, reactive, watch, onUnmounted } from 'vue'
 import { toast } from 'vue-sonner'
-import { IconDownload } from '@tabler/icons-vue'
+
+import { matchesQuery, tokenizeQuery } from '@/helpers/search'
 
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -321,7 +324,9 @@ const listRows = computed(() => {
 const selectedRow = ref(null)
 const showDrawer = computed({
   get: () => !!selectedRow.value,
-  set: (v) => { if (!v) selectedRow.value = null },
+  set: (v) => {
+    if (!v) selectedRow.value = null
+  },
 })
 const drawerTitle = computed(() => {
   if (!selectedRow.value) return ''
@@ -336,7 +341,13 @@ const mergedOptions = computed(() => ({
   showTooltip: true,
   resizeColumn: true,
   ...props.options,
-  ...(props.rowDrawer ? { onRowClick: (row) => { selectedRow.value = row } } : {}),
+  ...(props.rowDrawer
+    ? {
+        onRowClick: (row) => {
+          selectedRow.value = row
+        },
+      }
+    : {}),
   emptyState:
     debouncedSearch.value || activeFilterApplied.value
       ? { title: 'No matching results', description: 'Try adjusting your filters.' }
