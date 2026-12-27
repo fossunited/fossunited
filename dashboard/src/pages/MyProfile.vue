@@ -434,7 +434,13 @@ import { toast } from 'vue-sonner'
 
 import TextEditor from '@/components/ui/TextEditor.vue'
 import { fetchSessionProfile, sessionProfileResource } from '@/data/session'
-import { isValidUrl, ensureHttpsPrefix, toggleDocField } from '@/helpers/utils'
+import {
+  isValidUrl,
+  ensureHttpsPrefix,
+  toggleDocField,
+  showError,
+  getFriendlyError,
+} from '@/helpers/utils'
 const profileDoc = ref(null)
 
 fetchSessionProfile()
@@ -480,6 +486,9 @@ const setBannerImage = (_file) => {
       }
       profileDoc.value.get.submit()
     },
+    onError(err) {
+      showError(err, 'Failed to update banner image')
+    },
   })
 }
 
@@ -497,7 +506,7 @@ const setProfileImage = (_file) => {
       toast.success('Profile Image Updated')
     },
     onError(err) {
-      toast.error('Error updating profile image' + err)
+      showError(err, 'Failed to update profile image')
     },
   })
 }
@@ -637,7 +646,7 @@ const handleUpdateProfile = () => {
   profileDoc.value.save
     .submit()
     .then(() => toast.success('Profile Updated Successfully'))
-    .catch((err) => toast.error('Error updating profile: ' + (err?.message || '')))
+    .catch((err) => showError(err, 'Failed to update profile'))
 }
 
 const showAddProject = ref(false)
@@ -680,7 +689,7 @@ const handleAddProject = () => {
     })
     .catch((e) => {
       profileDoc.value.get.submit()
-      projectErrors.value = e?.message || 'Failed to add project'
+      projectErrors.value = getFriendlyError(e).message
     })
 }
 
@@ -713,7 +722,7 @@ const saveEditProject = () => {
     })
     .catch((e) => {
       profileDoc.value.get.submit()
-      projectErrors.value = e?.message || 'Failed to update project'
+      projectErrors.value = getFriendlyError(e).message
     })
 }
 
@@ -728,7 +737,7 @@ const deleteProject = (rowName) => {
     })
     .catch((e) => {
       profileDoc.value.get.submit()
-      toast.error(e?.message || 'Failed to delete project')
+      showError(e, 'Failed to delete project')
     })
 }
 </script>
