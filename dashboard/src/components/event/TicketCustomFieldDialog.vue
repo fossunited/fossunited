@@ -63,6 +63,8 @@ import { Dialog, FormControl, ErrorMessage, createResource } from 'frappe-ui'
 import { defineProps, defineModel, watch, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { getFriendlyError } from '@/helpers/utils'
+
 const props = defineProps({
   event: {
     type: Object,
@@ -147,7 +149,7 @@ const createCustomField = createResource({
     showDialog.value = false
   },
   onError(error) {
-    errorMessages.value = error.message
+    errorMessages.value = getFriendlyError(error).message
   },
 })
 
@@ -172,7 +174,7 @@ const updateCustomField = createResource({
     showDialog.value = false
   },
   onError(error) {
-    errorMessages.value = error.message
+    errorMessages.value = getFriendlyError(error).message
   },
 })
 
@@ -190,7 +192,7 @@ const deleteCustomField = createResource({
     showDialog.value = false
   },
   onError(error) {
-    errorMessages.value = error.message
+    errorMessages.value = getFriendlyError(error).message
   },
 })
 

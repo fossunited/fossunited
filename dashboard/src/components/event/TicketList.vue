@@ -38,9 +38,9 @@
 <script setup>
 import { createResource, LoadingIndicator, Checkbox } from 'frappe-ui'
 import { defineProps, computed } from 'vue'
-import { toast } from 'vue-sonner'
 
 import SearchListView from '@/components/ui/SearchListView.vue'
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
   event: { type: Object, required: true },
@@ -53,7 +53,7 @@ const attendeesList = createResource({
   },
   auto: true,
   debounce: 500,
-  onError: (e) => toast.error(e.message),
+  onError: (err) => showError(err, 'Failed to load tickets'),
 })
 
 const ticket_form = createResource({

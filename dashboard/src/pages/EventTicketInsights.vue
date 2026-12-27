@@ -125,6 +125,7 @@ import { toast } from 'vue-sonner'
 import TicketList from '@/components/event/TicketList.vue'
 import TicketTierInsightCard from '@/components/event/TicketTierInsightCard.vue'
 import TicketTshirtInsightCard from '@/components/event/TicketTshirtInsightCard.vue'
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
   event: {
@@ -159,7 +160,7 @@ const ticket_insights = createResource({
     today_stats.tickets_sold_today = data.tickets_sold_today
   },
   onError(error) {
-    toast.error(error.message)
+    showError(error, 'Failed to load ticket insights')
   },
 })
 
@@ -173,7 +174,7 @@ const ticket_sales_trend = createResource({
   loading: true,
   auto: true,
   onError(error) {
-    toast.error(error.message)
+    showError(error, 'Failed to load the sales trend')
   },
 })
 
@@ -287,7 +288,7 @@ const ticket_checkin_insights = createResource({
   loading: true,
   auto: true,
   onError(error) {
-    toast.error(error.message)
+    showError(error, 'Failed to load check-in insights')
   },
 })
 </script>

@@ -170,6 +170,7 @@ import { toast } from 'vue-sonner'
 
 import FreeTicketCodeDialog from '@/components/event/FreeTicketCodeDialog.vue'
 import SearchListView from '@/components/ui/SearchListView.vue'
+import { getFriendlyError } from '@/helpers/utils'
 
 const props = defineProps({
   event: {
@@ -227,8 +228,8 @@ const bulkCreate = createResource({
     speakerTshirtIncluded.value = false
     freeCodes.fetch()
   },
-  onError(e) {
-    speakerPreviewErr.value = e.message
+  onError(err) {
+    speakerPreviewErr.value = getFriendlyError(err).message
   },
 })
 

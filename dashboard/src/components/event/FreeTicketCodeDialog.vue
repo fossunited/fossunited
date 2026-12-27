@@ -73,6 +73,8 @@ import { Dialog, FormControl, ErrorMessage, Button, createResource } from 'frapp
 import { defineProps, defineModel, watch, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { getFriendlyError } from '@/helpers/utils'
+
 const props = defineProps({
   event: {
     type: Object,
@@ -184,7 +186,7 @@ const createCode = createResource({
     errorMessages.value = ''
   },
   onError(error) {
-    errorMessages.value = error.message
+    errorMessages.value = getFriendlyError(error).message
   },
 })
 
@@ -213,7 +215,7 @@ const updateCode = createResource({
     errorMessages.value = ''
   },
   onError(error) {
-    errorMessages.value = error.message
+    errorMessages.value = getFriendlyError(error).message
   },
 })
 
@@ -233,7 +235,7 @@ const deleteCode = createResource({
     errorMessages.value = ''
   },
   onError(error) {
-    errorMessages.value = error.message
+    errorMessages.value = getFriendlyError(error).message
   },
 })
 
