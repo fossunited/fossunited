@@ -1,5 +1,5 @@
 info:
-  name: find-live-event
+  name: find-seeded-meetup
   type: http
   seq: 1
 http:
@@ -9,13 +9,14 @@ runtime:
   scripts:
     - type: tests
       code: |
-        test("finds a live event of the chapter lead", function() {
+        test("finds the seeded meetup of the chapter lead", function() {
           expect(res.getStatus()).to.equal(200);
           const { chapters, scheduled } = res.getBody().message;
-          const event = scheduled.find(e => e.status === "Live");
-          expect(event, "no live event, run the seed script").to.be.an("object");
+          const event = scheduled.find(e => /^MOCK-.*Meetup/.test(e.event_name));
+          expect(event, "no seeded meetup, run the seed script").to.be.an("object");
           bru.setVar("schedule_event_id", event.name);
           bru.setVar("schedule_chapter", encodeURIComponent(chapters[0].name));
         });
 docs: |-
-  Looks up a seeded event, so no document IDs need to be configured.
+  Looks up the seeded meetup, so no document IDs need to be configured. The seed script gives
+  this event a schedule and a campaign, which other live events may not have.
