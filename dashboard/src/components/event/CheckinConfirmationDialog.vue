@@ -119,10 +119,6 @@ const props = defineProps({
     type: Object,
     default: () => null,
   },
-  attendees: {
-    type: Object,
-    default: () => ({}),
-  },
 })
 
 const route = inject('route')
@@ -142,8 +138,8 @@ const checkinAttendee = createResource({
       assign_tshirt: assignTshirt.value,
     }
   },
-  onSuccess() {
-    emit('updated')
+  onSuccess(attendee) {
+    emit('updated', attendee)
     emit('update:selectedAttendee', null)
     assignTshirt.value = false
     showDialog.value = false

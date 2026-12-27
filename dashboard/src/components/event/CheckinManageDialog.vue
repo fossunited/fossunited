@@ -53,6 +53,7 @@
             label="Undo Check-In for Today"
             size="sm"
             variant="outline"
+            :loading="undoAttendeeCheckin.loading"
             @click="undoAttendeeCheckin.fetch()"
           />
         </div>
@@ -79,27 +80,23 @@
   </Dialog>
 </template>
 
-<!-- eslint-disable vue/no-mutating-props -->
 <script setup>
 import { IconAlertTriangle } from '@tabler/icons-vue'
 import dayjs from 'dayjs'
-import { Dialog, createResource } from 'frappe-ui'
-import { defineProps, defineModel, inject } from 'vue'
+import { Button, createResource, Dialog } from 'frappe-ui'
+import { inject } from 'vue'
+
+import { isCheckedInToday } from '@/helpers/date'
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
-  attendees: {
-    type: Object,
-    required: true,
-  },
   selectedAttendee: {
     type: Object,
-    default: () => ({}),
+    default: null,
   },
 })
 
-const session = inject('$session')
 const route = inject('route')
-const isCheckedInToday = inject('isCheckedInToday')
 const emit = defineEmits(['updated'])
 
 const showDialog = defineModel({
@@ -112,16 +109,14 @@ const assignTshirt = createResource({
   makeParams() {
     return {
       event_id: route.params.id,
-      attendee: props.selectedAttendee,
+      attendee: { name: props.selectedAttendee.name },
     }
   },
-  onSuccess() {
-    const index = props.attendees.data.findIndex(
-      (data) => data.name === props.selectedAttendee.name,
-    )
-    props.attendees.data[index].tshirt_delivered = true
-    emit('updated')
+  onSuccess(attendee) {
+    showDialog.value = false
+    emit('updated', attendee)
   },
+  onError: (err) => showError(err, 'Could not assign the T-shirt'),
 })
 
 const undoAttendeeCheckin = createResource({
@@ -129,17 +124,13 @@ const undoAttendeeCheckin = createResource({
   makeParams() {
     return {
       event_id: route.params.id,
-      attendee: props.selectedAttendee,
+      attendee: { name: props.selectedAttendee.name },
     }
   },
-  onSuccess() {
-    const index = props.attendees.data.findIndex(
-      (data) => data.name === props.selectedAttendee.name,
-    )
-    props.attendees.data[index].checkin_data.pop()
-    props.selectedAttendee = null
+  onSuccess(attendee) {
     showDialog.value = false
-    emit('updated')
+    emit('updated', attendee)
   },
+  onError: (err) => showError(err, 'Could not undo the check-in'),
 })
 </script>
