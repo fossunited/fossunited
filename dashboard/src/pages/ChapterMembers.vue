@@ -10,9 +10,9 @@
     <div class="mt-4 flex w-fit flex-col gap-3">
       <div class="text-base text-ink-gray-5">Manage team members of your chapter.</div>
       <Button
+        v-if="isCoreTeam()"
         class="w-fit"
         label="Add New Member"
-        v-if="isCoreTeam()"
         :icon-left="IconPlus"
         size="md"
         @click="showAddmodal = true"
@@ -77,7 +77,7 @@
         class="z-50"
         :chapter="chapter"
         :member="selectedMember"
-        :isCoreTeam="isCoreTeam()"
+        :is-core-team="isCoreTeam()"
         @update:edit-member="editNewMember"
         @close-dialog="showEditmodal = false"
       />

@@ -5,9 +5,9 @@
     <div class="mt-4 flex w-fit flex-col gap-3">
       <div class="text-base text-ink-gray-5">Manage volunteers of the event.</div>
       <Button
+        v-if="isCoreTeam()"
         class="w-fit"
         label="Add Volunteer"
-        v-if="isCoreTeam()"
         :icon-left="IconPlus"
         size="md"
         @click="showAddmodal = true"
@@ -69,7 +69,7 @@
         class="z-50"
         :event="event"
         :member="selectedMember"
-        :isCoreTeam="isCoreTeam()"
+        :is-core-team="isCoreTeam()"
         @update:edit-member="editNewMember"
         @close-dialog="showEditmodal = false"
       />

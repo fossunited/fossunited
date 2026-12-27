@@ -101,8 +101,8 @@
               type="checkbox"
               :label="type"
               :model-value="isSessionTypeAllowed(cfp_doc.allowed_session_types, type)"
-              @update:model-value="(val) => toggleSessionType(type, val)"
               size="md"
+              @update:model-value="(val) => toggleSessionType(type, val)"
             />
           </div>
           <span class="text-sm text-ink-gray-5"
@@ -111,8 +111,8 @@
           >
         </div>
         <FormControl
-          class="col-span-1 md:col-span-2"
           v-model="cfp_doc.override_session_categories"
+          class="col-span-1 md:col-span-2"
           type="textarea"
           label="Override Session Categories"
           description='One category per line. Leave empty to use FOSS United&#39;s default category list. Include "Other" as one of the lines to let proposers type in their own custom category.'
