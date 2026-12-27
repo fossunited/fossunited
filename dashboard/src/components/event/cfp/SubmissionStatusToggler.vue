@@ -1,9 +1,10 @@
 <script setup>
-import { toast } from 'vue-sonner'
-import { getStatusBadgeTheme } from '@/helpers/reviewer'
+import { IconCircleCheck, IconCircleX, IconHourglass } from '@tabler/icons-vue'
 import { Badge, Button, Dialog, createResource } from 'frappe-ui'
 import { computed, inject, ref, watch } from 'vue'
-import { IconCircleCheck, IconCircleX, IconHourglass } from '@tabler/icons-vue'
+import { toast } from 'vue-sonner'
+
+import { getStatusBadgeTheme } from '@/helpers/reviewer'
 
 const submission = inject('curr_submission')
 const refreshSubmissions = inject('refreshSubmissions')
@@ -134,13 +135,13 @@ const dialogActions = computed(() => [
     <fieldset class="flex flex-col gap-2">
       <legend class="mb-3 text-base text-ink-gray-7 dark:text-ink-gray-8">
         Currently
-        <Badge :theme="getStatusBadgeTheme(currentStatus)">{{ currentStatus }}</Badge
-        >. Choose a new status.
+        <Badge :theme="getStatusBadgeTheme(currentStatus)">{{ currentStatus }}</Badge>. Choose a
+        new status.
       </legend>
       <label
         v-for="option in options"
         :key="option.value"
-        class="flex cursor-pointer items-start gap-3 rounded-lg border border-outline-gray-3 p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-outline-gray-5"
+        class="rounded-lg flex cursor-pointer items-start gap-3 border border-outline-gray-3 p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-outline-gray-5"
         :class="option.selectedClass"
       >
         <input

@@ -5,38 +5,38 @@
     :title="inCreateMode ? 'Create Custom Field' : 'Edit Custom Field'"
     size="md"
   >
-      <div class="flex flex-col gap-4">
-        <FormControl v-model="question.label" label="Question &ast;" />
-        <FormControl
-          v-model="question.field_type"
-          label="Field Type &ast;"
-          type="select"
-          :options="[
-            { label: 'Data', value: 'Data' },
-            { label: 'Select', value: 'Select' },
-            { label: 'Int', value: 'Int' },
-          ]"
-        />
-        <div class="my-1 flex flex-col gap-1">
-          <FormControl v-model="question.mandatory" label="Is Mandatory" type="checkbox" />
-          <small class="text-ink-gray-5">Whether the question is mandatory or not.</small>
-        </div>
-        <FormControl
-          v-model="question.field_name"
-          label="Field Name &ast;"
-          description="The name of the field."
-        />
-        <FormControl
-          v-if="question.field_type === 'Select'"
-          v-model="question.options"
-          type="textarea"
-          label="Options"
-          description="Options for the select field. Enter each option on a new line."
-        />
+    <div class="flex flex-col gap-4">
+      <FormControl v-model="question.label" label="Question &ast;" />
+      <FormControl
+        v-model="question.field_type"
+        label="Field Type &ast;"
+        type="select"
+        :options="[
+          { label: 'Data', value: 'Data' },
+          { label: 'Select', value: 'Select' },
+          { label: 'Int', value: 'Int' },
+        ]"
+      />
+      <div class="my-1 flex flex-col gap-1">
+        <FormControl v-model="question.mandatory" label="Is Mandatory" type="checkbox" />
+        <small class="text-ink-gray-5">Whether the question is mandatory or not.</small>
       </div>
-      <ErrorMessage :message="errorMessages" />
+      <FormControl
+        v-model="question.field_name"
+        label="Field Name &ast;"
+        description="The name of the field."
+      />
+      <FormControl
+        v-if="question.field_type === 'Select'"
+        v-model="question.options"
+        type="textarea"
+        label="Options"
+        description="Options for the select field. Enter each option on a new line."
+      />
+    </div>
+    <ErrorMessage :message="errorMessages" />
     <template #actions>
-      <div class="grid grid-cols-3 gap-2 items-center">
+      <div class="grid grid-cols-3 items-center gap-2">
         <Button
           v-if="!inCreateMode"
           class="w-fit px-2"
@@ -58,9 +58,9 @@
   </Dialog>
 </template>
 <script setup>
-import { defineProps, defineModel, watch, reactive, ref } from 'vue'
-import { Dialog, FormControl, ErrorMessage, createResource } from 'frappe-ui'
 import { IconTrash } from '@tabler/icons-vue'
+import { Dialog, FormControl, ErrorMessage, createResource } from 'frappe-ui'
+import { defineProps, defineModel, watch, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
 const props = defineProps({

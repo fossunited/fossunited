@@ -1,13 +1,13 @@
 <template>
   <div
     v-if="chapter.doc"
-    class="px-4 py-8 md:p-8 w-full z-0 min-h-screen"
+    class="z-0 min-h-screen w-full px-4 py-8 md:p-8"
     :class="chapter.get.loading ? 'animate-pulse' : ''"
   >
-    <div class="flex justify-between mt-4">
+    <div class="mt-4 flex justify-between">
       <ChapterHeader :chapter="chapter" />
     </div>
-    <div class="flex flex-col mt-4 gap-3 w-fit">
+    <div class="mt-4 flex w-fit flex-col gap-3">
       <div class="text-base text-ink-gray-5">Manage team members of your chapter.</div>
       <Button
         class="w-fit"
@@ -38,7 +38,7 @@
             <Badge
               class="w-fit"
               :label="member.role"
-  			  :theme="member.role === 'Core Team Member' ? 'blue' : 'gray'"
+              :theme="member.role === 'Core Team Member' ? 'blue' : 'gray'"
               size="md"
             />
           </div>
@@ -100,14 +100,15 @@
   </div>
 </template>
 <script setup>
-import Card from '@/components/ui/Card.vue'
-import { useRoute } from 'vue-router'
+import { IconPlus } from '@tabler/icons-vue'
 import { createDocumentResource, Badge, Dialog } from 'frappe-ui'
 import { ref, inject } from 'vue'
-import { IconPlus } from '@tabler/icons-vue'
+import { useRoute } from 'vue-router'
+
 import AddMemberDialog from '@/components/chapter/AddMember.vue'
 import EditMemberDialog from '@/components/chapter/EditMember.vue'
 import ChapterHeader from '@/components/ChapterHeader.vue'
+import Card from '@/components/ui/Card.vue'
 
 const session = inject('$session')
 const route = useRoute()

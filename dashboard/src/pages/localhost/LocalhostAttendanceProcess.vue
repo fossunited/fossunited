@@ -1,14 +1,9 @@
 <template>
-  <Dialog
-    v-model:open="showDialog"
-    class="z-50"
-    title="Error"
-    :message="dialogMessage"
-  />
+  <Dialog v-model:open="showDialog" class="z-50" title="Error" :message="dialogMessage" />
   <Header />
-  <div class="w-full h-screen flex justify-center">
-    <div v-if="transferStatus" class="max-w-screen-xl w-full flex flex-col items-start">
-      <div class="flex flex-col justify-between md:flex-row md:items-center w-full p-2">
+  <div class="flex h-screen w-full justify-center">
+    <div v-if="transferStatus" class="flex w-full max-w-screen-xl flex-col items-start">
+      <div class="flex w-full flex-col justify-between p-2 md:flex-row md:items-center">
         <div>
           <HackathonHeader
             v-if="hackathon_doc.data"
@@ -22,16 +17,12 @@
       </div>
       <StatusMessage :status="transferStatus" />
     </div>
-    <div v-else class="flex w-full justify-center items-center">
+    <div v-else class="flex w-full items-center justify-center">
       <LoadingIndicator class="w-6" />
     </div>
   </div>
 </template>
 <script setup>
-import Header from '@/components/Header.vue'
-import StatusMessage from '@/components/localhost/StatusMessage.vue'
-import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
-import LocalhostHeader from '@/components/localhost/LocalhostHeader.vue'
 import {
   createDocumentResource,
   createResource,
@@ -41,6 +32,11 @@ import {
 } from 'frappe-ui'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+
+import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
+import Header from '@/components/Header.vue'
+import LocalhostHeader from '@/components/localhost/LocalhostHeader.vue'
+import StatusMessage from '@/components/localhost/StatusMessage.vue'
 
 const route = useRoute()
 

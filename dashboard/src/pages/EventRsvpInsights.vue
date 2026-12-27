@@ -1,5 +1,5 @@
 <template>
-  <div v-if="submissions.data && rsvp_form.data" class="px-4 py-8 md:p-8 flex flex-col gap-4">
+  <div v-if="submissions.data && rsvp_form.data" class="flex flex-col gap-4 px-4 py-8 md:p-8">
     <DocsInfo
       v-if="rsvp_form.data?.requires_host_approval"
       message="Host approval is enabled, attendees will receive an email notification when you accept or reject their RSVP."
@@ -18,12 +18,12 @@
 
       <div class="flex items-center gap-2">
         <!-- View Toggle - Only show when check-ins are available -->
-        <div class="flex items-center gap-1 bg-surface-gray-2 rounded-6 p-1">
+        <div class="flex items-center gap-1 rounded-6 bg-surface-gray-2 p-1">
           <button
-            class="px-3 py-1.5 text-sm rounded-5 transition-colors"
+            class="rounded-5 px-3 py-1.5 text-sm transition-colors"
             :class="
               currentView === 'attendees'
-                ? 'bg-surface-base text-ink-gray-9 font-medium shadow-sm'
+                ? 'bg-surface-base font-medium text-ink-gray-9 shadow-sm'
                 : 'text-ink-gray-5 hover:text-ink-gray-9'
             "
             @click="currentView = 'attendees'"
@@ -31,10 +31,10 @@
             Attendees
           </button>
           <button
-            class="px-3 py-1.5 text-sm rounded-5 transition-colors"
+            class="rounded-5 px-3 py-1.5 text-sm transition-colors"
             :class="
               currentView === 'checkins'
-                ? 'bg-surface-base text-ink-gray-9 font-medium shadow-sm'
+                ? 'bg-surface-base font-medium text-ink-gray-9 shadow-sm'
                 : 'text-ink-gray-5 hover:text-ink-gray-9'
             "
             @click="currentView = 'checkins'"
@@ -91,18 +91,14 @@
       <template #cell="{ item, row, column }">
         <span
           v-if="column.key === 'confirm_attendance'"
-          class="px-2 py-1 rounded-4 text-sm-medium"
+          class="text-sm-medium rounded-4 px-2 py-1"
           :class="item ? 'bg-surface-green-2 text-ink-green-6' : 'bg-surface-red-2 text-ink-red-6'"
         >
           {{ item ? 'Yes' : 'No' }}
         </span>
 
-        <div
-          v-else-if="column.key === 'checkin_action'"
-          class="flex gap-2"
-          @click.stop
-        >
-          <div v-if="checkinAction(row)" class="relative group">
+        <div v-else-if="column.key === 'checkin_action'" class="flex gap-2" @click.stop>
+          <div v-if="checkinAction(row)" class="group relative">
             <Button
               size="sm"
               :label="checkinAction(row).label"
@@ -113,18 +109,14 @@
             />
             <div
               v-if="checkinAction(row).tooltip"
-              class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-surface-gray-10 text-ink-base text-xs rounded-4 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10"
+              class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-4 bg-surface-gray-10 px-3 py-2 text-xs text-ink-base opacity-0 transition-opacity group-hover:opacity-100"
             >
               {{ checkinAction(row).tooltip }}
             </div>
           </div>
         </div>
 
-        <div
-          v-else-if="column.key === 'actions'"
-          class="flex gap-2"
-          @click.stop
-        >
+        <div v-else-if="column.key === 'actions'" class="flex gap-2" @click.stop>
           <Button
             v-for="action in approvalActions(row)"
             :key="action.label"
@@ -143,10 +135,10 @@
           type="checkbox"
           :checked="!!item && item !== '0'"
           disabled
-          class="w-4 h-4 accent-ink-gray-7 cursor-default"
+          class="accent-ink-gray-7 h-4 w-4 cursor-default"
         />
 
-        <div v-else class="text-sm truncate cursor-pointer w-full" :title="String(item ?? '')">
+        <div v-else class="truncate w-full cursor-pointer text-sm" :title="String(item ?? '')">
           {{ item }}
         </div>
       </template>
@@ -155,7 +147,7 @@
         <!-- confirm_attendance badge -->
         <span
           v-if="column.key === 'confirm_attendance'"
-          class="px-2 py-0.5 rounded-4 text-sm-medium w-fit"
+          class="text-sm-medium w-fit rounded-4 px-2 py-0.5"
           :class="item ? 'bg-surface-green-2 text-ink-green-6' : 'bg-surface-red-2 text-ink-red-6'"
         >
           {{ item ? 'Yes' : 'No' }}
@@ -166,22 +158,22 @@
             type="checkbox"
             :checked="!!item && item !== '0'"
             disabled
-            class="w-4 h-4 accent-ink-gray-7"
+            class="accent-ink-gray-7 h-4 w-4"
           />
           <span class="text-sm text-ink-gray-7">{{ !!item && item !== '0' ? 'Yes' : 'No' }}</span>
         </div>
         <!-- Long text / Text Editor: full text, no truncation -->
         <p
           v-else-if="['Long Text', 'Text Editor'].includes(questionTypeMap[column.key])"
-          class="text-sm text-ink-gray-7 whitespace-pre-wrap"
+          class="whitespace-pre-wrap text-sm text-ink-gray-7"
         >
           {{ item || '—' }}
         </p>
-        <span v-else class="text-sm text-ink-gray-7 break-words">{{ item ?? '—' }}</span>
+        <span v-else class="break-words text-sm text-ink-gray-7">{{ item ?? '—' }}</span>
       </template>
 
       <template #drawer-actions="{ row }">
-        <div v-if="checkinAction(row)" class="relative group">
+        <div v-if="checkinAction(row)" class="group relative">
           <Button
             size="sm"
             :label="checkinAction(row).label"
@@ -192,7 +184,7 @@
           />
           <div
             v-if="checkinAction(row).tooltip"
-            class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-surface-gray-10 text-ink-base text-xs rounded-4 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10"
+            class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-4 bg-surface-gray-10 px-3 py-2 text-xs text-ink-base opacity-0 transition-opacity group-hover:opacity-100"
           >
             {{ checkinAction(row).tooltip }}
           </div>
@@ -213,14 +205,15 @@
 </template>
 
 <script setup>
-import { useRoute } from 'vue-router'
-import { computed, ref, watchEffect } from 'vue'
-import { createResource, Button, frappeRequest } from 'frappe-ui'
 import { IconRefresh } from '@tabler/icons-vue'
-import SearchListView from '@/components/ui/SearchListView.vue'
-import CheckInsTable from '@/components/ui/CheckInsTable.vue'
+import { createResource, Button, frappeRequest } from 'frappe-ui'
+import { computed, ref, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
+
 import DocsInfo from '@/components/DocsInfo.vue'
+import CheckInsTable from '@/components/ui/CheckInsTable.vue'
+import SearchListView from '@/components/ui/SearchListView.vue'
 
 const route = useRoute()
 
@@ -418,15 +411,38 @@ const checkinAction = (row) => {
   const disabled = !showCheckins.value
   const tooltip = disabled ? 'Check-in available during event days' : null
   return row.has_checked_in_today
-    ? { label: 'Checked-in today', theme: 'green', variant: 'outline', disabled, tooltip, onClick: () => confirmUndoCheckIn(row) }
-    : { label: 'Check-in', variant: 'solid', disabled, tooltip, onClick: () => checkInAttendee(row) }
+    ? {
+        label: 'Checked-in today',
+        theme: 'green',
+        variant: 'outline',
+        disabled,
+        tooltip,
+        onClick: () => confirmUndoCheckIn(row),
+      }
+    : {
+        label: 'Check-in',
+        variant: 'solid',
+        disabled,
+        tooltip,
+        onClick: () => checkInAttendee(row),
+      }
 }
 
 const approvalActions = (row) => {
   if (!rsvp_form.data?.requires_host_approval) return []
   return [
-    { label: 'Accept', variant: 'solid', disabled: row.status === 'Accepted', onClick: () => updateRsvpStatus(row, 'Accepted') },
-    { label: 'Reject', theme: 'red', disabled: row.status === 'Rejected', onClick: () => confirmReject(row) },
+    {
+      label: 'Accept',
+      variant: 'solid',
+      disabled: row.status === 'Accepted',
+      onClick: () => updateRsvpStatus(row, 'Accepted'),
+    },
+    {
+      label: 'Reject',
+      theme: 'red',
+      disabled: row.status === 'Rejected',
+      onClick: () => confirmReject(row),
+    },
   ]
 }
 

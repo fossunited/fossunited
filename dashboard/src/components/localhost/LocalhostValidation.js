@@ -1,6 +1,6 @@
+import { createResource } from 'frappe-ui'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { createResource } from 'frappe-ui'
 
 export function LocalhostValidation(localhostId, redirectRoute = 'MyLocalhosts') {
   const router = useRouter()

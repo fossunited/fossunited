@@ -5,53 +5,47 @@
     size="md"
   >
     <div class="flex flex-col gap-4">
-        <FormControl
-          v-if="!inCreateMode"
-          v-model="code.name"
-          label="Coupon ID"
-          type="text"
-          readonly
-        />
-        <FormControl v-model="code.full_name" label="Full Name" />
-        <FormControl
-          v-model="code.mapped_email"
-          label="Email *"
-          type="email"
-          placeholder="john@fossunited.org"
-        />
-        <FormControl
-          v-model="code.tier"
-          label="Tier *"
-          type="select"
-          :options="[
-            { label: 'Volunteer', value: 'Volunteer' },
-            { label: 'Speaker/Workshop Host', value: 'Speaker/Workshop Host' },
-            { label: 'Community Partner', value: 'Community Partner' },
-            { label: 'Sponsor', value: 'Sponsor' },
-            { label: 'Diversity Scholar', value: 'Diversity Scholar' },
-            { label: 'Booth Manager', value: 'Booth Manager' },
-            { label: 'Other', value: 'Other' },
-          ]"
-        />
-        <FormControl v-model="code.company" label="Organization" />
-        <FormControl v-if="code.tier === 'Other'" v-model="code.other_tier" label="Other Tier" />
-        <FormControl
-          v-model="code.max_count"
-          label="Max Count *"
-          type="number"
-          :min="1"
-          :max="30"
-        />
-        <FormControl
-          v-model="code.tshirt_included"
-          type="checkbox"
-          label="T-shirt included"
-          description="Ask for a t-shirt size when this coupon is claimed"
-        />
-      </div>
-      <ErrorMessage :message="errorMessages" />
+      <FormControl
+        v-if="!inCreateMode"
+        v-model="code.name"
+        label="Coupon ID"
+        type="text"
+        readonly
+      />
+      <FormControl v-model="code.full_name" label="Full Name" />
+      <FormControl
+        v-model="code.mapped_email"
+        label="Email *"
+        type="email"
+        placeholder="john@fossunited.org"
+      />
+      <FormControl
+        v-model="code.tier"
+        label="Tier *"
+        type="select"
+        :options="[
+          { label: 'Volunteer', value: 'Volunteer' },
+          { label: 'Speaker/Workshop Host', value: 'Speaker/Workshop Host' },
+          { label: 'Community Partner', value: 'Community Partner' },
+          { label: 'Sponsor', value: 'Sponsor' },
+          { label: 'Diversity Scholar', value: 'Diversity Scholar' },
+          { label: 'Booth Manager', value: 'Booth Manager' },
+          { label: 'Other', value: 'Other' },
+        ]"
+      />
+      <FormControl v-model="code.company" label="Organization" />
+      <FormControl v-if="code.tier === 'Other'" v-model="code.other_tier" label="Other Tier" />
+      <FormControl v-model="code.max_count" label="Max Count *" type="number" :min="1" :max="30" />
+      <FormControl
+        v-model="code.tshirt_included"
+        type="checkbox"
+        label="T-shirt included"
+        description="Ask for a t-shirt size when this coupon is claimed"
+      />
+    </div>
+    <ErrorMessage :message="errorMessages" />
     <template #actions>
-      <div class="grid grid-cols-3 gap-2 items-center">
+      <div class="grid grid-cols-3 items-center gap-2">
         <Button
           v-if="!inCreateMode"
           class="w-full"
@@ -74,9 +68,9 @@
 </template>
 
 <script setup>
-import { defineProps, defineModel, watch, reactive, ref } from 'vue'
-import { Dialog, FormControl, ErrorMessage, Button, createResource } from 'frappe-ui'
 import { IconTrash } from '@tabler/icons-vue'
+import { Dialog, FormControl, ErrorMessage, Button, createResource } from 'frappe-ui'
+import { defineProps, defineModel, watch, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
 const props = defineProps({

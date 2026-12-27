@@ -1,8 +1,8 @@
 <template>
-  <div v-if="chapter.doc" class="px-4 py-8 md:p-8 w-full z-0">
-    <div class="flex flex-col md:flex-row my-4 gap-4 md:justify-between">
+  <div v-if="chapter.doc" class="z-0 w-full px-4 py-8 md:p-8">
+    <div class="my-4 flex flex-col gap-4 md:flex-row md:justify-between">
       <ChapterHeader :chapter="chapter" />
-      <div class="flex justify-between items-start gap-5 md:flex-col md:items-end">
+      <div class="flex items-start justify-between gap-5 md:flex-col md:items-end">
         <Button
           class="w-fit"
           size="md"
@@ -11,7 +11,7 @@
           @click="updateDetails()"
         ></Button>
         <Button
-          class="w-fit bg-green-600 text-ink-gray-9 hover:bg-green-700 disabled:opacity-80 disabled:text-ink-base disabled:cursor-not-allowed"
+          class="w-fit bg-green-600 text-ink-gray-9 hover:bg-green-700 disabled:cursor-not-allowed disabled:text-ink-base disabled:opacity-80"
           size="md"
           label="See on website"
           :icon-left="IconExternalLink"
@@ -20,15 +20,15 @@
         ></Button>
       </div>
     </div>
-    <div class="flex flex-col my-6">
-      <div class="font-semibold text-ink-gray-8 border-b-2 pb-2">Banner Image</div>
-      <div class="p-2 my-1">
+    <div class="my-6 flex flex-col">
+      <div class="border-b-2 pb-2 font-semibold text-ink-gray-8">Banner Image</div>
+      <div class="my-1 p-2">
         <img
           :src="getBannerImage()"
           alt="Banner Image"
-          class="object-cover rounded-6 w-full aspect-[4.96/1]"
+          class="aspect-[4.96/1] w-full rounded-6 object-cover"
         />
-        <div class="flex my-2 gap-2">
+        <div class="my-2 flex gap-2">
           <FileUploader
             :file-types="'image/*'"
             :private="false"
@@ -63,14 +63,14 @@
           The ideal dimensions for a banner image are: 1240 x 300 (WxH)
         </div>
       </div>
-      <div class="font-semibold text-ink-gray-8 border-b-2 pb-2">Chapter Logo</div>
-      <div class="p-2 my-1">
+      <div class="border-b-2 pb-2 font-semibold text-ink-gray-8">Chapter Logo</div>
+      <div class="my-1 p-2">
         <img
           :src="getChapterLogo()"
           alt="Chapter Logo"
-          class="object-cover rounded-6 aspect-[1/1]"
+          class="aspect-[1/1] rounded-6 object-cover"
         />
-        <div class="flex my-2 gap-2">
+        <div class="my-2 flex gap-2">
           <FileUploader
             :file-types="'image/*'"
             :private="false"
@@ -106,9 +106,9 @@
         </div>
       </div>
     </div>
-    <div class="flex flex-col my-6">
-      <div class="font-semibold text-ink-gray-8 border-b-2 pb-2">Edit Details</div>
-      <div class="p-2 my-1 grid sm:grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="my-6 flex flex-col">
+      <div class="border-b-2 pb-2 font-semibold text-ink-gray-8">Edit Details</div>
+      <div class="my-1 grid gap-4 p-2 sm:grid-cols-1 md:grid-cols-2">
         <FormControl
           v-model="chapter.doc.chapter_name"
           :type="'text'"
@@ -133,8 +133,8 @@
         </div>
       </div>
       <div v-if="['City Community', 'FOSS Club'].includes(chapter.doc.chapter_type)">
-        <div class="font-semibold text-ink-gray-8 border-b-2 pb-2">Location</div>
-        <div class="p-2 my-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="border-b-2 pb-2 font-semibold text-ink-gray-8">Location</div>
+        <div class="my-1 grid grid-cols-1 gap-4 p-2 md:grid-cols-2">
           <FormControl
             v-model="chapter.doc.city"
             :type="'text'"
@@ -165,69 +165,135 @@
           />
         </div>
       </div>
-      <div class="font-semibold text-ink-gray-8 border-b-2 pb-2">Socials</div>
-      <p class="mt-2 text-base text-ink-gray-5 leading-normal">
+      <div class="border-b-2 pb-2 font-semibold text-ink-gray-8">Socials</div>
+      <p class="mt-2 text-base leading-normal text-ink-gray-5">
         Add your social media links to help people connect with you.
         <br />Please enter the whole url of your social media profile.
         <i>Eg: https://twitter.com/fossunited</i>
       </p>
-      <div class="p-2 my-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="my-1 grid grid-cols-1 gap-4 p-2 md:grid-cols-2">
         <FormControl v-model="chapter.doc.email" :type="'email'" size="md" label="Email">
           <template #prefix>
             <IconAt class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.x" :type="'url'" size="md" label="Twitter" @blur="chapter.doc.x = ensureHttpsPrefix(chapter.doc.x)">
+        <FormControl
+          v-model="chapter.doc.x"
+          :type="'url'"
+          size="md"
+          label="Twitter"
+          @blur="chapter.doc.x = ensureHttpsPrefix(chapter.doc.x)"
+        >
           <template #prefix>
             <IconBrandX class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.facebook" :type="'url'" size="md" label="Facebook" @blur="chapter.doc.facebook = ensureHttpsPrefix(chapter.doc.facebook)">
+        <FormControl
+          v-model="chapter.doc.facebook"
+          :type="'url'"
+          size="md"
+          label="Facebook"
+          @blur="chapter.doc.facebook = ensureHttpsPrefix(chapter.doc.facebook)"
+        >
           <template #prefix>
             <IconBrandFacebook class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.linkedin" :type="'url'" size="md" label="LinkedIn" @blur="chapter.doc.linkedin = ensureHttpsPrefix(chapter.doc.linkedin)">
+        <FormControl
+          v-model="chapter.doc.linkedin"
+          :type="'url'"
+          size="md"
+          label="LinkedIn"
+          @blur="chapter.doc.linkedin = ensureHttpsPrefix(chapter.doc.linkedin)"
+        >
           <template #prefix>
             <IconBrandLinkedin class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.instagram" :type="'url'" size="md" label="Instagram" @blur="chapter.doc.instagram = ensureHttpsPrefix(chapter.doc.instagram)">
+        <FormControl
+          v-model="chapter.doc.instagram"
+          :type="'url'"
+          size="md"
+          label="Instagram"
+          @blur="chapter.doc.instagram = ensureHttpsPrefix(chapter.doc.instagram)"
+        >
           <template #prefix>
             <IconBrandInstagram class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.mastodon" :type="'url'" size="md" label="Mastodon" @blur="chapter.doc.mastodon = ensureHttpsPrefix(chapter.doc.mastodon)">
+        <FormControl
+          v-model="chapter.doc.mastodon"
+          :type="'url'"
+          size="md"
+          label="Mastodon"
+          @blur="chapter.doc.mastodon = ensureHttpsPrefix(chapter.doc.mastodon)"
+        >
           <template #prefix>
             <IconBrandMastodon class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.telegram" :type="'url'" size="md" label="Telegram" @blur="chapter.doc.telegram = ensureHttpsPrefix(chapter.doc.telegram)">
+        <FormControl
+          v-model="chapter.doc.telegram"
+          :type="'url'"
+          size="md"
+          label="Telegram"
+          @blur="chapter.doc.telegram = ensureHttpsPrefix(chapter.doc.telegram)"
+        >
           <template #prefix>
             <IconBrandTelegram class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.zulip" :type="'url'" size="md" label="Zulip" @blur="chapter.doc.zulip = ensureHttpsPrefix(chapter.doc.zulip)">
+        <FormControl
+          v-model="chapter.doc.zulip"
+          :type="'url'"
+          size="md"
+          label="Zulip"
+          @blur="chapter.doc.zulip = ensureHttpsPrefix(chapter.doc.zulip)"
+        >
           <template #prefix>
             <IconBrandZulip class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.bluesky" :type="'url'" size="md" label="Bluesky" @blur="chapter.doc.bluesky = ensureHttpsPrefix(chapter.doc.bluesky)">
+        <FormControl
+          v-model="chapter.doc.bluesky"
+          :type="'url'"
+          size="md"
+          label="Bluesky"
+          @blur="chapter.doc.bluesky = ensureHttpsPrefix(chapter.doc.bluesky)"
+        >
           <template #prefix>
             <IconBrandBluesky class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.matrix" :type="'url'" size="md" label="Matrix" @blur="chapter.doc.matrix = ensureHttpsPrefix(chapter.doc.matrix)">
+        <FormControl
+          v-model="chapter.doc.matrix"
+          :type="'url'"
+          size="md"
+          label="Matrix"
+          @blur="chapter.doc.matrix = ensureHttpsPrefix(chapter.doc.matrix)"
+        >
           <template #prefix>
             <IconBrandMatrix class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.whatsapp" :type="'url'" size="md" label="Whatsapp" @blur="chapter.doc.whatsapp = ensureHttpsPrefix(chapter.doc.whatsapp)">
+        <FormControl
+          v-model="chapter.doc.whatsapp"
+          :type="'url'"
+          size="md"
+          label="Whatsapp"
+          @blur="chapter.doc.whatsapp = ensureHttpsPrefix(chapter.doc.whatsapp)"
+        >
           <template #prefix>
             <IconBrandWhatsapp class="w-5 text-ink-gray-8" />
           </template>
         </FormControl>
-        <FormControl v-model="chapter.doc.discord" :type="'url'" size="md" label="Discord" @blur="chapter.doc.discord = ensureHttpsPrefix(chapter.doc.discord)">
+        <FormControl
+          v-model="chapter.doc.discord"
+          :type="'url'"
+          size="md"
+          label="Discord"
+          @blur="chapter.doc.discord = ensureHttpsPrefix(chapter.doc.discord)"
+        >
           <template #prefix>
             <IconBrandDiscord class="w-5 text-ink-gray-8" />
           </template>
@@ -243,12 +309,6 @@
   </div>
 </template>
 <script setup>
-import { useRoute } from 'vue-router'
-import { createDocumentResource, FormControl, FileUploader } from 'frappe-ui'
-import ChapterHeader from '@/components/ChapterHeader.vue'
-import { redirectRoute, ensureHttpsPrefix } from '@/helpers/utils'
-import { toast } from 'vue-sonner'
-import TextEditor from '@/components/ui/TextEditor.vue'
 import {
   IconAt,
   IconEdit,
@@ -265,7 +325,14 @@ import {
   IconBrandWhatsapp,
   IconBrandDiscord,
 } from '@tabler/icons-vue'
+import { createDocumentResource, FormControl, FileUploader } from 'frappe-ui'
+import { useRoute } from 'vue-router'
+import { toast } from 'vue-sonner'
+
+import ChapterHeader from '@/components/ChapterHeader.vue'
 import FormActionBar from '@/components/FormActionBar.vue'
+import TextEditor from '@/components/ui/TextEditor.vue'
+import { redirectRoute, ensureHttpsPrefix } from '@/helpers/utils'
 
 const route = useRoute()
 

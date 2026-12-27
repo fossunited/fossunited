@@ -1,9 +1,9 @@
 <template>
   <div class="flex flex-col md:flex-row">
     <SideNavbar :menu-items="sidebarMenuItems" title="Edit Proposal" />
-    <div v-if="cfpForm.data" class="flex-1 min-w-0">
+    <div v-if="cfpForm.data" class="min-w-0 flex-1">
       <SubmissionHeader :submission="submission.doc" :readonly="!canEdit" />
-      <div v-if="canEditProposal.data !== undefined" class="px-6 pt-4 pb-4">
+      <div v-if="canEditProposal.data !== undefined" class="px-6 pb-4 pt-4">
         <div
           v-if="canEdit"
           class="rounded-4 border border-outline-gray-2 bg-surface-gray-1 px-4 py-3 text-base text-ink-gray-7"
@@ -17,11 +17,11 @@
           The CFP is closed. This proposal is now read-only.
         </div>
       </div>
-      <div class="px-6 w-fit">
+      <div class="w-fit px-6">
         <TabButtons v-model="selectedTab" :options="tabs" />
       </div>
       <div
-        :class="{ 'pointer-events-none opacity-60 select-none': !canEdit }"
+        :class="{ 'pointer-events-none select-none opacity-60': !canEdit }"
         :aria-disabled="!canEdit"
       >
         <SessionDetailForm
@@ -41,7 +41,7 @@
       <ActionsForm v-show="selectedTab === 2" v-model:cfpid="route.params.id" />
       <div
         v-if="selectedTab !== 2"
-        class="sticky bottom-0 w-full flex flex-col-reverse md:flex-row-reverse justify-between items-end gap-2 p-4 border-t bg-surface-base"
+        class="sticky bottom-0 flex w-full flex-col-reverse items-end justify-between gap-2 border-t bg-surface-base p-4 md:flex-row-reverse"
       >
         <Button
           v-if="canEdit"
@@ -56,14 +56,16 @@
   </div>
 </template>
 <script setup>
-import SubmissionHeader from '@/components/cfp-submission-edit/SubmissionHeader.vue'
-import SideNavbar from '@/components/NewAppSidebar.vue'
+import { createDocumentResource, createResource, TabButtons, ErrorMessage } from 'frappe-ui'
+import { ref, provide, computed, inject, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { toast } from 'vue-sonner'
+
+import ActionsForm from '@/components/cfp-public/ActionsForm.vue'
 import SessionDetailForm from '@/components/cfp-public/SessionDetailForm.vue'
 import SpeakersForm from '@/components/cfp-public/SpeakersForm.vue'
-import ActionsForm from '@/components/cfp-public/ActionsForm.vue'
-import { createDocumentResource, createResource, TabButtons, ErrorMessage } from 'frappe-ui'
-import { toast } from 'vue-sonner'
-import { useRoute } from 'vue-router'
+import SubmissionHeader from '@/components/cfp-submission-edit/SubmissionHeader.vue'
+import SideNavbar from '@/components/NewAppSidebar.vue'
 import {
   getProposalFormFields,
   getSpeakerFields,
@@ -72,7 +74,6 @@ import {
   validateSpeakerFields,
   getTransformedSubmissionFields,
 } from '@/helpers/cfp'
-import { ref, provide, computed, inject, watch } from 'vue'
 
 const route = useRoute()
 const session = inject('$session')

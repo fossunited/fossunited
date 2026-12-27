@@ -1,9 +1,9 @@
 <template>
-  <div v-if="event.doc" class="px-4 py-8 md:p-8 w-full z-0 min-h-screen">
+  <div v-if="event.doc" class="z-0 min-h-screen w-full px-4 py-8 md:p-8">
     <EventHeader :event="event.doc" />
-    <div class="flex flex-col my-6">
-      <div class="font-semibold text-ink-gray-8 border-b-2 pb-2">Sponsorship Deck</div>
-      <div class="p-2 my-1 flex flex-col sm:flex-row gap-4 sm:items-end max-w-lg">
+    <div class="my-6 flex flex-col">
+      <div class="border-b-2 pb-2 font-semibold text-ink-gray-8">Sponsorship Deck</div>
+      <div class="my-1 flex max-w-lg flex-col gap-4 p-2 sm:flex-row sm:items-end">
         <FormControl
           v-model="event.doc.deck_link"
           type="url"
@@ -40,12 +40,13 @@
   </div>
 </template>
 <script setup>
-import EventHeader from '@/components/EventHeader.vue'
-import { inject } from 'vue'
 import { FileUploader, FormControl } from 'frappe-ui'
+import { inject } from 'vue'
 import { toast } from 'vue-sonner'
-import ManageSponsorView from '@/layout/event/ManageSponsorView.vue'
+
+import EventHeader from '@/components/EventHeader.vue'
 import ManagePartnerView from '@/layout/event/ManagePartnerView.vue'
+import ManageSponsorView from '@/layout/event/ManageSponsorView.vue'
 
 const event = inject('event')
 

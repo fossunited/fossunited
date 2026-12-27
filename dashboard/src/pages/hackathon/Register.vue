@@ -6,10 +6,10 @@
     :title="dialog_content.title"
     :message="dialog_content.message"
   />
-  <div class="w-full flex justify-center">
+  <div class="flex w-full justify-center">
     <div v-if="hackathon.data" class="container p-8">
-      <div class="flex gap-2 mb-10 items-center">
-        <a :href="redirectToHackathon" class=" text-base-semibold hover:underline">{{
+      <div class="mb-10 flex items-center gap-2">
+        <a :href="redirectToHackathon" class="text-base-semibold hover:underline">{{
           hackathon.data.hackathon_name
         }}</a>
         <IconChevronRight class="w-5" />
@@ -23,7 +23,7 @@
             ? `Logo of ${hackathon.data.hackathon_name}`
             : 'Hackathon logo'
         "
-        class="h-12 mb-4"
+        class="mb-4 h-12"
       />
       <h1 class="text-4xl-medium">
         Register For
@@ -35,7 +35,7 @@
       <!-- DETAILS -->
       <div class="w-full">
         <h3 class="text-md-semibold">Details</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+        <div class="my-3 grid grid-cols-1 gap-4 md:grid-cols-2">
           <FormControl
             v-model="participant.full_name"
             type="text"
@@ -73,7 +73,7 @@
           <h5 class="text-base-medium text-ink-gray-8">How will you participate?</h5>
           <RadioGroup
             v-model="selected_attendance"
-            class="grid sm:grid-cols-3 lg:grid-cols-5 gap-2 my-3"
+            class="my-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-5"
           >
             <RadioGroupOption
               v-for="option in attend_option"
@@ -83,13 +83,13 @@
               :value="option"
             >
               <div
-                :class="[checked ? 'bg-surface-gray-1 border-gray-700' : 'bg-surface-base ']"
-                class="relative flex cursor-pointer rounded-1 px-5 py-3 border focus:outline-none hover:border-outline-gray-4 transition-[border]"
+                :class="[checked ? 'border-gray-700 bg-surface-gray-1' : 'bg-surface-base']"
+                class="relative flex cursor-pointer rounded-1 border px-5 py-3 transition-[border] hover:border-outline-gray-4 focus:outline-none"
               >
                 <div class="flex w-full items-center justify-center">
-                  <div class="flex flex-col gap-2 items-center">
-                    <IconWorld v-if="option.title == 'Virtually'" class="w-6 h-6" />
-                    <IconMapPinCode v-else class="w-6 h-6" />
+                  <div class="flex flex-col items-center gap-2">
+                    <IconWorld v-if="option.title == 'Virtually'" class="h-6 w-6" />
+                    <IconMapPinCode v-else class="h-6 w-6" />
                     <div class="text-sm">
                       <RadioGroupLabel as="p" class="font-medium">
                         {{ option.title }}
@@ -116,10 +116,10 @@
           </div>
 
           <div
-            class="flex flex-col items-center sm:flex-row gap-3 bg-surface-amber-1 w-full p-4 text-sm rounded-1 my-4 text-ink-amber-6 outline-2 outline-dashed"
+            class="my-4 flex w-full flex-col items-center gap-3 rounded-1 bg-surface-amber-1 p-4 text-sm text-ink-amber-6 outline-dashed outline-2 sm:flex-row"
           >
-            <IconAlertCircle class="w-6 h-6 shrink-0 stroke-yellow-700" />
-            <p class="leading-normal text-center sm:text-left">
+            <IconAlertCircle class="h-6 w-6 shrink-0 stroke-yellow-700" />
+            <p class="text-center leading-normal sm:text-left">
               Please note that attendance at offline venues is limited by seat availability. Our
               team will review your application to attend the hackathon.<br />
               If there are not enough seats available, your application to attend in person may be
@@ -129,11 +129,11 @@
         </div>
       </div>
       <ErrorMessage v-if="errorsMessage" class="m-2 mt-5" :message="errorsMessage" />
-      <div class="flex flex-row-reverse mt-6">
+      <div class="mt-6 flex flex-row-reverse">
         <Button
           variant="solid"
           theme="green"
-          class="w-full md:w-2/5 font-medium"
+          class="w-full font-medium md:w-2/5"
           label="Register"
           :loading="registerForHackathon.loading"
           :disabled="registerForHackathon.loading"
@@ -141,13 +141,14 @@
         />
       </div>
     </div>
-    <div v-else class="w-full h-screen flex justify-center align-middle">
+    <div v-else class="flex h-screen w-full justify-center align-middle">
       <LoadingIndicator class="w-8" />
     </div>
   </div>
 </template>
 <script setup>
-import Header from '@/components/Header.vue'
+import { RadioGroup, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue'
+import { IconAlertCircle, IconChevronRight, IconMapPinCode, IconWorld } from '@tabler/icons-vue'
 import {
   createResource,
   usePageMeta,
@@ -160,8 +161,7 @@ import {
 import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { RadioGroup, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue'
-import { IconAlertCircle, IconChevronRight, IconMapPinCode, IconWorld } from '@tabler/icons-vue'
+import Header from '@/components/Header.vue'
 
 let session = inject('$session')
 

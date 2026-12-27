@@ -3,21 +3,22 @@
   <div v-if="chapter.data" class="flex flex-col md:flex-row">
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:bg-surface-base focus:text-ink-gray-9 focus:px-3 focus:py-2 focus:rounded-4 focus:shadow-lg"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-4 focus:bg-surface-base focus:px-3 focus:py-2 focus:text-ink-gray-9 focus:shadow-lg"
     >
       Skip to main content
     </a>
     <SideNavbar title="Manage Chapter" :menu-items="sidebarMenuItems" />
-    <main id="main-content" tabindex="-1" class="flex-1 min-w-0">
+    <main id="main-content" tabindex="-1" class="min-w-0 flex-1">
       <RouterView />
     </main>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, inject } from 'vue'
 import { usePageMeta, createResource, Dialog } from 'frappe-ui'
+import { ref, onMounted, inject } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
+
 import SideNavbar from '@/components/NewAppSidebar.vue'
 
 const route = useRoute()

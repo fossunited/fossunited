@@ -11,15 +11,15 @@
       { label: 'Remove', theme: 'red', onClick: handleDelete },
     ]"
   />
-  <div class="border p-4 flex flex-col gap-2 rounded-4 items-center">
+  <div class="flex flex-col items-center gap-2 rounded-4 border p-4">
     <div class="relative w-full">
-      <div v-if="editable" class="top-0 right-0 absolute flex flex-row-reverse gap-2 z-10">
+      <div v-if="editable" class="absolute right-0 top-0 z-10 flex flex-row-reverse gap-2">
         <Button :icon="IconTrash" theme="red" @click="showConfirmation = true" />
         <Button :icon="IconEdit" @click="emit('edit')" />
       </div>
       <img
         :src="item[imageKey]"
-        class="w-auto mx-auto h-20 px-5 object-contain"
+        class="mx-auto h-20 w-auto object-contain px-5"
         :alt="item[nameKey] || 'Image preview'"
       />
     </div>
@@ -29,10 +29,10 @@
 </template>
 
 <script setup>
+import { IconTrash, IconEdit, IconAlertTriangle } from '@tabler/icons-vue'
+import { Dialog } from 'frappe-ui'
 import { inject, ref } from 'vue'
 import { toast } from 'vue-sonner'
-import { Dialog } from 'frappe-ui'
-import { IconTrash, IconEdit, IconAlertTriangle } from '@tabler/icons-vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
