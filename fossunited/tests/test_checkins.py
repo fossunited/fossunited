@@ -356,3 +356,11 @@ class TestAttendeeCheckinList(FrappeTestCase):
             self.assertEqual([found.full_name, found.checkin_data], ["Asha Rao", []])
             self.assertIsNone(get_attendee_by_ticket(self.event.name, ticket[:-1]))
             self.assertIsNone(get_attendee_by_ticket(self.event.name, other.name))
+
+    def test_tshirt_cannot_be_given_twice(self):
+        ticket = {"name": self._ticket(wants_tshirt=1, tshirt_size="M")}
+
+        with self.set_user(self.member.name):
+            assign_tshirt(self.event.name, ticket)
+            with self.assertRaises(frappe.ValidationError):
+                assign_tshirt(self.event.name, ticket)

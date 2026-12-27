@@ -264,6 +264,8 @@ def assign_tshirt(event_id: str, attendee: dict) -> dict:
         dict: The updated attendee, as in get_attendee_with_checkin_data
     """
     ticket = _get_event_ticket(event_id, attendee["name"])
+    if ticket.tshirt_delivered:
+        frappe.throw(_("T-shirt was already given to this attendee"), frappe.ValidationError)
     ticket.tshirt_delivered = True
     ticket.save(ignore_permissions=True)
     return _get_attendee(ticket)
