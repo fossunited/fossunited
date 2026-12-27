@@ -20,6 +20,7 @@ import { ref, onMounted, inject } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 
 import SideNavbar from '@/components/NewAppSidebar.vue'
+import { getFriendlyError } from '@/helpers/utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -87,7 +88,7 @@ const isChapterMember = createResource({
     }, 2000)
   },
   onError(error) {
-    dialogMessage.value = error.messages
+    dialogMessage.value = getFriendlyError(error).message
     showDialog.value = true
   },
 })

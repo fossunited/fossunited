@@ -109,6 +109,7 @@ import AddMemberDialog from '@/components/chapter/AddMember.vue'
 import EditMemberDialog from '@/components/chapter/EditMember.vue'
 import ChapterHeader from '@/components/ChapterHeader.vue'
 import Card from '@/components/ui/Card.vue'
+import { showError } from '@/helpers/utils'
 
 const session = inject('$session')
 const route = useRoute()
@@ -133,6 +134,12 @@ const handleEditmodal = (member) => {
   selectedMember.value = member
 }
 
+const saveMembers = (members) => {
+  chapter.setValue
+    .submit({ chapter_members: members })
+    .catch((err) => showError(err, 'Failed to update chapter members'))
+}
+
 const editNewMember = (member, role) => {
   showEditmodal.value = false
   let updatedMembers = chapter.doc.chapter_members
@@ -142,9 +149,7 @@ const editNewMember = (member, role) => {
     }
     m.idx = idx + 1
   })
-  chapter.setValue.submit({
-    chapter_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
 }
 
 const addNewMember = (newMembers, role) => {
@@ -158,9 +163,7 @@ const addNewMember = (newMembers, role) => {
       }
     }),
   )
-  chapter.setValue.submit({
-    chapter_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
 }
 
 const showRemoveModal = ref(false)
@@ -176,8 +179,6 @@ const removeMember = (member) => {
   updatedMembers.forEach((m, idx) => {
     m.idx = idx + 1
   })
-  chapter.setValue.submit({
-    chapter_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
 }
 </script>

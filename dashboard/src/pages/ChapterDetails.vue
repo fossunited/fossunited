@@ -332,7 +332,7 @@ import { toast } from 'vue-sonner'
 import ChapterHeader from '@/components/ChapterHeader.vue'
 import FormActionBar from '@/components/FormActionBar.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
-import { redirectRoute, ensureHttpsPrefix } from '@/helpers/utils'
+import { redirectRoute, ensureHttpsPrefix, showError } from '@/helpers/utils'
 
 const route = useRoute()
 
@@ -361,14 +361,16 @@ const validateFile = (file) => {
   }
 }
 const setBannerImage = (file) => {
-  chapter.setValue.submit({
-    banner_image: file.file_url,
-  })
-  if (file.file_url) {
-    toast.success('Banner Image updated successfully')
-  } else {
-    toast.info('Banner Image removed successfully')
-  }
+  chapter.setValue
+    .submit({ banner_image: file.file_url })
+    .then(() => {
+      if (file.file_url) {
+        toast.success('Banner Image updated successfully')
+      } else {
+        toast.info('Banner Image removed successfully')
+      }
+    })
+    .catch((err) => showError(err, 'Failed to update banner image'))
 }
 
 const getChapterLogo = () => {
@@ -382,14 +384,16 @@ const getChapterLogo = () => {
 }
 
 const setChapterLogo = (file) => {
-  chapter.setValue.submit({
-    chapter_logo: file.file_url,
-  })
-  if (file.file_url) {
-    toast.success('Chapter logo updated successfully')
-  } else {
-    toast.info('Chapter logo removed successfully')
-  }
+  chapter.setValue
+    .submit({ chapter_logo: file.file_url })
+    .then(() => {
+      if (file.file_url) {
+        toast.success('Chapter logo updated successfully')
+      } else {
+        toast.info('Chapter logo removed successfully')
+      }
+    })
+    .catch((err) => showError(err, 'Failed to update chapter logo'))
 }
 const updateDetails = () => {
   chapter.save
@@ -398,9 +402,7 @@ const updateDetails = () => {
       toast.success('Chapter details updated successfully')
     })
     .catch((error) => {
-      toast.error('Failed to update chapter details', {
-        description: error.message,
-      })
+      showError(error, 'Failed to update chapter details')
     })
 }
 </script>
