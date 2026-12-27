@@ -5,6 +5,7 @@ from xml.etree import ElementTree as ET
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from fossunited.doctype_ids import CHAPTER
 from fossunited.www.c import rss as chapter_feed
 from fossunited.www.events.timeline import rss as timeline_feed
 from fossunited.www.grants.grantees import rss as grantees_feed
@@ -50,9 +51,15 @@ class TestAtomFeeds(FrappeTestCase):
             route="c/pune",
             get_upcoming_events=lambda *args, **kwargs: [EVENT],
         )
+        get_doc = frappe.get_doc
+
+        # Rendering also loads other documents, such as the Language when it is not cached
+        def get_chapter_or_doc(doctype, *args, **kwargs):
+            return chapter if doctype == CHAPTER else get_doc(doctype, *args, **kwargs)
+
         with (
             patch.dict(frappe.form_dict, {"chapter": "pune"}),
-            patch("fossunited.www.c.rss.frappe.get_doc", return_value=chapter),
+            patch("fossunited.www.c.rss.frappe.get_doc", side_effect=get_chapter_or_doc),
         ):
             root = self.render(chapter_feed, "fossunited/www/c/rss.xml", "/c/pune/rss.xml")
         entry = root.find("a:entry", NS)
