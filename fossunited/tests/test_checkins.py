@@ -322,5 +322,21 @@ class TestAttendeeCheckinList(FrappeTestCase):
             for name in seen:
                 checkin_attendee(self.event.name, {"name": name})
 
-        rest = self._found(status="not_checked_in", limit=2, after=seen[-1])
+        rest = self._found(
+            status="not_checked_in",
+            limit=2,
+            after_name=page["attendees"][-1].full_name,
+            after=seen[-1],
+        )
         self.assertEqual(rest, ["Bela", "Chitra"])
+
+    def test_next_page_skips_nobody_after_the_last_ticket_is_renamed(self):
+        last = self._ticket(full_name="Asha")
+        self._ticket(full_name="Bela")
+        self._ticket(full_name="Chitra")
+
+        self._search(limit=1)
+        frappe.db.set_value(EVENT_TICKET, last, "full_name", "Zara")
+
+        rest = self._found(after_name="Asha", after=last)
+        self.assertEqual(rest, ["Bela", "Chitra", "Zara"])

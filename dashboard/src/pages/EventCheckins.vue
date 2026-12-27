@@ -180,6 +180,7 @@ const loadFailed = ref(false)
 
 const PAGE_SIZE = 20
 let latestRequest = 0
+let lastLoaded = null // as it was sorted, to continue from
 
 const tiers = createResource({
   url: 'fossunited.api.checkins.get_attendee_tiers',
@@ -204,11 +205,16 @@ async function loadAttendees({ more = false } = {}) {
       search: search.value,
       status: status.value,
       tier: tier.value,
-      after: more ? attendees.value.at(-1).name : '',
+      after_name: more ? lastLoaded.full_name : '',
+      after: more ? lastLoaded.name : '',
       limit: PAGE_SIZE,
     })
     if (request !== latestRequest) return
-    attendees.value = more ? [...attendees.value, ...page.attendees] : page.attendees
+    // A renamed ticket can come up again on a later page
+    const loaded = new Set(more ? attendees.value.map((a) => a.name) : [])
+    const rows = page.attendees.filter((a) => !loaded.has(a.name))
+    attendees.value = more ? [...attendees.value, ...rows] : rows
+    lastLoaded = page.attendees.at(-1) ?? lastLoaded
     if (!more) total.value = page.total
     hasMore.value = page.attendees.length === PAGE_SIZE
   } catch (err) {

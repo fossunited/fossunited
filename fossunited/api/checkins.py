@@ -57,6 +57,7 @@ def search_attendees(
     search: str = "",
     status: str = "",
     tier: str = "",
+    after_name: str = "",
     after: str = "",
     limit: int = 20,
 ) -> dict:
@@ -68,7 +69,8 @@ def search_attendees(
         search (str): Words to find in the attendee's name or ticket ID, in any order
         status (str): "not_checked_in" or "checked_in" (both for today), or "tshirt_pending"
         tier (str): Only attendees with this ticket tier
-        after (str): Ticket ID of the last attendee already loaded, to get the next page
+        after_name (str): Name of the last attendee already loaded, to get the next page
+        after (str): Ticket ID of that attendee
         limit (int): Attendees per page, at most 100
 
     Returns:
@@ -104,12 +106,9 @@ def search_attendees(
     # Continue from the last loaded attendee instead of an offset: checking people in
     # shortens a filtered list, so an offset would skip some of them.
     if after:
-        last_name = frappe.db.get_value(
-            EVENT_TICKET, {"name": after, "event": event_id}, "full_name"
-        )
         query = query.where(
-            (Ticket.full_name > last_name)
-            | ((Ticket.full_name == last_name) & (Ticket.name > after))
+            (Ticket.full_name > after_name)
+            | ((Ticket.full_name == after_name) & (Ticket.name > after))
         )
 
     attendees = (
