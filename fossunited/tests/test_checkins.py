@@ -1,8 +1,15 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from fossunited.api.chapter import check_if_chapter_or_event_core_member
-from fossunited.api.checkins import assign_tshirt, checkin_attendee, undo_attendee_checkin
+from fossunited.api.checkins import (
+    assign_tshirt,
+    checkin_attendee,
+    get_attendee_with_checkin_data,
+    undo_attendee_checkin,
+)
 from fossunited.doctype_ids import CHAPTER, EVENT, EVENT_TICKET
 from fossunited.tests.factories import (
     FOSSChapterEventFactory,
@@ -128,3 +135,69 @@ class TestCheckinAuthorization(FrappeTestCase):
 
         ticket.reload()
         self.assertTrue(ticket.tshirt_delivered)
+
+
+class TestAttendeeCheckinList(FrappeTestCase):
+    def setUp(self):
+        frappe.set_user("Administrator")
+        self.member = UserFactory.create("with_foss_website_user_role")
+        self.chapter = FOSSChapterFactory.create()
+        self.chapter.append(
+            "chapter_members",
+            {
+                "chapter_member": get_foss_profile_id(self.member.name),
+                "role": "Core Team Member",
+            },
+        )
+        self.chapter.save()
+        self.event = FOSSChapterEventFactory.create("with_paid_tickets", chapter=self.chapter.name)
+
+    def tearDown(self):
+        frappe.set_user("Administrator")
+        for ticket in frappe.get_all(EVENT_TICKET, filters={"event": self.event.name}):
+            frappe.delete_doc(EVENT_TICKET, ticket.name, force=True)
+        frappe.delete_doc(EVENT, self.event.name, force=True)
+        frappe.delete_doc(CHAPTER, self.chapter.name, force=True)
+        frappe.delete_doc("User", self.member.name, force=True)
+
+    def _ticket(self, *check_in_times):
+        return FOSSEventTicketFactory.create(
+            event=self.event.name,
+            check_ins=[{"check_in_time": time} for time in check_in_times],
+        ).name
+
+    def _attendees(self):
+        with self.set_user(self.member.name):
+            return get_attendee_with_checkin_data(self.event.name)
+
+    def _query_count(self):
+        sql = frappe.db.__class__.sql
+        with patch.object(frappe.db.__class__, "sql", autospec=True, side_effect=sql) as spy:
+            self._attendees()
+        return spy.call_count
+
+    def test_query_count_does_not_grow_with_attendees(self):
+        self._ticket("2026-01-01 10:00:00")
+        self._attendees()  # warm caches
+        with_one_attendee = self._query_count()
+
+        for _ in range(3):
+            self._ticket("2026-01-01 10:00:00")
+
+        self.assertEqual(self._query_count(), with_one_attendee)
+
+    def test_each_attendee_gets_their_own_checkins_oldest_first(self):
+        day_1, day_2 = "2026-01-01 10:00:00", "2026-01-02 10:00:00"
+        both_days = self._ticket(day_1, day_2)
+        second_day = self._ticket(day_2)
+        never = self._ticket()
+
+        checkins = {
+            attendee.name: [str(row["check_in_time"]) for row in attendee.checkin_data]
+            for attendee in self._attendees()
+        }
+
+        self.assertEqual(checkins, {both_days: [day_1, day_2], second_day: [day_2], never: []})
+
+    def test_event_without_attendees_returns_empty_list(self):
+        self.assertEqual(self._attendees(), [])
