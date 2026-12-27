@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import { Button, createResource, Dialog } from 'frappe-ui'
+import { Button, call, createResource, Dialog } from 'frappe-ui'
 import { inject } from 'vue'
 
 import { showError } from '@/helpers/utils'
@@ -43,6 +43,16 @@ const assignTshirt = createResource({
     showDialog.value = false
     emit('updated', attendee)
   },
-  onError: (err) => showError(err, 'Could not mark the T-shirt as given'),
+  async onError(err) {
+    showError(err, 'Could not mark the T-shirt as given')
+    // Another volunteer may have given it since this page loaded
+    const attendee = await call('fossunited.api.checkins.get_attendee_by_ticket', {
+      event_id: route.params.id,
+      ticket_id: props.attendee.name,
+    }).catch(() => null)
+    if (!attendee) return
+    if (attendee.tshirt_delivered) showDialog.value = false
+    emit('updated', attendee)
+  },
 })
 </script>
