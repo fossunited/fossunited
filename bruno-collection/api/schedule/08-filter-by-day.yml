@@ -1,0 +1,17 @@
+info:
+  name: filter-by-day
+  type: http
+  seq: 8
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.schedule.download_schedule?event={{schedule_event_id}}&format=json&days={{schedule_date}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("returns the sessions of that day", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().result.sessions).to.have.lengthOf(2);
+        });
+docs: |-
+  download_schedule with a day that has sessions.

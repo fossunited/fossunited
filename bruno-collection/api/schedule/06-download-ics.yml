@@ -1,0 +1,20 @@
+info:
+  name: download-ics
+  type: http
+  seq: 6
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.schedule.download_schedule?event={{schedule_event_id}}&format=ics'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("returns a calendar with one entry for each session", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getHeader("content-type")).to.include("text/calendar");
+          const calendar = String(res.getBody());
+          expect(calendar).to.include("BEGIN:VCALENDAR");
+          expect(calendar.match(/BEGIN:VEVENT/g)).to.have.lengthOf(2);
+        });
+docs: |-
+  download_schedule as an iCalendar file.
