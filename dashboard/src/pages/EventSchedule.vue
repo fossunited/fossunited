@@ -554,7 +554,7 @@ function saveScheduleDescription() {
           </div>
         </template>
 
-        <div v-show="isExpanded(date)">
+        <div v-show="isExpanded(date)" class="space-y-4">
           <div v-if="!hallGroups(date).length" class="py-4 text-center text-sm text-ink-gray-5">
             No items yet
           </div>
