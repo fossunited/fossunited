@@ -27,6 +27,10 @@ class TestEventScheduleVisibility(FrappeTestCase):
     def test_hidden_schedule_returns_empty(self):
         self.assertEqual(get_event_schedule(self.event.name), {})
 
+    def test_case_variant_doctype_rejected(self):
+        with self.assertRaises(frappe.ValidationError):
+            get_event_schedule(self.event.name, "foss chapter event")
+
     def test_shown_schedule_returns_sessions(self):
         self.event.db_set("show_schedule", 1)
         schedule = get_event_schedule(self.event.name)

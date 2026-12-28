@@ -12,7 +12,14 @@ from frappe.utils.response import as_csv, as_json
 from ics import Calendar, Event
 from ics.grammar.parse import ContentLine
 
-from fossunited.doctype_ids import EVENT, EVENT_MEDIA, EVENT_SCHEDULE, PROPOSAL, SPEAKER
+from fossunited.doctype_ids import (
+    EVENT,
+    EVENT_MEDIA,
+    EVENT_SCHEDULE,
+    HACKATHON,
+    PROPOSAL,
+    SPEAKER,
+)
 
 
 def to_time(val):
@@ -49,6 +56,10 @@ def get_event_schedule(event_id: str, doctype: str = EVENT) -> dict:
     Format: {"YYYY-MM-DD": {"Hall Name": [sessions...]}}
     Returns {} for an event whose organiser has not turned on Show Schedule.
     """
+    # Exact match only: the DB collation is case-insensitive, so a variant such as
+    # "foss chapter event" would still match EVENT rows but skip the gate below.
+    if doctype not in (EVENT, HACKATHON):
+        frappe.throw(_("Invalid doctype"), frappe.ValidationError)
     if doctype == EVENT and not frappe.db.get_value(EVENT, event_id, "show_schedule"):
         return {}
 
