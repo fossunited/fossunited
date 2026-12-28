@@ -33,6 +33,7 @@ import { computed, inject, ref, watch, nextTick } from 'vue'
 import { toast } from 'vue-sonner'
 
 import DocsInfo from '@/components/DocsInfo.vue'
+import { parseTime } from '@/helpers/date'
 import { redirectRoute, toggleDocField } from '@/helpers/utils'
 
 // ── Category metadata ──────────────────────────────────────────────────────
@@ -60,6 +61,14 @@ function categoryMeta(category) {
 const DEFAULT_START_TIME = '10:00'
 const DEFAULT_END_TIME = '10:30'
 
+function formatTime(time) {
+  return time ? parseTime(time).format('HH:mm') : '--:--'
+}
+
+function startTimeValue(item) {
+  return item.start_time ? parseTime(item.start_time).valueOf() : Number.MAX_SAFE_INTEGER
+}
+
 const event = inject('event')
 
 // ── Schedule, grouped by date ───────────────────────────────────────────────
@@ -71,7 +80,7 @@ const scheduleByDate = computed(() => {
     ;(grouped[date] ||= []).push(item)
   }
   for (const items of Object.values(grouped)) {
-    items.sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''))
+    items.sort((a, b) => startTimeValue(a) - startTimeValue(b))
   }
   return grouped
 })
@@ -271,13 +280,10 @@ function validateItem(item) {
   if (CATEGORIES_REQUIRING_CFP.includes(item.category) && !item.linked_cfp) {
     errors.push('Linked Proposal is required')
   }
-  // Compare at minute precision: a Time field from the server carries
-  // seconds ("10:00:00"), the time picker emits none ("10:00") — compared
-  // as plain strings, an equal start and end can slip past as "not equal".
   if (
     item.start_time &&
     item.end_time &&
-    item.end_time.slice(0, 5) <= item.start_time.slice(0, 5)
+    !parseTime(item.end_time).isAfter(parseTime(item.start_time))
   ) {
     errors.push('End Time must be after Start Time')
   }
@@ -537,9 +543,7 @@ function saveScheduleDescription() {
                 </ListCell>
                 <ListCell class="justify-end whitespace-nowrap py-2 text-sm text-ink-gray-5">
                   <IconClock class="h-3.5 w-3.5" />
-                  {{ item.start_time?.slice(0, 5) || '--:--' }}–{{
-                    item.end_time?.slice(0, 5) || '--:--'
-                  }}
+                  {{ formatTime(item.start_time) }}–{{ formatTime(item.end_time) }}
                 </ListCell>
               </ListRow>
             </ListRows>

@@ -1,12 +1,11 @@
-import { ref } from 'vue'
 import dayjs from 'dayjs'
-
+import advancedFormat from 'dayjs/plugin/advancedFormat'
 // Plugins
 import customParseFormat from 'dayjs/plugin/customParseFormat'
-import advancedFormat from 'dayjs/plugin/advancedFormat'
-import relativeTime from 'dayjs/plugin/relativeTime'
 import isToday from 'dayjs/plugin/isToday'
 import isYesterday from 'dayjs/plugin/isYesterday'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import { ref } from 'vue'
 
 // Register plugins once
 dayjs.extend(customParseFormat)
@@ -88,6 +87,12 @@ export default dayjs
 
 export const now = ref(dayjs())
 setInterval(() => (now.value = dayjs()), 30_000)
+
+/**
+ * A Time field value as a dayjs object. Times arrive as "8:00:00" from the
+ * server and "08:00" from the time picker, so never compare them as strings.
+ */
+export const parseTime = (time) => dayjs(`1970-01-01 ${time}`)
 
 /** Is this schedule row running right now, by wall clock? */
 export const isSessionLive = (session) => {
