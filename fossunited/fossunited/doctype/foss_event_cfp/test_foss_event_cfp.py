@@ -79,7 +79,9 @@ class TestFOSSEventCFP(FrappeTestCase):
                 "full_name": reviewer_user.full_name,
             },
         )
-        cfp.append("cfp_custom_questions", {"question": "Why do you want to speak?", "type": "Data"})
+        cfp.append(
+            "cfp_custom_questions", {"question": "Why do you want to speak?", "type": "Data"}
+        )
         cfp.save()
 
         result = get_cfp_from_route(self._route_param())
