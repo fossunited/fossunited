@@ -56,6 +56,8 @@ def get_event(name: str, by_route: bool = False) -> dict:
 
     internal_fields = ("_comments", "_assign", "_liked_by", "owner", "modified_by")
     data.pop("event_members", None)
+    # Schedule is served only by api.schedule.get_event_schedule, which applies show_schedule.
+    data.pop("event_schedule", None)
     for field in internal_fields:
         data.pop(field, None)
 
