@@ -79,6 +79,7 @@ class TestFOSSEventCFP(FrappeTestCase):
                 "full_name": reviewer_user.full_name,
             },
         )
+        cfp.append("cfp_custom_questions", {"question": "Why do you want to speak?", "type": "Data"})
         cfp.save()
 
         result = get_cfp_from_route(self._route_param())
@@ -86,6 +87,9 @@ class TestFOSSEventCFP(FrappeTestCase):
         self.assertNotIn("cfp_reviewers", result)
         self.assertNotIn("owner", result)
         self.assertNotIn("modified_by", result)
+        self.assertEqual(len(result.cfp_custom_questions), 1)
+        self.assertNotIn("owner", result.cfp_custom_questions[0])
+        self.assertNotIn("modified_by", result.cfp_custom_questions[0])
 
 
 class TestFOSSEventCFPEditWindow(FrappeTestCase):
