@@ -58,9 +58,9 @@ If AI contributed to a design, include early sketches, earlier versions or a sho
 
 - For articles, papers and reports, add an AI use statement after the conclusion naming the tool and what it did. Example: "Grammarly and ChatGPT were used for grammar and formatting of sections 2–4. All research, analysis and writing are the authors' own."
 - For data research:
-    - use only publicly available data with AI tools, and never personal data, even if it is public
-    - use AI to help spot trends if useful, but verify them and draw your own conclusions
-    - document any AI used to collect, create, process or analyse the dataset
+- use only publicly available data with AI tools, and never personal data, even if it is public
+- use AI to help spot trends if useful, but verify them and draw your own conclusions
+- document any AI used to collect, create, process or analyse the dataset
 
 ### **Translations, transcriptions and subtitles**
 
