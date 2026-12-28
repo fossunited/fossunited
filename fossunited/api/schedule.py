@@ -12,7 +12,17 @@ from frappe.utils.response import as_csv, as_json
 from ics import Calendar, Event
 from ics.grammar.parse import ContentLine
 
-from fossunited.doctype_ids import EVENT, EVENT_MEDIA, EVENT_SCHEDULE, PROPOSAL, SPEAKER
+from fossunited.doctype_ids import (
+    EVENT,
+    EVENT_MEDIA,
+    EVENT_SCHEDULE,
+    HACKATHON,
+    PROPOSAL,
+    SPEAKER,
+)
+from fossunited.fossunited.doctype.foss_event_schedule.foss_event_schedule import (
+    parse_schedule_speakers,
+)
 
 
 def to_time(val):
@@ -49,6 +59,10 @@ def get_event_schedule(event_id: str, doctype: str = EVENT) -> dict:
     Format: {"YYYY-MM-DD": {"Hall Name": [sessions...]}}
     Returns {} for an event whose organiser has not turned on Show Schedule.
     """
+    # Exact match only: the DB collation is case-insensitive, so a variant such as
+    # "foss chapter event" would still match EVENT rows but skip the gate below.
+    if doctype not in (EVENT, HACKATHON):
+        frappe.throw(_("Invalid doctype"), frappe.ValidationError)
     if doctype == EVENT and not frappe.db.get_value(EVENT, event_id, "show_schedule"):
         return {}
 
@@ -97,7 +111,9 @@ def get_event_schedule(event_id: str, doctype: str = EVENT) -> dict:
         s["day"] = date_to_day[date_str]
         cfp = s.get("linked_cfp")
         s["cfp_route"] = route_lookup.get(cfp) if cfp else None
-        s["cfp_speakers"] = speakers_lookup.get(cfp, []) if cfp else []
+        s["cfp_speakers"] = (
+            speakers_lookup.get(cfp, []) if cfp else parse_schedule_speakers(s.get("speakers"))
+        )
         # Arbitrary talk_video on the schedule row wins; else fall back to Event Media.
         if not s.get("talk_video") and cfp:
             s["talk_video"] = media_video.get(cfp)
@@ -189,9 +205,8 @@ def _filtered_sessions(doc, days_dates, halls_list):
         s.cfp_route = (
             f"https://fossunited.org/{route_lookup[cfp]}" if cfp and cfp in route_lookup else ""
         )
-        s.speakers_list = [
-            sp["full_name"] for sp in cfp_speakers.get(cfp, []) if sp.get("full_name")
-        ]
+        speakers = cfp_speakers.get(cfp, []) if cfp else parse_schedule_speakers(s.speakers)
+        s.speakers_list = [sp["full_name"] for sp in speakers if sp.get("full_name")]
 
     return sessions
 

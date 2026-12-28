@@ -33,6 +33,7 @@ import { computed, inject, ref, watch, nextTick } from 'vue'
 import { toast } from 'vue-sonner'
 
 import DocsInfo from '@/components/DocsInfo.vue'
+import { parseTime } from '@/helpers/date'
 import { redirectRoute, toggleDocField } from '@/helpers/utils'
 
 // ── Category metadata ──────────────────────────────────────────────────────
@@ -60,6 +61,14 @@ function categoryMeta(category) {
 const DEFAULT_START_TIME = '10:00'
 const DEFAULT_END_TIME = '10:30'
 
+function formatTime(time) {
+  return time ? parseTime(time).format('HH:mm') : '--:--'
+}
+
+function startTimeValue(item) {
+  return item.start_time ? parseTime(item.start_time).valueOf() : Number.MAX_SAFE_INTEGER
+}
+
 const event = inject('event')
 
 // ── Schedule, grouped by date ───────────────────────────────────────────────
@@ -71,7 +80,7 @@ const scheduleByDate = computed(() => {
     ;(grouped[date] ||= []).push(item)
   }
   for (const items of Object.values(grouped)) {
-    items.sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''))
+    items.sort((a, b) => startTimeValue(a) - startTimeValue(b))
   }
   return grouped
 })
@@ -181,19 +190,35 @@ watch(
   { immediate: true },
 )
 
-// Already-linked-elsewhere proposals are excluded from the picker (one
-// proposal, one schedule slot) — except the item being edited's own current
-// value, so its existing selection still shows.
+// A proposal can fill more than one slot (a workshop split by lunch). The picker
+// hides proposals already in the schedule unless the organiser asks to see them.
 const linkedCfpNames = computed(() =>
   (event.doc?.event_schedule || []).map((item) => item.linked_cfp).filter(Boolean),
 )
+const showScheduledProposals = ref(false)
 
 function cfpOptions(currentItem) {
-  return (cfpSubmissions.data || [])
-    .filter(
-      (cfp) => !linkedCfpNames.value.includes(cfp.name) || cfp.name === currentItem?.linked_cfp,
-    )
+  const proposals = cfpSubmissions.data || []
+  const isScheduledElsewhere = (cfp) =>
+    linkedCfpNames.value.includes(cfp.name) && cfp.name !== currentItem?.linked_cfp
+  const scheduledCount = proposals.filter(isScheduledElsewhere).length
+
+  const options = proposals
+    .filter((cfp) => showScheduledProposals.value || !isScheduledElsewhere(cfp))
     .map((cfp) => ({ label: cfp.talk_title, value: cfp.name }))
+
+  // A Combobox custom option: an action row at the end of the list that keeps it open.
+  const toggleRow = {
+    type: 'custom',
+    key: 'toggle-scheduled-proposals',
+    label: showScheduledProposals.value
+      ? 'Hide proposals already in the schedule'
+      : `Show ${scheduledCount} already in the schedule`,
+    keepOpen: true,
+    condition: () => scheduledCount > 0,
+    onClick: () => (showScheduledProposals.value = !showScheduledProposals.value),
+  }
+  return [...options, toggleRow]
 }
 
 function resolveCfp(cfpName, item) {
@@ -239,6 +264,25 @@ const selectedItem = ref(null)
 const errorMessages = ref('')
 const saving = ref(false)
 
+// Speakers typed for an item with no linked proposal, in the row's documented
+// speakers JSON format: {"speakers": [{name, designation, organization, profile, image}]}.
+const speakerRows = ref([])
+
+function readSpeakerRows(raw) {
+  if (!raw) return []
+  return JSON.parse(raw).speakers || []
+}
+
+// A category that takes no proposal counts as unlinked, even before save clears linked_cfp.
+function takesTypedSpeakers(item) {
+  const hasProposal = item.linked_cfp && !CATEGORIES_WITHOUT_CFP.includes(item.category)
+  return !hasProposal && item.category !== 'Break'
+}
+
+function addSpeakerRow() {
+  speakerRows.value.push({ name: '', image: '', profile: '' })
+}
+
 function openNewItem(date) {
   const existing = scheduleByDate.value[date] || []
   const lastWithEnd = existing.filter((item) => item.end_time).at(-1)
@@ -249,12 +293,16 @@ function openNewItem(date) {
     start_time: lastWithEnd ? lastWithEnd.end_time : DEFAULT_START_TIME,
     end_time: lastWithEnd ? '' : DEFAULT_END_TIME,
   }
+  speakerRows.value = []
+  showScheduledProposals.value = false
   errorMessages.value = ''
   showItemDialog.value = true
 }
 
 function openEditItem(item) {
   selectedItem.value = { ...item }
+  speakerRows.value = readSpeakerRows(item.speakers)
+  showScheduledProposals.value = false
   errorMessages.value = ''
   showItemDialog.value = true
 }
@@ -271,13 +319,10 @@ function validateItem(item) {
   if (CATEGORIES_REQUIRING_CFP.includes(item.category) && !item.linked_cfp) {
     errors.push('Linked Proposal is required')
   }
-  // Compare at minute precision: a Time field from the server carries
-  // seconds ("10:00:00"), the time picker emits none ("10:00") — compared
-  // as plain strings, an equal start and end can slip past as "not equal".
   if (
     item.start_time &&
     item.end_time &&
-    item.end_time.slice(0, 5) <= item.start_time.slice(0, 5)
+    !parseTime(item.end_time).isAfter(parseTime(item.start_time))
   ) {
     errors.push('End Time must be after Start Time')
   }
@@ -304,6 +349,10 @@ async function saveItem() {
     return
   }
   errorMessages.value = ''
+
+  const speakers = speakerRows.value.filter((speaker) => speaker.name?.trim())
+  selectedItem.value.speakers =
+    takesTypedSpeakers(selectedItem.value) && speakers.length ? JSON.stringify({ speakers }) : ''
 
   const current = event.doc.event_schedule
   let updated
@@ -505,7 +554,7 @@ function saveScheduleDescription() {
           </div>
         </template>
 
-        <div v-show="isExpanded(date)">
+        <div v-show="isExpanded(date)" class="space-y-4">
           <div v-if="!hallGroups(date).length" class="py-4 text-center text-sm text-ink-gray-5">
             No items yet
           </div>
@@ -537,9 +586,7 @@ function saveScheduleDescription() {
                 </ListCell>
                 <ListCell class="justify-end whitespace-nowrap py-2 text-sm text-ink-gray-5">
                   <IconClock class="h-3.5 w-3.5" />
-                  {{ item.start_time?.slice(0, 5) || '--:--' }}–{{
-                    item.end_time?.slice(0, 5) || '--:--'
-                  }}
+                  {{ formatTime(item.start_time) }}–{{ formatTime(item.end_time) }}
                 </ListCell>
               </ListRow>
             </ListRows>
@@ -581,7 +628,7 @@ function saveScheduleDescription() {
             label="Linked Proposal"
             type="combobox"
             variant="outline"
-            description="Approved submissions for this event, not already linked elsewhere."
+            description="Approved submissions for this event."
             :options="cfpOptions(selectedItem)"
             :model-value="selectedItem.linked_cfp"
             @update:model-value="resolveCfp($event, selectedItem)"
@@ -603,6 +650,37 @@ function saveScheduleDescription() {
             <FormControl v-model="selectedItem.start_time" label="Start Time" type="time" />
             <FormControl v-model="selectedItem.end_time" label="End Time" type="time" />
           </div>
+          <fieldset v-if="takesTypedSpeakers(selectedItem)" class="flex flex-col gap-2">
+            <legend class="mb-2 text-sm text-ink-gray-7">
+              Speakers (for items without a linked proposal)
+            </legend>
+            <div
+              v-for="(speaker, index) in speakerRows"
+              :key="index"
+              class="grid grid-cols-2 gap-2 rounded-6 border border-outline-gray-2 p-2"
+            >
+              <FormControl v-model="speaker.name" label="Name" />
+              <FormControl v-model="speaker.image" label="Photo URL" />
+              <FormControl v-model="speaker.profile" label="Social Link" />
+              <Button
+                class="self-end"
+                theme="red"
+                variant="ghost"
+                :icon-left="IconTrash"
+                label="Remove"
+                :aria-label="`Remove speaker ${index + 1}`"
+                @click="speakerRows.splice(index, 1)"
+              />
+            </div>
+            <Button
+              class="w-fit"
+              size="sm"
+              variant="subtle"
+              :icon-left="IconPlus"
+              label="Add Speaker"
+              @click="addSpeakerRow"
+            />
+          </fieldset>
           <FormControl v-model="selectedItem.talk_video" label="Talk Video Link" />
           <ErrorMessage v-if="errorMessages" :message="errorMessages" />
         </div>

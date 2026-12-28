@@ -19,7 +19,11 @@ start/end time.
 
 "Lightning Talk", "Workshop", and "Panel Discussion" need a linked proposal. Linking is optional for "Talk", "Invited Talk", "Birds of Feather(BoF)", and "Other". "Break" and "Opening Note" have no proposal field.
 
-Only proposals approved for this event, and not already linked to another slot, appear in the picker.
+Only proposals approved for this event appear in the picker. Proposals already in the schedule are hidden. A proposal can fill more than one slot, for example a workshop split by a lunch break. To pick it again, choose "Show N already in the schedule" at the end of the proposal list.
+
+For an item with no linked proposal, such as an invited talk, add speakers in the dialog. Each speaker takes a name, a photo URL, and a social link. The name and photo show on the schedule. Breaks have no speakers.
+
+A photo URL or social link must be a site path (`/files/...`) or an `http(s)://` link.
 
 - Talk video link (URL) can be added (ideally after the event ends) to show up
   in the schedule card. This also reflects on the CFP page as a Youtube link and player in page.

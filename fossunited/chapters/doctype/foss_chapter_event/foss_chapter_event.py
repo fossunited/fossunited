@@ -26,6 +26,9 @@ from fossunited.doctype_ids import (
     USER_PROFILE,
 )
 from fossunited.fossunited.doctype.foss_event_cfp.foss_event_cfp import cfp_deadline_passed
+from fossunited.fossunited.doctype.foss_event_schedule.foss_event_schedule import (
+    parse_schedule_speakers,
+)
 from fossunited.fossunited.doctype.foss_united_team.foss_united_team import get_staff, is_staff
 from fossunited.fossunited.utils import get_event_sponsors, get_ograph_url, get_youtube_id
 
@@ -152,6 +155,14 @@ class FOSSChapterEvent(WebsiteGenerator):
 
     def validate(self):
         self.validate_permalink()
+        self.validate_schedule_speakers()
+
+    def validate_schedule_speakers(self):
+        for row in self.event_schedule:
+            try:
+                parse_schedule_speakers(row.speakers)
+            except ValueError:
+                frappe.throw(_("Schedule row {0}: Speakers is not valid JSON").format(row.idx))
 
     def before_save(self):
         if self.is_external_event:
