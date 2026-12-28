@@ -40,7 +40,8 @@ nav = [
 
   {"FOSSHack" = [
     {"Participating" = "fosshack.md"},
-    {"Managing Localhost" = "localhost.md"}
+    {"Managing Localhost" = "localhost.md"},
+    {"AI Usage Policy" = "fosshack-ai-usage.md"}
   ]},
 
   {"IndiaFOSS" = [
