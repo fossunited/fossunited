@@ -190,19 +190,35 @@ watch(
   { immediate: true },
 )
 
-// Already-linked-elsewhere proposals are excluded from the picker (one
-// proposal, one schedule slot) — except the item being edited's own current
-// value, so its existing selection still shows.
+// A proposal can fill more than one slot (a workshop split by lunch). The picker
+// hides proposals already in the schedule unless the organiser asks to see them.
 const linkedCfpNames = computed(() =>
   (event.doc?.event_schedule || []).map((item) => item.linked_cfp).filter(Boolean),
 )
+const showScheduledProposals = ref(false)
 
 function cfpOptions(currentItem) {
-  return (cfpSubmissions.data || [])
-    .filter(
-      (cfp) => !linkedCfpNames.value.includes(cfp.name) || cfp.name === currentItem?.linked_cfp,
-    )
+  const proposals = cfpSubmissions.data || []
+  const isScheduledElsewhere = (cfp) =>
+    linkedCfpNames.value.includes(cfp.name) && cfp.name !== currentItem?.linked_cfp
+  const scheduledCount = proposals.filter(isScheduledElsewhere).length
+
+  const options = proposals
+    .filter((cfp) => showScheduledProposals.value || !isScheduledElsewhere(cfp))
     .map((cfp) => ({ label: cfp.talk_title, value: cfp.name }))
+
+  // A Combobox custom option: an action row at the end of the list that keeps it open.
+  const toggleRow = {
+    type: 'custom',
+    key: 'toggle-scheduled-proposals',
+    label: showScheduledProposals.value
+      ? 'Hide proposals already in the schedule'
+      : `Show ${scheduledCount} already in the schedule`,
+    keepOpen: true,
+    condition: () => scheduledCount > 0,
+    onClick: () => (showScheduledProposals.value = !showScheduledProposals.value),
+  }
+  return [...options, toggleRow]
 }
 
 function resolveCfp(cfpName, item) {
@@ -278,6 +294,7 @@ function openNewItem(date) {
     end_time: lastWithEnd ? '' : DEFAULT_END_TIME,
   }
   speakerRows.value = []
+  showScheduledProposals.value = false
   errorMessages.value = ''
   showItemDialog.value = true
 }
@@ -285,6 +302,7 @@ function openNewItem(date) {
 function openEditItem(item) {
   selectedItem.value = { ...item }
   speakerRows.value = readSpeakerRows(item.speakers)
+  showScheduledProposals.value = false
   errorMessages.value = ''
   showItemDialog.value = true
 }
@@ -610,7 +628,7 @@ function saveScheduleDescription() {
             label="Linked Proposal"
             type="combobox"
             variant="outline"
-            description="Approved submissions for this event, not already linked elsewhere."
+            description="Approved submissions for this event."
             :options="cfpOptions(selectedItem)"
             :model-value="selectedItem.linked_cfp"
             @update:model-value="resolveCfp($event, selectedItem)"
