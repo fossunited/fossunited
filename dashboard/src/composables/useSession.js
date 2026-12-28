@@ -1,8 +1,8 @@
-import dayjs from 'dayjs'
 import { createEvent } from 'ics'
 import { computed, inject } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { parseTime } from '@/helpers/date'
 import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
 
 /**
@@ -23,7 +23,7 @@ export function useSession(session) {
 
   function formatTime(timeStr) {
     if (!timeStr) return ''
-    return dayjs(`1970-01-01 ${timeStr}`).format('h:mm A')
+    return parseTime(timeStr).format('h:mm A')
   }
 
   const speakers = computed(() => resolveSpeakers(session.value))
@@ -41,10 +41,7 @@ export function useSession(session) {
   const sessionDuration = computed(() => {
     const s = session.value
     if (!s.start_time || !s.end_time) return ''
-    const mins = dayjs(`1970-01-01 ${s.end_time}`).diff(
-      dayjs(`1970-01-01 ${s.start_time}`),
-      'minute',
-    )
+    const mins = parseTime(s.end_time).diff(parseTime(s.start_time), 'minute')
     return `${mins} min`
   })
 
