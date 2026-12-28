@@ -76,3 +76,10 @@ class TestScheduleRowSpeakers(FrappeTestCase):
             FOSSChapterEventFactory.create(
                 event_schedule=[{**self.row, "speakers": "{not json"}],
             )
+
+    def test_javascript_image_url_rejected_on_save(self):
+        speakers = {"speakers": [{"name": "Ada", "image": "javascript:alert(1)"}]}
+        with self.assertRaises(frappe.ValidationError):
+            FOSSChapterEventFactory.create(
+                event_schedule=[{**self.row, "speakers": frappe.as_json(speakers)}],
+            )

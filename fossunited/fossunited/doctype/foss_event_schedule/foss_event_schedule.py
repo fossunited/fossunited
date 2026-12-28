@@ -23,12 +23,20 @@ def parse_schedule_speakers(raw: str | None) -> list[dict]:
             "full_name": speaker.get("name") or "",
             "designation": speaker.get("designation") or "",
             "organization": speaker.get("organization") or "",
-            "photo": speaker.get("image") or "",
-            "social_link": speaker.get("profile") or "",
+            "photo": _checked_url(speaker.get("image"), "photo URL"),
+            "social_link": _checked_url(speaker.get("profile"), "social link"),
         }
         for speaker in data
         if speaker.get("name")
     ]
+
+
+def _checked_url(value, label: str) -> str:
+    """Only site paths and http(s) links, so a `javascript:` URL never reaches a page."""
+    url = str(value or "")
+    if url and not url.startswith(("/", "http://", "https://")):
+        frappe.throw(_("Speaker {0} must be a site path or an http(s) link").format(label))
+    return url
 
 
 class FOSSEventSchedule(Document):
