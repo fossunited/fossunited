@@ -10,6 +10,8 @@ from fossunited.tests.factories import (
     FOSSChapterEventFactory,
     FOSSChapterFactory,
     FOSSEventCFPFactory,
+    UserFactory,
+    get_foss_profile_id,
 )
 
 
@@ -65,6 +67,31 @@ class TestFOSSEventCFP(FrappeTestCase):
 
         self.assertFalse(cfp.close_if_past_deadline())
         self.assertEqual(frappe.db.get_value(EVENT_CFP, cfp.name, "status"), "Closed")
+
+    def test_public_read_hides_reviewers_and_organiser(self):
+        cfp = self._make_cfp(deadline=add_to_date(now_datetime(), days=1))
+        reviewer_user = UserFactory.create()
+        cfp.append(
+            "cfp_reviewers",
+            {
+                "reviewer": get_foss_profile_id(reviewer_user.name),
+                "email": reviewer_user.name,
+                "full_name": reviewer_user.full_name,
+            },
+        )
+        cfp.append(
+            "cfp_custom_questions", {"question": "Why do you want to speak?", "type": "Data"}
+        )
+        cfp.save()
+
+        result = get_cfp_from_route(self._route_param())
+
+        self.assertNotIn("cfp_reviewers", result)
+        self.assertNotIn("owner", result)
+        self.assertNotIn("modified_by", result)
+        self.assertEqual(len(result.cfp_custom_questions), 1)
+        self.assertNotIn("owner", result.cfp_custom_questions[0])
+        self.assertNotIn("modified_by", result.cfp_custom_questions[0])
 
 
 class TestFOSSEventCFPEditWindow(FrappeTestCase):

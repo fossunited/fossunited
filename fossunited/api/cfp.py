@@ -47,6 +47,13 @@ def get_cfp_from_route(route: str) -> dict:
     cfp = cfp_doc.as_dict()
     cfp.event = event
 
+    # Guest-callable: reviewers' emails and the organiser's account are not public.
+    for field in ("cfp_reviewers", "owner", "modified_by"):
+        cfp.pop(field, None)
+    for question in cfp.cfp_custom_questions:
+        question.pop("owner", None)
+        question.pop("modified_by", None)
+
     return cfp
 
 
