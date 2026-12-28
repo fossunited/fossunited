@@ -1,25 +1,17 @@
-import { computed, inject } from 'vue'
-import { createEvent } from 'ics'
-import { toast } from 'vue-sonner'
 import dayjs from 'dayjs'
+import { createEvent } from 'ics'
+import { computed, inject } from 'vue'
+import { toast } from 'vue-sonner'
+
 import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
 
 /**
- * Speakers arrive either as a child table (`cfp_speakers`) or as a JSON string
- * (`speakers`), depending on how the session was created. Callers outside a
+ * The schedule API puts a session's speakers in `cfp_speakers`, from the linked
+ * proposal or from the speakers typed on the schedule row. Callers outside a
  * component setup (search filters, etc.) need this without the composable.
  */
 export function resolveSpeakers(session) {
-  if (!session) return []
-  if (session.cfp_speakers?.length) return session.cfp_speakers
-  if (session.speakers) {
-    try {
-      return JSON.parse(session.speakers)
-    } catch {
-      return []
-    }
-  }
-  return []
+  return session?.cfp_speakers || []
 }
 
 /**
@@ -103,7 +95,10 @@ export function useSession(session) {
         ],
       },
       (error, value) => {
-        if (error) { toast.error('Error creating calendar event'); return }
+        if (error) {
+          toast.error('Error creating calendar event')
+          return
+        }
         const url = URL.createObjectURL(new Blob([value], { type: 'text/calendar' }))
         const a = document.createElement('a')
         a.href = url

@@ -20,6 +20,9 @@ from fossunited.doctype_ids import (
     PROPOSAL,
     SPEAKER,
 )
+from fossunited.fossunited.doctype.foss_event_schedule.foss_event_schedule import (
+    parse_schedule_speakers,
+)
 
 
 def to_time(val):
@@ -108,7 +111,9 @@ def get_event_schedule(event_id: str, doctype: str = EVENT) -> dict:
         s["day"] = date_to_day[date_str]
         cfp = s.get("linked_cfp")
         s["cfp_route"] = route_lookup.get(cfp) if cfp else None
-        s["cfp_speakers"] = speakers_lookup.get(cfp, []) if cfp else []
+        s["cfp_speakers"] = (
+            speakers_lookup.get(cfp, []) if cfp else parse_schedule_speakers(s.get("speakers"))
+        )
         # Arbitrary talk_video on the schedule row wins; else fall back to Event Media.
         if not s.get("talk_video") and cfp:
             s["talk_video"] = media_video.get(cfp)
@@ -200,9 +205,8 @@ def _filtered_sessions(doc, days_dates, halls_list):
         s.cfp_route = (
             f"https://fossunited.org/{route_lookup[cfp]}" if cfp and cfp in route_lookup else ""
         )
-        s.speakers_list = [
-            sp["full_name"] for sp in cfp_speakers.get(cfp, []) if sp.get("full_name")
-        ]
+        speakers = cfp_speakers.get(cfp, []) if cfp else parse_schedule_speakers(s.speakers)
+        s.speakers_list = [sp["full_name"] for sp in speakers if sp.get("full_name")]
 
     return sessions
 

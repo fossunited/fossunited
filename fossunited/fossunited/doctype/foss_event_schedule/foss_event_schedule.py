@@ -1,7 +1,34 @@
 # Copyright (c) 2023, Frappe x FOSSUnited and contributors
 # For license information, please see license.txt
 
+import frappe
+from frappe import _
 from frappe.model.document import Document
+
+
+def parse_schedule_speakers(raw: str | None) -> list[dict]:
+    """Speakers typed on a schedule row, in the same shape as CFP speakers.
+
+    Expects the documented {"speakers": [{name, image, profile}]} format.
+    Raises ValueError for invalid JSON and ValidationError for a wrong shape.
+    """
+    if not raw:
+        return []
+    data = frappe.parse_json(raw)
+    data = data.get("speakers") if isinstance(data, dict) else None
+    if not isinstance(data, list) or not all(isinstance(speaker, dict) for speaker in data):
+        frappe.throw(_("Speakers must be a list of speaker objects"))
+    return [
+        {
+            "full_name": speaker.get("name") or "",
+            "designation": speaker.get("designation") or "",
+            "organization": speaker.get("organization") or "",
+            "photo": speaker.get("image") or "",
+            "social_link": speaker.get("profile") or "",
+        }
+        for speaker in data
+        if speaker.get("name")
+    ]
 
 
 class FOSSEventSchedule(Document):
