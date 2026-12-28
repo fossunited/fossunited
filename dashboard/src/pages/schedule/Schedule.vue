@@ -3,130 +3,138 @@
 
   <div
     v-if="event.data && schedule.data"
-    class="w-full min-h-screen bg-surface-gray-2 dark:bg-surface-gray-1"
+    class="min-h-screen w-full bg-surface-gray-2 dark:bg-surface-gray-1"
   >
     <!-- ── Non-sticky: Event header ──────────────────────────────────────── -->
-    <div class="max-w-[840px] mx-auto px-3 sm:px-4 pt-4 pb-2">
+    <div class="mx-auto max-w-[840px] px-3 pb-2 pt-4 sm:px-4">
       <Breadcrumb :items="breadcrumb_items" />
-      <EventHeader :event="event.data" class="mt-3 pb-4 border-b border-outline-gray-3" />
+      <EventHeader :event="event.data" class="mt-3 border-b border-outline-gray-3 pb-4" />
       <!-- Organiser note, rendered from the event's Markdown Editor field. -->
       <div
         v-if="sanitizedDesc"
-        class="schedule-note mt-3 rounded-6 border border-outline-gray-3 bg-surface-gray-1 dark:bg-surface-gray-2 px-4 py-3 text-sm text-ink-gray-7 dark:text-ink-gray-8 leading-relaxed"
+        class="schedule-note mt-3 rounded-6 border border-outline-gray-3 bg-surface-gray-1 px-4 py-3 text-sm leading-relaxed text-ink-gray-7 dark:bg-surface-gray-2 dark:text-ink-gray-8"
         v-html="sanitizedDesc"
       />
     </div>
 
-    <!-- Sticky navigation. It slides out of sight on scroll down and back on scroll up -->
-    <div
-      ref="navEl"
-      class="sticky top-0 z-40 bg-surface-gray-2 dark:bg-surface-gray-1 transition-transform duration-300 ease-in-out motion-reduce:transition-none"
-      :class="{ '-translate-y-full': !navVisible }"
-      @focusin="navVisible = true"
+    <p
+      v-if="!hasSchedule"
+      class="mx-auto max-w-[840px] px-3 py-12 text-center text-base text-ink-gray-7 sm:px-4 dark:text-ink-gray-8"
     >
-      <div class="max-w-[840px] mx-auto px-3 sm:px-4 pt-2 sm:pt-3">
-        <div
-          class="bg-surface-base dark:bg-surface-gray-2 border border-outline-gray-3 rounded-7 p-2 flex flex-col gap-2 shadow-sm"
-        >
-          <!-- Row 1: Day selector + View switch -->
-          <div class="flex items-center gap-2">
+      The schedule is not available yet. Please check back later.
+    </p>
+
+    <template v-else>
+      <!-- Sticky navigation. It slides out of sight on scroll down and back on scroll up -->
+      <div
+        ref="navEl"
+        class="sticky top-0 z-40 bg-surface-gray-2 transition-transform duration-300 ease-in-out motion-reduce:transition-none dark:bg-surface-gray-1"
+        :class="{ '-translate-y-full': !navVisible }"
+        @focusin="navVisible = true"
+      >
+        <div class="mx-auto max-w-[840px] px-3 pt-2 sm:px-4 sm:pt-3">
+          <div
+            class="flex flex-col gap-2 rounded-7 border border-outline-gray-3 bg-surface-base p-2 shadow-sm dark:bg-surface-gray-2"
+          >
+            <!-- Row 1: Day selector + View switch -->
+            <div class="flex items-center gap-2">
+              <div
+                class="scrollbar-none flex min-w-0 flex-1 overflow-hidden overflow-x-auto rounded-6 border border-outline-gray-3"
+                role="group"
+                aria-label="Select event day"
+              >
+                <button
+                  v-for="(date, index) in eventDays"
+                  :key="date"
+                  type="button"
+                  :aria-pressed="selectedDay === date"
+                  :aria-label="`Day ${index + 1}, ${formatFullDate(date)}`"
+                  class="flex h-[44px] min-w-[64px] flex-1 flex-col items-center justify-center border-r border-outline-gray-3 transition-colors last:border-r-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7 sm:h-[48px] sm:min-w-[72px]"
+                  :class="selectedDay === date ? SEG_ON : SEG_OFF"
+                  @click="selectedDay = date"
+                >
+                  <span
+                    class="text-[10px] font-semibold uppercase leading-none tracking-wide sm:text-xs"
+                  >
+                    Day {{ index + 1 }}
+                  </span>
+                  <span class="mt-0.5 text-[9px] leading-none sm:text-[10px]">
+                    {{ formatDateLabel(date) }}
+                  </span>
+                </button>
+              </div>
+              <!-- Toggle buttons -->
+              <div
+                class="flex shrink-0 overflow-hidden rounded-6 border border-outline-gray-3"
+                role="group"
+                aria-label="Schedule view"
+              >
+                <button
+                  v-for="option in viewOptions"
+                  :key="option.value"
+                  type="button"
+                  :aria-pressed="view === option.value"
+                  :aria-label="option.label + ' view'"
+                  class="text-xs-semibold flex h-8 items-center gap-1.5 border-r border-outline-gray-3 px-2.5 uppercase tracking-wide transition-colors last:border-r-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7"
+                  :class="view === option.value ? SEG_ON : SEG_OFF"
+                  @click="view = option.value"
+                >
+                  <component :is="option.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span class="hidden sm:inline">{{ option.label }}</span>
+                </button>
+              </div>
+            </div>
+            <!-- Row 2: Search + Download -->
+            <div class="flex items-center gap-2">
+              <div class="relative min-w-0 flex-1">
+                <IconSearch
+                  class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-gray-7 dark:text-ink-gray-8"
+                  aria-hidden="true"
+                />
+                <input
+                  v-model="searchQuery"
+                  type="search"
+                  aria-label="Search sessions"
+                  placeholder="Search sessions..."
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  class="h-8 w-full rounded-6 border border-outline-gray-3 bg-surface-gray-1 pl-8 pr-3 text-xs text-ink-gray-9 transition-colors placeholder:text-ink-gray-7 focus:border-outline-gray-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-7 dark:bg-surface-gray-3 dark:placeholder:text-ink-gray-8"
+                />
+              </div>
+              <ScheduleDownload
+                :schedule="schedule.data"
+                :event="event.data"
+                :hall-order="hallOrder"
+              />
+            </div>
+            <!-- All | Live | Mine. Only rendered once there is something to switch to -->
             <div
-              class="flex border border-outline-gray-3 rounded-6 overflow-hidden overflow-x-auto scrollbar-none flex-1 min-w-0"
+              v-if="modes.length > 1 && !isSearching"
+              class="flex overflow-hidden rounded-6 border border-outline-gray-3"
               role="group"
-              aria-label="Select event day"
+              aria-label="Filter sessions"
             >
               <button
-                v-for="(date, index) in eventDays"
-                :key="date"
+                v-for="m in modes"
+                :key="m.id"
                 type="button"
-                :aria-pressed="selectedDay === date"
-                :aria-label="`Day ${index + 1}, ${formatFullDate(date)}`"
-                class="flex-1 flex flex-col items-center justify-center min-w-[64px] sm:min-w-[72px] h-[44px] sm:h-[48px] border-r border-outline-gray-3 last:border-r-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7"
-                :class="selectedDay === date ? SEG_ON : SEG_OFF"
-                @click="selectedDay = date"
+                :aria-pressed="mode === m.id"
+                class="flex h-8 flex-1 items-center justify-center gap-1.5 border-r border-outline-gray-3 text-[10px] font-semibold uppercase tracking-wide transition-colors last:border-r-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7"
+                :class="mode === m.id ? SEG_ON : SEG_OFF"
+                @click="mode = m.id"
               >
                 <span
-                  class="text-[10px] sm:text-xs font-semibold uppercase tracking-wide leading-none"
-                >
-                  Day {{ index + 1 }}
-                </span>
-                <span class="text-[9px] sm:text-[10px] mt-0.5 leading-none">
-                  {{ formatDateLabel(date) }}
-                </span>
+                  v-if="m.id === 'live'"
+                  class="h-1.5 w-1.5 animate-pulse rounded-full bg-current motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                {{ m.label }}
+                <span v-if="m.count" class="font-normal">{{ m.count }}</span>
               </button>
             </div>
-            <!-- Toggle buttons -->
-            <div
-              class="shrink-0 flex border border-outline-gray-3 rounded-6 overflow-hidden"
-              role="group"
-              aria-label="Schedule view"
-            >
-              <button
-                v-for="option in viewOptions"
-                :key="option.value"
-                type="button"
-                :aria-pressed="view === option.value"
-                :aria-label="option.label + ' view'"
-                class="h-8 flex items-center gap-1.5 px-2.5 text-xs-semibold uppercase tracking-wide transition-colors border-r border-outline-gray-3 last:border-r-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7"
-                :class="view === option.value ? SEG_ON : SEG_OFF"
-                @click="view = option.value"
-              >
-                <component :is="option.icon" class="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span class="hidden sm:inline">{{ option.label }}</span>
-              </button>
-            </div>
-          </div>
-          <!-- Row 2: Search + Download -->
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1 min-w-0">
-              <IconSearch
-                class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-gray-7 dark:text-ink-gray-8 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                v-model="searchQuery"
-                type="search"
-                aria-label="Search sessions"
-                placeholder="Search sessions..."
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                class="w-full h-8 pl-8 pr-3 border border-outline-gray-3 rounded-6 text-xs bg-surface-gray-1 dark:bg-surface-gray-3 text-ink-gray-9 placeholder:text-ink-gray-7 dark:placeholder:text-ink-gray-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-7 focus:border-outline-gray-4 transition-colors"
-              />
-            </div>
-            <ScheduleDownload
-              :schedule="schedule.data"
-              :event="event.data"
-              :hall-order="hallOrder"
-            />
-          </div>
-          <!-- All | Live | Mine. Only rendered once there is something to switch to -->
-          <div
-            v-if="modes.length > 1 && !isSearching"
-            class="flex border border-outline-gray-3 rounded-6 overflow-hidden"
-            role="group"
-            aria-label="Filter sessions"
-          >
-            <button
-              v-for="m in modes"
-              :key="m.id"
-              type="button"
-              :aria-pressed="mode === m.id"
-              class="flex-1 h-8 flex items-center justify-center gap-1.5 border-r border-outline-gray-3 last:border-r-0 text-[10px] font-semibold uppercase tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7"
-              :class="mode === m.id ? SEG_ON : SEG_OFF"
-              @click="mode = m.id"
-            >
-              <span
-                v-if="m.id === 'live'"
-                class="w-1.5 h-1.5 rounded-full bg-current animate-pulse motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-              {{ m.label }}
-              <span v-if="m.count" class="font-normal">{{ m.count }}</span>
-            </button>
-          </div>
 
-          <!--
+            <!--
             Row 4: Halls (list view only). One boxy group like the day selector,
             but wrapping so every hall is visible. The 1px gaps over a tinted
             container draw the dividers, which is what makes a joined group
@@ -135,93 +143,95 @@
             min-h rather than a fixed height, and no truncate: a name too long
             for the row wraps inside its own button instead of being cut off.
           -->
-          <div
-            v-if="view === 'list' && !isSearching && !narrowed && halls.length > 0"
-            class="flex flex-wrap gap-px bg-surface-gray-4 border border-outline-gray-3 rounded-6 overflow-hidden"
-            role="group"
-            aria-label="Select hall"
-          >
-            <button
-              v-for="hall in halls"
-              :key="hall"
-              type="button"
-              :aria-pressed="selectedHall === hall"
-              class="flex-1 min-h-[44px] flex items-center justify-center px-4 py-1.5 text-xs-semibold uppercase tracking-wide leading-tight text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7"
-              :class="
-                selectedHall === hall
-                  ? SEG_ON
-                  : `bg-surface-base dark:bg-surface-gray-2 ${SEG_OFF}`
-              "
-              @click="selectedHall = hall"
+            <div
+              v-if="view === 'list' && !isSearching && !narrowed && halls.length > 0"
+              class="flex flex-wrap gap-px overflow-hidden rounded-6 border border-outline-gray-3 bg-surface-gray-4"
+              role="group"
+              aria-label="Select hall"
             >
-              {{ hall }}
-            </button>
+              <button
+                v-for="hall in halls"
+                :key="hall"
+                type="button"
+                :aria-pressed="selectedHall === hall"
+                class="text-xs-semibold flex min-h-[44px] flex-1 items-center justify-center px-4 py-1.5 text-center uppercase leading-tight tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-outline-gray-7"
+                :class="
+                  selectedHall === hall
+                    ? SEG_ON
+                    : `bg-surface-base dark:bg-surface-gray-2 ${SEG_OFF}`
+                "
+                @click="selectedHall = hall"
+              >
+                {{ hall }}
+              </button>
+            </div>
           </div>
         </div>
+        <!-- Fade shadow -->
+        <div
+          class="pointer-events-none h-2 bg-gradient-to-b from-surface-gray-2 to-transparent dark:from-surface-gray-1"
+        />
       </div>
-      <!-- Fade shadow -->
-      <div
-        class="h-2 bg-gradient-to-b from-surface-gray-2 to-transparent pointer-events-none dark:from-surface-gray-1"
-      />
-    </div>
 
-    <!-- ── Main content ──────────────────────────────────────────────────── -->
-    <!--
+      <!-- ── Main content ──────────────────────────────────────────────────── -->
+      <!--
       Live and Mine: one flat cross-hall list each, the same SessionCard the
       search results use, with the hall shown on the card instead of picked
       from a selector.
     -->
-    <div v-if="narrowed && !isSearching" class="max-w-[840px] mx-auto px-3 sm:px-4 pb-12 w-full">
-      <SearchSession
-        :schedule="schedule.data"
-        :filter="narrowed.filter"
-        :label="narrowed.title"
-        :empty-text="narrowed.empty"
-      />
-    </div>
-
-    <template v-else-if="!isSearching">
-      <!-- List view -->
-      <div v-if="view === 'list'" class="max-w-[840px] mx-auto px-3 sm:px-4 pb-12 w-full">
-        <HallDayView :sessions="selectedHallSessions" />
+      <div v-if="narrowed && !isSearching" class="mx-auto w-full max-w-[840px] px-3 pb-12 sm:px-4">
+        <SearchSession
+          :schedule="schedule.data"
+          :filter="narrowed.filter"
+          :label="narrowed.title"
+          :empty-text="narrowed.empty"
+        />
       </div>
-      <!-- Timeline view: expands to full viewport width if halls exceed 840px -->
-      <div v-else class="w-full pb-12 px-3 sm:px-4">
-        <AllDayGridView :schedule="selectedDaySchedule" :halls="halls" />
+
+      <template v-else-if="!isSearching">
+        <!-- List view -->
+        <div v-if="view === 'list'" class="mx-auto w-full max-w-[840px] px-3 pb-12 sm:px-4">
+          <HallDayView :sessions="selectedHallSessions" />
+        </div>
+        <!-- Timeline view: expands to full viewport width if halls exceed 840px -->
+        <div v-else class="w-full px-3 pb-12 sm:px-4">
+          <AllDayGridView :schedule="selectedDaySchedule" :halls="halls" />
+        </div>
+      </template>
+      <div v-if="isSearching" class="mx-auto w-full max-w-[840px] px-3 pb-12 sm:px-4">
+        <SearchSession :schedule="schedule.data" :query="searchQuery" />
       </div>
     </template>
-    <div v-if="isSearching" class="max-w-[840px] mx-auto px-3 sm:px-4 pb-12 w-full">
-      <SearchSession :schedule="schedule.data" :query="searchQuery" />
-    </div>
   </div>
 
   <!-- Loading state -->
-  <div v-else class="flex items-center justify-center min-h-[400px]">
+  <div v-else class="flex min-h-[400px] items-center justify-center">
     <LoadingText text="Loading schedule..." class="text-ink-gray-7 dark:text-ink-gray-8" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, provide, onMounted, onUnmounted } from 'vue'
-import { createResource, LoadingText, usePageMeta } from 'frappe-ui'
-import { useRoute } from 'vue-router'
 import { IconTimelineEventText, IconAlignLeft, IconSearch } from '@tabler/icons-vue'
-import DOMPurify from 'dompurify'
-import { markdownToHTML } from '@/helpers/markdown'
 import dayjs from 'dayjs'
+import DOMPurify from 'dompurify'
+import { createResource, LoadingText, usePageMeta } from 'frappe-ui'
+import { ref, computed, watch, provide, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 
-import Header from '@/components/Header.vue'
 import Breadcrumb from '@/components/Breadcrumb.vue'
 import EventHeader from '@/components/common/EventHeader.vue'
+import Header from '@/components/Header.vue'
+import AllDayGridView from '@/components/schedule/AllDayGridView.vue'
+import HallDayView from '@/components/schedule/HallDayView.vue'
 import ScheduleDownload from '@/components/schedule/ScheduleDownload.vue'
 import SearchSession from '@/components/schedule/SearchSession.vue'
-import HallDayView from '@/components/schedule/HallDayView.vue'
 import { isSessionLive } from '@/helpers/date'
-import AllDayGridView from '@/components/schedule/AllDayGridView.vue'
+import { markdownToHTML } from '@/helpers/markdown'
 
 const route = useRoute()
 
 const eventDays = ref([])
+const hasSchedule = computed(() => Object.keys(schedule.data || {}).length > 0)
 const selectedDay = ref(null)
 const selectedHall = ref(null)
 const view = ref('list') // 'list' | 'allday'

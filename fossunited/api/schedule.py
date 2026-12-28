@@ -47,7 +47,11 @@ def get_event_schedule(event_id: str, doctype: str = EVENT) -> dict:
     """
     Returns event schedule grouped by ISO date (YYYY-MM-DD) and hall.
     Format: {"YYYY-MM-DD": {"Hall Name": [sessions...]}}
+    Returns {} for an event whose organiser has not turned on Show Schedule.
     """
+    if doctype == EVENT and not frappe.db.get_value(EVENT, event_id, "show_schedule"):
+        return {}
+
     sessions = frappe.db.get_all(
         EVENT_SCHEDULE,
         {"parent": event_id, "parenttype": doctype},
@@ -128,7 +132,7 @@ def download_schedule(
             frappe.log_error(f"Invalid date: {d}. {e}", "Download Schedule")
 
     doc = frappe.get_doc(EVENT, event)
-    sessions = _filtered_sessions(doc, days_dates, halls_list)
+    sessions = _filtered_sessions(doc, days_dates, halls_list) if doc.show_schedule else []
 
     metadata = {
         "Event Name": doc.event_name,

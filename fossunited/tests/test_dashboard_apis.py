@@ -87,6 +87,16 @@ class TestGetEvent(FrappeTestCase):
         frappe.set_user("Administrator")
         frappe.delete_doc(EVENT, event.name, force=True)
 
+    def test_schedule_rows_not_returned(self):
+        self.event.append(
+            "event_schedule",
+            {"title": "Opening Note", "category": "Opening Note", "hall": "Main Hall"},
+        )
+        self.event.save()
+
+        frappe.set_user("Guest")
+        self.assertNotIn("event_schedule", get_event(self.event.name))
+
     def test_lookup_by_route(self):
         frappe.set_user("Guest")
         # Pass the stored route back verbatim: whatever prefix convention it

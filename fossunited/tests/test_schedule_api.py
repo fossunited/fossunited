@@ -1,0 +1,34 @@
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from fossunited.api.schedule import get_event_schedule
+from fossunited.tests.factories import FOSSChapterEventFactory
+
+
+class TestEventScheduleVisibility(FrappeTestCase):
+    def setUp(self):
+        self.event = FOSSChapterEventFactory.create(
+            show_schedule=0,
+            event_schedule=[
+                {
+                    "title": "Opening Note",
+                    "category": "Opening Note",
+                    "hall": "Main Hall",
+                    "scheduled_date": frappe.utils.add_days(frappe.utils.today(), 1),
+                    "start_time": "10:00:00",
+                    "end_time": "10:30:00",
+                }
+            ],
+        )
+
+    def tearDown(self):
+        frappe.db.rollback()
+
+    def test_hidden_schedule_returns_empty(self):
+        self.assertEqual(get_event_schedule(self.event.name), {})
+
+    def test_shown_schedule_returns_sessions(self):
+        self.event.db_set("show_schedule", 1)
+        schedule = get_event_schedule(self.event.name)
+        sessions = [s for halls in schedule.values() for items in halls.values() for s in items]
+        self.assertEqual([s["title"] for s in sessions], ["Opening Note"])

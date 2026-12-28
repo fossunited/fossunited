@@ -7,6 +7,8 @@ When talks have been finalised, go to the event's dashboard and open its Schedul
 
 ![Add event schedule](./assets/event-schedule.png)
 
+Turn on "Show Schedule" when the schedule is ready. Until then, the schedule stays hidden on the event page and the public schedule page.
+
 Add hall names under Hall Options to group where talks take place.
 
 Dates are listed automatically from the event's own start and end date. Use
@@ -15,10 +17,9 @@ Dates are listed automatically from the event's own start and end date. Use
 Click "+ Add" on a date to add a schedule item. Choose a category, hall, and
 start/end time.
 
-You can skip linking a proposal if the category is "Break" or "Opening Note".
-Every other category expects an accepted CFP proposal linked to it. Only
-proposals approved for this event, and not already linked to another slot,
-appear in the picker.
+"Lightning Talk", "Workshop", and "Panel Discussion" need a linked proposal. Linking is optional for "Talk", "Invited Talk", "Birds of Feather(BoF)", and "Other". "Break" and "Opening Note" have no proposal field.
+
+Only proposals approved for this event, and not already linked to another slot, appear in the picker.
 
 - Talk video link (URL) can be added (ideally after the event ends) to show up
   in the schedule card. This also reflects on the CFP page as a Youtube link and player in page.
