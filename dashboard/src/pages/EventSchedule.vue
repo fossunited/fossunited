@@ -19,13 +19,21 @@ import {
   IconCalendarEvent,
 } from '@tabler/icons-vue'
 import dayjs from 'dayjs'
-import { createResource, FormControl, Dialog, ErrorMessage, DatePicker, Popover } from 'frappe-ui'
+import {
+  createResource,
+  FormControl,
+  Dialog,
+  ErrorMessage,
+  DatePicker,
+  Popover,
+  Switch,
+} from 'frappe-ui'
 import { List, ListGroup, ListRows, ListRow, ListCell } from 'frappe-ui/list'
 import { computed, inject, ref, watch, nextTick } from 'vue'
 import { toast } from 'vue-sonner'
 
 import DocsInfo from '@/components/DocsInfo.vue'
-import { redirectRoute } from '@/helpers/utils'
+import { redirectRoute, toggleDocField } from '@/helpers/utils'
 
 // ── Category metadata ──────────────────────────────────────────────────────
 // Icon + badge colour per category. Mirrors the icon set already used for the
@@ -346,6 +354,16 @@ async function deleteItem() {
   }
 }
 
+function toggleShowSchedule(value) {
+  toggleDocField(
+    event,
+    'show_schedule',
+    value,
+    'Schedule visibility updated',
+    'Failed to update schedule visibility',
+  )
+}
+
 function saveScheduleDescription() {
   event.setValue
     .submit({ schedule_page_description: event.doc.schedule_page_description })
@@ -365,6 +383,15 @@ function saveScheduleDescription() {
     <DocsInfo
       message="Please find platform docs for adding event schedule"
       docs-url="https://docs.fossunited.org/event-schedule"
+    />
+
+    <Switch
+      :model-value="!!event.doc.show_schedule"
+      class="max-w-md !px-0"
+      :disabled="event.setValue.loading"
+      label="Show Schedule"
+      description="Show the schedule on the event page and the public schedule page"
+      @update:model-value="toggleShowSchedule"
     />
 
     <Button
