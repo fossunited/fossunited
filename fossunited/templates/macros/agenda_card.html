@@ -53,7 +53,7 @@
                     {# Wrap entire card if only one link type exists #}
                     {% if wrap_whole_card %}
                     {% set single_link = ("/" ~ item.cfp_route) if has_cfp else item.talk_video %}
-                      <a class="v3-clickable" href="{{ single_link }}" aria-label="{{ item.title }}{% if item.cfp_speakers %} by {% for s in item.cfp_speakers %}{{ s.full_name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}">
+                      <a class="v3-clickable" href="{{ single_link|e }}" aria-label="{{ item.title|e }}{% if item.cfp_speakers %} by {% for s in item.cfp_speakers %}{{ s.full_name|e }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}">
                     {% endif %}
                       <div class="v3-schedule-item">
                         <div class="v3-schedule-header">
@@ -65,17 +65,17 @@
                         <div class="v3-schedule-content">
                           {# Image/Icon section - links to video if both links exist #}
                           {% if has_both %}
-                          <a href="{{ item.talk_video }}" class="v3-clickable" aria-label="Watch video recording of {{ item.title }}">
+                          <a href="{{ item.talk_video|e }}" class="v3-clickable" aria-label="Watch video recording of {{ item.title|e }}">
                           {% endif %}
                             {% if item.cfp_speakers %}
                               <div class="v3-speaker-imgs cols-{{ [item.cfp_speakers|length, 4]|min }}">
                                 {% for speaker in item.cfp_speakers[:4] %}
                                 <img
-                                  src="{{ speaker.photo or '/assets/fossunited/images/defaults/user_profile_image.png' }}"
-                                  alt="{{ speaker.full_name }}"
+                                  src="{{ (speaker.photo or '/assets/fossunited/images/defaults/user_profile_image.png')|e }}"
+                                  alt="{{ speaker.full_name|e }}"
                                   class="v3-speaker-img"
                                   data-toggle="tooltip"
-                                  title="{{ speaker.full_name }}"
+                                  title="{{ speaker.full_name|e }}"
                                 />
                                 {% endfor %}
                               </div>
@@ -90,14 +90,14 @@
 
                           {# Content section - links to CFP if both links exist #}
                           {% if has_both %}
-                          <a href="/{{ item.cfp_route }}" class="v3-clickable" style="flex: 1;" aria-label="View proposal: {{ item.title }}">
+                          <a href="/{{ item.cfp_route|e }}" class="v3-clickable" style="flex: 1;" aria-label="View proposal: {{ item.title|e }}">
                           {% endif %}
                             <div class="v3-schedule-details">
-                              <div class="v3-schedule-title">{{ item.title }}</div>
+                              <div class="v3-schedule-title">{{ item.title|e }}</div>
                               {% if item.cfp_speakers %}
                                 <div class="v3-speaker-names">
                                   {% for speaker in item.cfp_speakers %}
-                                    <div class="v3-speaker-name">{{ speaker.full_name }}</div>
+                                    <div class="v3-speaker-name">{{ speaker.full_name|e }}</div>
                                   {% endfor %}
                                 </div>
                               {% endif %}
