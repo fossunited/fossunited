@@ -61,20 +61,22 @@ def create_profile_on_user_create(doc, method):
     """
     Automatically Create a FOSS User Profile on User Creation / Signup
     """
-    if not frappe.db.exists(
+    if frappe.db.exists(
         USER_PROFILE,
         {"email": doc.email},
     ):
-        profile = frappe.get_doc(
-            {
-                "doctype": USER_PROFILE,
-                "user": doc.name,
-                "full_name": doc.full_name,
-                "username": doc.username,
-                "is_published": 0,
-            }
-        )
-        profile.insert(ignore_permissions=True)
+        return
+
+    profile = frappe.get_doc(
+        {
+            "doctype": USER_PROFILE,
+            "user": doc.name,
+            "full_name": doc.full_name,
+            "username": doc.username,
+            "is_published": 0,
+        }
+    )
+    profile.insert(ignore_permissions=True)
 
     try:
         frappe.db.set_value(
