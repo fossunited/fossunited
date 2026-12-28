@@ -248,6 +248,25 @@ const selectedItem = ref(null)
 const errorMessages = ref('')
 const saving = ref(false)
 
+// Speakers typed for an item with no linked proposal, in the row's documented
+// speakers JSON format: {"speakers": [{name, designation, organization, profile, image}]}.
+const speakerRows = ref([])
+
+function readSpeakerRows(raw) {
+  if (!raw) return []
+  return JSON.parse(raw).speakers || []
+}
+
+// A category that takes no proposal counts as unlinked, even before save clears linked_cfp.
+function takesTypedSpeakers(item) {
+  const hasProposal = item.linked_cfp && !CATEGORIES_WITHOUT_CFP.includes(item.category)
+  return !hasProposal && item.category !== 'Break'
+}
+
+function addSpeakerRow() {
+  speakerRows.value.push({ name: '', image: '', profile: '' })
+}
+
 function openNewItem(date) {
   const existing = scheduleByDate.value[date] || []
   const lastWithEnd = existing.filter((item) => item.end_time).at(-1)
@@ -258,12 +277,14 @@ function openNewItem(date) {
     start_time: lastWithEnd ? lastWithEnd.end_time : DEFAULT_START_TIME,
     end_time: lastWithEnd ? '' : DEFAULT_END_TIME,
   }
+  speakerRows.value = []
   errorMessages.value = ''
   showItemDialog.value = true
 }
 
 function openEditItem(item) {
   selectedItem.value = { ...item }
+  speakerRows.value = readSpeakerRows(item.speakers)
   errorMessages.value = ''
   showItemDialog.value = true
 }
@@ -310,6 +331,10 @@ async function saveItem() {
     return
   }
   errorMessages.value = ''
+
+  const speakers = speakerRows.value.filter((speaker) => speaker.name?.trim())
+  selectedItem.value.speakers =
+    takesTypedSpeakers(selectedItem.value) && speakers.length ? JSON.stringify({ speakers }) : ''
 
   const current = event.doc.event_schedule
   let updated
@@ -607,6 +632,37 @@ function saveScheduleDescription() {
             <FormControl v-model="selectedItem.start_time" label="Start Time" type="time" />
             <FormControl v-model="selectedItem.end_time" label="End Time" type="time" />
           </div>
+          <fieldset v-if="takesTypedSpeakers(selectedItem)" class="flex flex-col gap-2">
+            <legend class="mb-2 text-sm text-ink-gray-7">
+              Speakers (for items without a linked proposal)
+            </legend>
+            <div
+              v-for="(speaker, index) in speakerRows"
+              :key="index"
+              class="grid grid-cols-2 gap-2 rounded-6 border border-outline-gray-2 p-2"
+            >
+              <FormControl v-model="speaker.name" label="Name" />
+              <FormControl v-model="speaker.image" label="Photo URL" />
+              <FormControl v-model="speaker.profile" label="Social Link" />
+              <Button
+                class="self-end"
+                theme="red"
+                variant="ghost"
+                :icon-left="IconTrash"
+                label="Remove"
+                :aria-label="`Remove speaker ${index + 1}`"
+                @click="speakerRows.splice(index, 1)"
+              />
+            </div>
+            <Button
+              class="w-fit"
+              size="sm"
+              variant="subtle"
+              :icon-left="IconPlus"
+              label="Add Speaker"
+              @click="addSpeakerRow"
+            />
+          </fieldset>
           <FormControl v-model="selectedItem.talk_video" label="Talk Video Link" />
           <ErrorMessage v-if="errorMessages" :message="errorMessages" />
         </div>
