@@ -7,6 +7,8 @@ When talks have been finalised, go to the event's dashboard and open its Schedul
 
 ![Add event schedule](./assets/event-schedule.png)
 
+Turn on "Show Schedule" when the schedule is ready. Until then, the schedule stays hidden on the event page and the public schedule page.
+
 Add hall names under Hall Options to group where talks take place.
 
 Dates are listed automatically from the event's own start and end date. Use
