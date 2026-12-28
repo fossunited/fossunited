@@ -190,5 +190,21 @@ def create_rsvp(fields: str):
     )
 
     doc = frappe.get_doc(safe_fields)
-    doc.insert(ignore_permissions=True)
+    try:
+        doc.insert(ignore_permissions=True)
+    except Exception as error:
+        if not is_duplicate_response_error(error):
+            raise
+        frappe.throw(_("You've Already RSVP'd for this event!"), frappe.ValidationError)
     return doc
+
+
+def is_duplicate_response_error(error) -> bool:
+    """True for the unique-index refusal of a second response for the same form and email.
+
+    deny_if_duplicate() catches the ordinary case before the insert; this catches the
+    two requests that arrive together, where both pass that check and the database
+    index refuses the second one. Frappe raises UniqueValidationError for a duplicate
+    entry on newer versions and lets the driver's IntegrityError through on others.
+    """
+    return isinstance(error, frappe.UniqueValidationError) or "Duplicate entry" in str(error)

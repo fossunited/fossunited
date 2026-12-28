@@ -11,3 +11,4 @@ fossunited.patches.v1_0.convert_event_type_new_option
 fossunited.patches.v1_0.set_jobs_route
 fossunited.patches.v1_0.sync_localhost_email_group
 fossunited.patches.v1_0.publish_all_foss_event_rsvp_forms
+fossunited.patches.v1_0.add_rsvp_response_unique_email  # RSVP response uniqueness (#1418)
