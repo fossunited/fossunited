@@ -87,6 +87,57 @@ def get_event(name: str, by_route: bool = False) -> dict:
     return data
 
 
+# The states and union territories of India. The list does not change, so it is
+# kept here instead of being read from the State doctype: this endpoint is
+# guest-accessible and has no reason to query a doctype (#598). Fix a name here
+# and the billing form on the ticket page follows.
+STATES = (
+    "Andhra Pradesh",
+    "Arunachal Pradesh",
+    "Assam",
+    "Bihar",
+    "Chhattisgarh",
+    "Goa",
+    "Gujarat",
+    "Haryana",
+    "Himachal Pradesh",
+    "Jharkhand",
+    "Karnataka",
+    "Kerala",
+    "Madhya Pradesh",
+    "Maharashtra",
+    "Manipur",
+    "Meghalaya",
+    "Mizoram",
+    "Nagaland",
+    "Odisha",
+    "Punjab",
+    "Rajasthan",
+    "Sikkim",
+    "Tamil Nadu",
+    "Telangana",
+    "Tripura",
+    "Uttar Pradesh",
+    "Uttarakhand",
+    "West Bengal",
+    # Union territories
+    "Andaman and Nicobar Islands",
+    "Chandigarh",
+    "Dadra and Nagar Haveli and Daman and Diu",
+    "Delhi",
+    "Jammu and Kashmir",
+    "Ladakh",
+    "Lakshadweep",
+    "Puducherry",
+)
+
+
+# nosemgrep: guest-whitelisted-method
+@frappe.whitelist(allow_guest=True)
+def get_states():
+    return [{"name": state} for state in STATES]
+
+
 def _compute_order_amount(meta_data: dict, ref_doctype: str, ref_docname: str) -> float:
     """Compute order total server-side from tier prices + t-shirt costs."""
     tier_counts = meta_data.get("tier_counts") or {}
