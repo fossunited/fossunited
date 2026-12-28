@@ -20,7 +20,7 @@ Check your partner project's or organisation's AI guidelines before you start. W
 
 ## **Mandatory Disclosure**
 
-Add `AI_USAGE.md` to the root of your repository. Refer to the [template](#template-ai_usagemd) below. State:
+Add `AI_USAGE.md` to the root of your repository. Refer to the [template](#1-template-ai_usagemd) below. State:
 
 - **Which** AI tools and models you used. For paid versions, include credits consumed, if shown.
 - **When** you used them: project stage or approximate date.
