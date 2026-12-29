@@ -1,8 +1,10 @@
+from collections import defaultdict
+
 import frappe
 from frappe import _
 from frappe.utils import getdate, now_datetime, today
 
-from fossunited.doctype_ids import EVENT_TICKET
+from fossunited.doctype_ids import EVENT_CHECKIN, EVENT_TICKET
 from fossunited.utils.decorators import require_chapter_or_event_member
 
 
@@ -48,30 +50,29 @@ def get_attendee_with_checkin_data(event_id: str, filters: dict | None = None) -
         ],
     )
 
+    checkins = get_checkins_by_ticket([ticket["name"] for ticket in tickets])
     for ticket in tickets:
-        ticket["checkin_data"] = get_checkin_data(ticket["name"])
+        ticket["checkin_data"] = checkins.get(ticket["name"], [])
 
     return tickets
 
 
-def get_checkin_data(attendee_id: str) -> dict:
-    """
-    Get the checkin data for the attendee
+def get_checkins_by_ticket(ticket_ids: list[str]) -> dict[str, list[dict]]:
+    """Get the check-ins of all given tickets in one query, oldest first, keyed by ticket."""
+    if not ticket_ids:
+        return {}
 
-    Args:
-        attendee_id (str): The attendee / ticket id
-
-    Returns:
-        dict: The checkin data for the attendee
-    """
-
-    checkin_data = frappe.db.get_all(
-        "Event Check In",
-        {"parent": attendee_id, "parenttype": EVENT_TICKET, "parentfield": "check_ins"},
-        ["check_in_time"],
+    rows = frappe.db.get_all(
+        EVENT_CHECKIN,
+        {"parent": ["in", ticket_ids], "parenttype": EVENT_TICKET, "parentfield": "check_ins"},
+        ["parent", "check_in_time"],
+        order_by="idx asc",
     )
 
-    return checkin_data
+    checkins = defaultdict(list)
+    for row in rows:
+        checkins[row.parent].append({"check_in_time": row.check_in_time})
+    return checkins
 
 
 def _get_event_ticket(event_id: str, ticket_id: str):
