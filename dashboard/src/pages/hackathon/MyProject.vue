@@ -24,13 +24,13 @@
       },
     ]"
   />
-  <div v-if="project.data" class="w-full p-4 flex items-center justify-center">
-    <div class="max-w-screen-xl w-full">
+  <div v-if="project.data" class="flex w-full items-center justify-center p-4">
+    <div class="w-full max-w-screen-xl">
       <Button
         variant="ghost"
         :icon-left="IconArrowLeft"
         label="Go Back"
-        class="mt-4 mb-2"
+        class="mb-2 mt-4"
         @click="
           $router.push({
             name: 'MyHackathonTeam',
@@ -39,7 +39,7 @@
       />
 
       <!-- Breadcrumbs -->
-      <div class="flex gap-2 my-6 items-center text-base flex-wrap uppercase">
+      <div class="my-6 flex flex-wrap items-center gap-2 text-base uppercase">
         <span class="font-semibold">My Hackathons</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -47,7 +47,7 @@
           viewBox="0 0 24 24"
           stroke-width="2"
           stroke="currentColor"
-          class="w-4 h-4"
+          class="h-4 w-4"
         >
           <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
         </svg>
@@ -58,7 +58,7 @@
           viewBox="0 0 24 24"
           stroke-width="2"
           stroke="currentColor"
-          class="w-4 h-4"
+          class="h-4 w-4"
         >
           <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
         </svg>
@@ -70,21 +70,21 @@
       <!-- Hackathon ended read-only notice -->
       <div
         v-if="isHackathonEnded"
-        class="my-4 px-4 py-3 bg-surface-amber-1 border border-outline-amber-3 rounded-5 text-ink-gray-7 text-sm"
+        class="my-4 rounded-5 border border-outline-amber-3 bg-surface-amber-1 px-4 py-3 text-sm text-ink-gray-7"
       >
         This hackathon has ended. The project is now read-only. You may await for results:
         <a href="https://fossunited.org/fosshack/results">fosshack/results</a>
       </div>
 
       <!-- Project Name & Edit -->
-      <div v-if="inNameEdit && !isHackathonEnded" class="flex flex-col gap-2 mb-4">
-        <div class="flex flex-col gap-4 md:flex-row w-full justify-between md:items-center">
+      <div v-if="inNameEdit && !isHackathonEnded" class="mb-4 flex flex-col gap-2">
+        <div class="flex w-full flex-col justify-between gap-4 md:flex-row md:items-center">
           <input
             v-model="newProjectName"
             type="text"
-            class="bg-surface-gray-2 border border-outline-gray-2 rounded-5 px-3 py-2 text-4xl-bold text-ink-gray-9 placeholder-ink-gray-4 active:outline-none focus:outline-none focus:border-outline-gray-4 transition-colors"
+            class="text-4xl-bold rounded-5 border border-outline-gray-2 bg-surface-gray-2 px-3 py-2 text-ink-gray-9 placeholder-ink-gray-4 transition-colors focus:border-outline-gray-4 focus:outline-none active:outline-none"
           />
-          <div class="grid grid-cols-2 gap-2 w-full md:w-auto">
+          <div class="grid w-full grid-cols-2 gap-2 md:w-auto">
             <Button
               label="Discard"
               @click="
@@ -100,28 +100,28 @@
         </div>
         <ErrorMessage :message="errorMessage" />
       </div>
-      <div v-else class="prose mt-4 flex items-top gap-4">
+      <div v-else class="items-top prose mt-4 flex gap-4">
         <h2>{{ project.data.title }}</h2>
         <Button v-if="!isHackathonEnded" :icon="IconEdit" @click="inNameEdit = true" />
       </div>
 
       <!-- Tabs -->
       <TabsRoot v-model="activeTab" :default-value="tabs[0].value">
-        <TabsList class="relative shrink-0 flex border-b border-outline-gray-2">
+        <TabsList class="relative flex shrink-0 border-b border-outline-gray-2">
           <TabsIndicator
-            class="absolute px-8 left-0 h-[2px] bottom-0 w-[--radix-tabs-indicator-size] translate-x-[--radix-tabs-indicator-position] rounded-full transition-[width,transform] duration-300"
+            class="absolute bottom-0 left-0 h-[2px] w-[--radix-tabs-indicator-size] translate-x-[--radix-tabs-indicator-position] rounded-full px-8 transition-[width,transform] duration-300"
           >
-            <div class="bg-surface-gray-10 w-full h-full" />
+            <div class="h-full w-full bg-surface-gray-10" />
           </TabsIndicator>
           <TabsTrigger
             v-for="tab in visibleTabs"
             :key="tab.value"
             :value="tab.value"
-            class="px-4 pb-2 mx-2 leading-none bg-surface-base flex items-center justify-center text-base select-none rounded-tl-5 outline-none cursor-pointer transition-colors duration-200"
+            class="mx-2 flex cursor-pointer select-none items-center justify-center rounded-tl-5 bg-surface-base px-4 pb-2 text-base leading-none outline-none transition-colors duration-200"
             :class="{
-              'text-ink-gray-8 border-b border-outline-gray-7 font-medium':
+              'border-b border-outline-gray-7 font-medium text-ink-gray-8':
                 activeTab === tab.value,
-              'text-ink-gray-5 hover:text-ink-gray-8 hover:border-b hover:border-outline-gray-3':
+              'text-ink-gray-5 hover:border-b hover:border-outline-gray-3 hover:text-ink-gray-8':
                 activeTab !== tab.value,
             }"
             >{{ tab.label }}</TabsTrigger
@@ -145,23 +145,23 @@
       </TabsRoot>
     </div>
   </div>
-  <div v-if="project.loading" class="w-full h-screen flex items-center justify-center">
+  <div v-if="project.loading" class="flex h-screen w-full items-center justify-center">
     <LoadingIndicator class="w-8" />
   </div>
 </template>
 <script setup>
-import Header from '@/components/Header.vue'
-import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
-import HackathonProjectDetail from '@/components/hackathon/HackathonProjectDetails.vue'
-import HackathonProjectManage from '@/components/hackathon/HackathonProjectManage.vue'
-import HackathonProjectIssue from '@/components/hackathon/HackathonProjectIssue.vue'
-
+import { IconArrowLeft, IconEdit } from '@tabler/icons-vue'
 import { createResource, LoadingIndicator, Dialog, ErrorMessage } from 'frappe-ui'
+import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { inject, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
-import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
-import { IconArrowLeft, IconEdit } from '@tabler/icons-vue'
+
+import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
+import HackathonProjectDetail from '@/components/hackathon/HackathonProjectDetails.vue'
+import HackathonProjectIssue from '@/components/hackathon/HackathonProjectIssue.vue'
+import HackathonProjectManage from '@/components/hackathon/HackathonProjectManage.vue'
+import Header from '@/components/Header.vue'
 
 const route = useRoute()
 const router = useRouter()

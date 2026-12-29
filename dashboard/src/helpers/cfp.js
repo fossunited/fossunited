@@ -1,6 +1,7 @@
-import { ref } from 'vue'
-import { isValidUrl, truncateStr } from './utils'
 import { createResource } from 'frappe-ui'
+import { ref } from 'vue'
+
+import { isValidUrl, truncateStr } from './utils'
 
 export const getProposalFormFields = (cfpData) => {
   const baseFields = ref([

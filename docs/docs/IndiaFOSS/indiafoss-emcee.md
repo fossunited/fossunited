@@ -1,6 +1,5 @@
 # Emcees
 
-
 - We've historically had either one or two emcees for a full day of IndiaFOSS.
 
 - Prepare your script well in advance. While this sounds boring, we've found this helpful especially in getting feedback from other people
@@ -24,4 +23,5 @@
 - This is oddly specific but sometimes the wifi doesn’t work and you have to resort to personal hotspot. Make sure your phone has enough battery or the battery-saving modes don’t interfere!
 
 ### Credits
+
 [Akshit Tyagi](https://fossunited.org/u/exitflynn)

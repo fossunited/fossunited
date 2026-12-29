@@ -30,7 +30,9 @@ The most important thing the faculty coordinator does in this course is review. 
 **Mode:** Weekly 2-hour sessions
 
 #### **Learning outcomes**
+
 By the end of this course, students will be able to:
+
 - Explain what free and open source software is and how it differs from proprietary software
 - Use Git and version control workflows to contribute to a shared project
 - Identify appropriate open licences for software and content
@@ -46,7 +48,7 @@ Before a student begins working on any external project, the faculty coordinator
 
 The approval conversation happens in Week 8 when students submit their contribution plan. The faculty coordinator reads the plan and either approves it or asks the student to revise it. The question being asked is not "is this contribution technically correct?" It is: "is this contribution substantial enough to be worth a maintainer's time, and is this student capable of completing it?"
 
->*Example: A student who proposes to add their college to a list of institutions using a FOSS tool should instead write a case study documenting how the tool is used at their college, what problems were encountered during setup, and how they were solved, and submit it as a contribution to the project's documentation.*
+> _Example: A student who proposes to add their college to a list of institutions using a FOSS tool should instead write a case study documenting how the tool is used at their college, what problems were encountered during setup, and how they were solved, and submit it as a contribution to the project's documentation._
 
 This policy is not about quality control on individual commits. Students who have an approved project and scope are responsible for the quality of their own work from that point forward. The faculty coordinator's job in Phase 2 is to support and advise, not to review drafts before they are sent.
 
@@ -60,30 +62,29 @@ A suitable project has: an active maintainer who responds to issues within a wee
 
 > **FOSS United can help**: We can help you identify appropriate Indian FOSS projects for this list. Check out [forklore](https://forklore.in).
 
-
 ### Phase 1: Foundations (Weeks 1 to 8)
 
 **Week 1: What is free software and why does it matter?**
 
 Cover the history and philosophy of the free software and open source movements: Richard Stallman's four freedoms, the GNU project, the Linux kernel, the OSI definition. Distinguish between free software and freeware. Discuss why the distinction between "open source" (a development methodology) and "free software" (a political position) exists and why it matters in practice.
 
-***Activity:*** Students list five pieces of software they use daily and research whether each is open source, proprietary, or freeware. Write a 300-word entry in their learning log explaining what surprised them about the results.
+_**Activity:**_ Students list five pieces of software they use daily and research whether each is open source, proprietary, or freeware. Write a 300-word entry in their learning log explaining what surprised them about the results.
 
-***Reading:*** Excerpt from "Free Software, Free Society" by Richard Stallman, available at gnu.org. Short history of Linux at kernel.org.
+_**Reading:**_ Excerpt from "Free Software, Free Society" by Richard Stallman, available at gnu.org. Short history of Linux at kernel.org.
 
 **Week 2: How open source actually works**
 
 Cover the governance structures of open source projects: maintainers, contributors, code review, issue trackers, release processes. Introduce the concept of a contributor community. Compare a solo developer project, a foundation-governed project (Apache, Linux Foundation), and a community-governed project (Debian). Introduce CHAOSS (Community Health Analytics for Open Source Software), a project under the Linux Foundation that defines metrics for evaluating whether an open source project is healthy enough to be worth contributing to. This is a practical tool students will use when selecting their project in Phase 2.
 
-***Activity:*** Students pick one active open source project from the faculty's pre-approved list, read its CONTRIBUTING.md file, browse its issue tracker for at least 20 minutes, and write a 500-word structured analysis covering: how decisions are made, what kinds of contributions are welcomed, what the barrier to entry looks like, what a first-time contributor would need to know before opening an issue, and whether the project appears healthy by CHAOSS criteria (response time, contributor diversity, recent commits, issue resolution rate).
+_**Activity:**_ Students pick one active open source project from the faculty's pre-approved list, read its CONTRIBUTING.md file, browse its issue tracker for at least 20 minutes, and write a 500-word structured analysis covering: how decisions are made, what kinds of contributions are welcomed, what the barrier to entry looks like, what a first-time contributor would need to know before opening an issue, and whether the project appears healthy by CHAOSS criteria (response time, contributor diversity, recent commits, issue resolution rate).
 
-***Reading:*** Karl Fogel, "Producing Open Source Software" (producingoss.com, Chapters 1 and 2, free online). CHAOSS metrics overview at chaoss.community.
+_**Reading:**_ Karl Fogel, "Producing Open Source Software" (producingoss.com, Chapters 1 and 2, free online). CHAOSS metrics overview at chaoss.community.
 
 **Week 3: Git, documentation, and working in the open**
 
 Practical session. Every student sets up Git and creates an account on a public code hosting platform. Codeberg (codeberg.org) is a non-profit platform running Forgejo, a free software forge, and is the recommended choice if students are starting fresh. GitLab Community Edition and Gitea can be self-hosted by the institution, which keeps the infrastructure under institutional control. GitHub is widely used across the open source world and is a reasonable choice, particularly when a student's chosen project is hosted there. The platform matters less than getting comfortable with the workflow: commits, branches, pull requests, and code review. Cover these in the session.
 
-*First Flight exercise (adapted from RIT's HFOSS program):* The First Flight has two tasks completed in the same session. They test different things.
+_First Flight exercise (adapted from RIT's HFOSS program):_ The First Flight has two tasks completed in the same session. They test different things.
 
 **Before Week 3, the faculty coordinator sets up a public course repository** containing a `students/` directory with one Markdown file per student. Each file follows a fixed template. This is the target for Task 1.
 
@@ -100,15 +101,15 @@ This task tests that you can navigate the Git workflow from start to finish with
 
 The faculty coordinator reviews all pull requests in class. Common problems (merge conflicts, wrong file names, missing fields) are shown to the group in real time.
 
-***Activity:*** Practice Git and common scenarios and conflicts using free hands-on resources such as [Learn Git Branching](https://learngitbranching.js.org/).
+_**Activity:**_ Practice Git and common scenarios and conflicts using free hands-on resources such as [Learn Git Branching](https://learngitbranching.js.org/).
 
-***Reading:*** Scott Chacon and Ben Straub, "Pro Git" (git-scm.com/book, free online, CC BY-NC-SA licensed). Official Git documentation at git-scm.com/docs.
+_**Reading:**_ Scott Chacon and Ben Straub, "Pro Git" (git-scm.com/book, free online, CC BY-NC-SA licensed). Official Git documentation at git-scm.com/docs.
 
 **Week 4: Licences, rights, and the legal layer**
 
 Cover the main open source licences: MIT, Apache 2.0, GPL (v2 and v3), AGPL. Explain copyleft versus permissive licences. Introduce properties of copyleft: if you distribute code that incorporates a GPL library, the whole distribution must go under the GPL. Introduce Creative Commons for content and explain why a code licence should not be used for documentation and vice versa. Cover AGPL specifically, because many students will encounter it. AGPL closes the "cloud loophole" in GPL by requiring source disclosure even when the software is accessed over a network rather than distributed.
 
-***Activity 1: Rapid-fire compatibility scenarios (15 minutes, class discussion)***
+_**Activity 1: Rapid-fire compatibility scenarios (15 minutes, class discussion)**_
 
 The faculty coordinator reads each question aloud. Students answer with a show of hands, then justify. The point is not to get the right answer immediately; it is to surface assumptions and misconceptions before anyone has committed to a contribution decision in the real world.
 
@@ -123,46 +124,47 @@ The faculty coordinator reads each question aloud. Students answer with a show o
 
 Questions 4 and 8 are worth spending extra time on. Question 4 is a real scenario from Kerala KITE and the answer reveals how licence compatibility actually works in distribution. Question 8 surfaces the institutional knowledge commons problem described in Pillar III of this guide.
 
-***Activity 2: The relicensing debate (20 minutes)***
+_**Activity 2: The relicensing debate (20 minutes)**_
 
 Several open source projects have switched to more restrictive licences or gone fully closed source, often citing competitive or financial pressures. MongoDB, HashiCorp, Redis, and most recently cal.com (which moved its commercial edition to a closed repository in 2026, citing AI and security risks) are recent examples. In each case, a community that had built on these projects found the ground shifting under them.
 
-***Written work*** Each student picks one of these cases, researches it independently, and writes a 600 to 800-word essay arguing either that the company was justified in making the change, or that it was not. The essay must take a clear position and defend it. Students who argue both sides without committing to one will not receive full marks.
+_**Written work**_ Each student picks one of these cases, researches it independently, and writes a 600 to 800-word essay arguing either that the company was justified in making the change, or that it was not. The essay must take a clear position and defend it. Students who argue both sides without committing to one will not receive full marks.
 
-***Reading:*** SFLC.in's free software licensing primer. Creative Commons licence chooser at creativecommons.org. For context on the relicensing debate: the OSI's statement on SSPL at opensource.org.
+_**Reading:**_ SFLC.in's free software licensing primer. Creative Commons licence chooser at creativecommons.org. For context on the relicensing debate: the OSI's statement on SSPL at opensource.org.
 
 **Week 5: The digital commons: Wikipedia, OpenStreetMap, open data, OER**
 
 Broaden from software to the digital commons as a wider concept. Cover Wikipedia's governance model. Introduce OpenStreetMap and its significance as a community-built geographic commons. Cover open data (India's data.gov.in, Open Government Data platform) and open educational resources.
 
-#### ***Mandatory Activities***
+#### _**Mandatory Activities**_
 
 1. **OpenStreetMap:** Every student maps at least five features of the college campus on OpenStreetMap that are missing or incorrect: building entrances, labs, canteens, cycle stands, accessibility ramps. This is a real contribution to a global commons. The faculty coordinator pre-approves the edits before students submit them. Students document their additions with before-and-after screenshots in their learning log.
 
-2. ***Wikipedia:*** Every student makes an edit to their college's wiki page that is maintained by the student and the faculty in charge. You can add details about existing clubs, add a log of their activity and describe student contributions. The faculty coordinator reviews the draft before it goes live.
+2. _**Wikipedia:**_ Every student makes an edit to their college's wiki page that is maintained by the student and the faculty in charge. You can add details about existing clubs, add a log of their activity and describe student contributions. The faculty coordinator reviews the draft before it goes live.
 
-***Written work:*** 500-word reflection comparing the experience of contributing to OpenStreetMap and Wikipedia. What did each community's norms and review processes feel like? What would you contribute next?
+_**Written work:**_ 500-word reflection comparing the experience of contributing to OpenStreetMap and Wikipedia. What did each community's norms and review processes feel like? What would you contribute next?
 
-***Reading:*** Yochai Benkler, "The Wealth of Networks" (Chapter 3 excerpt, free online). Wikipedia's "Five Pillars." OpenStreetMap's Beginner's Guide at wiki.openstreetmap.org.
+_**Reading:**_ Yochai Benkler, "The Wealth of Networks" (Chapter 3 excerpt, free online). Wikipedia's "Five Pillars." OpenStreetMap's Beginner's Guide at wiki.openstreetmap.org.
 
 **Week 6: Open source in India: the landscape and the gaps**
 
 Survey the Indian FOSS ecosystem: Frappe and ERPNext, Zerodha's open source stack, NPTEL, Kerala KITE, India's Digital Public Infrastructure (UPI, Aadhaar, ONDC). Discuss why India produces a disproportionately small number of open source contributors relative to its developer population and what structural factors contribute to this. Cover FOSS United's program: FOSS Hack, the Education Workgroup, the grants program for student-initiated open source projects, and Season of Commits, a program that runs focused contribution sprints to specific FOSS projects over defined periods.
 
-***Activity:*** Students research one Indian FOSS project or organisation and prepare a written case study of 1,200 to 1,500 words covering: what problem it solves, how it is governed, how it is funded, what its contributor community looks like, and what a student could realistically contribute to it. Students present their case study to the class in a 15-minute session with five minutes for questions. Presentations are assessed by peers using a shared rubric agreed upon in Week 2.
+_**Activity:**_ Students research one Indian FOSS project or organisation and prepare a written case study of 1,200 to 1,500 words covering: what problem it solves, how it is governed, how it is funded, what its contributor community looks like, and what a student could realistically contribute to it. Students present their case study to the class in a 15-minute session with five minutes for questions. Presentations are assessed by peers using a shared rubric agreed upon in Week 2.
 
-***Guest speaker:*** Invite a maintainer of an Indian FOSS project. FOSS United can help identify someone. Ask them to speak specifically about what makes a contribution useful versus a burden.
+_**Guest speaker:**_ Invite a maintainer of an Indian FOSS project. FOSS United can help identify someone. Ask them to speak specifically about what makes a contribution useful versus a burden.
 
-***Reading:*** Zerodha's open source page at zerodha.com/open-source (covers FLOSS/fund, FOSS United co-founding, and their open source commitments). Zerodha's list of projects built in-house and open-sourced at zerodha.tech/projects/. The Zerodha engineering team's account of those projects at zerodha.com/z-connect/updates/open-source-projects-from-zerodha-tech-team. For the "contribution vs. maintainer" gap: GitHub Octoverse 2024 at github.blog/news-insights/octoverse/octoverse-2024/ (India section). For a critical reading on India's DPI and what "open" actually means in practice: indiastack.in/foss/ (pairs well with the Week 4 Activity 4 discussion and worth revisiting here).
+_**Reading:**_ Zerodha's open source page at zerodha.com/open-source (covers FLOSS/fund, FOSS United co-founding, and their open source commitments). Zerodha's list of projects built in-house and open-sourced at zerodha.tech/projects/. The Zerodha engineering team's account of those projects at zerodha.com/z-connect/updates/open-source-projects-from-zerodha-tech-team. For the "contribution vs. maintainer" gap: GitHub Octoverse 2024 at github.blog/news-insights/octoverse/octoverse-2024/ (India section). For a critical reading on India's DPI and what "open" actually means in practice: indiastack.in/foss/ (pairs well with the Week 4 Activity 4 discussion and worth revisiting here).
 
 **Week 7: Open source for social impact: public health, governance, and civic life**
 
 Cover organisations that work entirely in the open and use free software to address public problems.
 Example:
+
 - **[OpenHealthcare Network](https://ohc.network)**: A network of developers and healthcare workers building open source clinical tools for India's public health system. All software is freely available and contributions are actively welcomed.
 - **[CivicDataLab](https://civicdatalab.in/)**: They build open-source tools and data collaboratives (such as CivicDataSpace) to make public information machine-readable and actionable.
 
-***Activity:*** Students identify one civic or social problem in their own college town or district and write a 1,000-word research note covering: what the problem is, whether an open source tool or organisation already addresses it, and if not, what the gap looks like. The note should be written in a way that could be shared with a civic organisation. Faculty coordinators review these before students share them externally.
+_**Activity:**_ Students identify one civic or social problem in their own college town or district and write a 1,000-word research note covering: what the problem is, whether an open source tool or organisation already addresses it, and if not, what the gap looks like. The note should be written in a way that could be shared with a civic organisation. Faculty coordinators review these before students share them externally.
 
 **Week 8: Choosing your project and planning your contribution**
 
@@ -172,7 +174,7 @@ Each student or team submits a one-page contribution plan: what project they hav
 
 Once the plan is approved, the student owns the execution. The faculty coordinator's role in Phase 2 shifts from gatekeeper to advisor.
 
-***Reading:*** Eric Raymond, "The Cathedral and the Bazaar" (catb.org, free online). This is best read now, after students have had direct experience with contributing, not at the start.
+_**Reading:**_ Eric Raymond, "The Cathedral and the Bazaar" (catb.org, free online). This is best read now, after students have had direct experience with contributing, not at the start.
 
 ### Phase 2: Sustained contribution (Weeks 9 to 14)
 
@@ -196,11 +198,11 @@ Each student or team delivers a 30-minute presentation followed by five minutes 
 
 Seven components across three groups, totalling 100%.
 
-| Group | Components | Weight |
-|-------|-----------|--------|
-| Contributions and engagement | Contribution log, Community engagement, Weekly participation | 35% |
-| Written work | Research and writing log, Case study, Public blog post | 45% |
-| Presentation | Final 30-minute presentation | 20% |
+| Group                        | Components                                                   | Weight |
+| ---------------------------- | ------------------------------------------------------------ | ------ |
+| Contributions and engagement | Contribution log, Community engagement, Weekly participation | 35%    |
+| Written work                 | Research and writing log, Case study, Public blog post       | 45%    |
+| Presentation                 | Final 30-minute presentation                                 | 20%    |
 
 ---
 
@@ -253,18 +255,21 @@ The presentation should cover the full arc: what project was chosen and why, wha
 ### Readings and resources
 
 **Foundational texts (all free online):**
+
 - Richard Stallman, "Free Software, Free Society" (selected essays): [gnu.org](https://www.gnu.org/philosophy/fsfs/rms-essays.pdf)
 - Karl Fogel, "Producing Open Source Software": [producingoss.com](https://producingoss.com)
 - Eric Raymond, "The Cathedral and the Bazaar": [catb.org](http://www.catb.org/~esr/writings/cathedral-bazaar/)
 - Lawrence Lessig, "Free Culture" (Chapter 1): [free-culture.cc](https://www.free-culture.cc)
 
 **India-specific:**
+
 - FOSS United blog: [fossunited.org](https://fossunited.org/blog)
 - Kerala KITE case studies: [kite.kerala.gov.in](https://kite.kerala.gov.in)
 - Frappe engineering blog: [frappe.io/blog](https://frappe.io/blog)
 - Advice for College Students: [frappe.io/blog/engineering/advice-for-college-students](https://frappe.io/blog/engineering/advice-for-college-students)
 
 **Digital commons and social impact:**
+
 - Yochai Benkler, "The Wealth of Networks" (Chapter 3): [free online at benkler.org](https://web.archive.org/web/20231220115858/http://www.benkler.org/Benkler_Wealth_Of_Networks.pdf)
 - OpenHealthcare Network: [ohc.network](https://ohc.network)
 - eGov Foundation: [egov.org.in](https://egov.org.in)
@@ -273,9 +278,11 @@ The presentation should cover the full arc: what project was chosen and why, wha
 - Wikipedia "Five Pillars" and contribution guides: [wikipedia.org/wiki/Wikipedia:Five_pillars](https://en.wikipedia.org/wiki/Wikipedia:Five_pillars)
 
 **Licence and legal:**
+
 - SFLC.in's licensing resources: [sflc.in](https://sflc.in)
 - Creative Commons licence chooser: [creativecommons.org/choose](https://creativecommons.org/choose/)
 - Open Source Initiative's licence list: [opensource.org/licenses](https://opensource.org/licenses)
 
 **Community health and project evaluation:**
+
 - CHAOSS metrics: [chaoss.community](https://chaoss.community)

@@ -36,7 +36,6 @@ As an Audi manager or volunteer, you play a crucial role in ensuring that talks 
 8. **Q&A Session Management**
    QnA can be done if there is time remaining from the speakers' session. During the Q&A sessions, manage the microphone to facilitate audience questions.
 
-
 ## Checklist
 
 Here's a checklist for you to follow throughout the event:
@@ -59,8 +58,8 @@ Here's a checklist for you to follow throughout the event:
 
 - [ ] Audi manager confirms the next two speakers are present in the auditorium. If a speaker is missing, contact your speaker manager rep right away
 - Before each talk starts, confirm the upcoming speaker :
-    - [ ] Has their mic attached and working
-    - [ ] Knows about the 5-minute and 10-minute warnings
+  - [ ] Has their mic attached and working
+  - [ ] Knows about the 5-minute and 10-minute warnings
 - [ ] Give the speaker a 10-minute-to-go reminder
 - [ ] Give the speaker a 5-minute-to-go reminder
 
@@ -82,7 +81,6 @@ Here's a checklist for you to follow throughout the event:
 - [ ] Keep speaker manager rep's contact details handy for quick reach
 - [ ] Before every meal break, make sure to reach out to overall volunteer managers or F&B volunteers to know what the meal situation is looking like. If it's too crowded, find ways to extend the current talk by allowing more audience questions.
 
-
-
 ### Credits
+
 1. [Immanuel Raj](https://fossunited.org/u/iamimmanuelraj)
