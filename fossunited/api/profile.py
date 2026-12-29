@@ -10,7 +10,8 @@ from PIL import Image
 from fossunited.api.dashboard import get_session_user_profile
 from fossunited.doctype_ids import CHAPTER, RESTRICTED_USERNAME, USER_PROFILE
 
-MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_SIZE_MB = 5
+MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
 
 
 def _validate_file_path(file_url: str) -> str:
@@ -53,7 +54,7 @@ def set_profile_image(file_url: str) -> bool:
             original_image = f.read()
 
         if len(original_image) > MAX_IMAGE_SIZE_BYTES:
-            frappe.throw(_("Image file size must not exceed 10 MB."))
+            frappe.throw(_("Image file size must not exceed {0} MB.").format(MAX_IMAGE_SIZE_MB))
 
         webp_image = convert_image_to_webp(original_image)
         filename = f"profile_{user_doc.name}.webp"
@@ -91,7 +92,7 @@ def set_cover_image(file_url: str) -> bool:
             original_image = f.read()
 
         if len(original_image) > MAX_IMAGE_SIZE_BYTES:
-            frappe.throw(_("Image file size must not exceed 10 MB."))
+            frappe.throw(_("Image file size must not exceed {0} MB.").format(MAX_IMAGE_SIZE_MB))
 
         webp_image = convert_image_to_webp(original_image)
         filename = f"cover_{user_doc.name}.webp"
