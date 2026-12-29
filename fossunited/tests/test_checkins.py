@@ -246,7 +246,7 @@ class TestAttendeeCheckinList(FrappeTestCase):
             undo_attendee_checkin(self.event.name, {"name": ticket})
 
     def test_actions_return_the_updated_attendee(self):
-        ticket = {"name": self._ticket()}
+        ticket = {"name": self._ticket(wants_tshirt=1, tshirt_size="M")}
 
         with self.set_user(self.member.name):
             self.assertEqual(len(checkin_attendee(self.event.name, ticket).checkin_data), 1)
@@ -356,6 +356,27 @@ class TestAttendeeCheckinList(FrappeTestCase):
             self.assertEqual([found.full_name, found.checkin_data], ["Asha Rao", []])
             self.assertIsNone(get_attendee_by_ticket(self.event.name, ticket[:-1]))
             self.assertIsNone(get_attendee_by_ticket(self.event.name, other.name))
+
+    def test_checkin_does_not_give_a_second_tshirt(self):
+        ticket = {"name": self._ticket(wants_tshirt=1, tshirt_size="M")}
+
+        with self.set_user(self.member.name):
+            assign_tshirt(self.event.name, ticket)
+            with self.assertRaises(frappe.ValidationError):
+                checkin_attendee(self.event.name, ticket, assign_tshirt=True)
+            attendee = checkin_attendee(self.event.name, ticket)
+
+        self.assertEqual(len(attendee.checkin_data), 1)
+        self.assertTrue(attendee.tshirt_delivered)
+
+    def test_tshirt_is_not_given_without_the_addon(self):
+        ticket = {"name": self._ticket(wants_tshirt=0)}
+
+        with self.set_user(self.member.name):
+            with self.assertRaises(frappe.ValidationError):
+                assign_tshirt(self.event.name, ticket)
+            with self.assertRaises(frappe.ValidationError):
+                checkin_attendee(self.event.name, ticket, assign_tshirt=True)
 
     def test_tshirt_cannot_be_given_twice(self):
         ticket = {"name": self._ticket(wants_tshirt=1, tshirt_size="M")}
