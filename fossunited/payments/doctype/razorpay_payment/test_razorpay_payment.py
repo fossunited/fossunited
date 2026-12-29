@@ -6,7 +6,13 @@ from faker import Faker
 from frappe.tests.utils import FrappeTestCase
 
 from fossunited.api.dashboard import create_razorpay_order
-from fossunited.doctype_ids import EVENT, EVENT_TICKET, RAZORPAY_PAYMENT, TICKET_TIER
+from fossunited.doctype_ids import (
+    EVENT,
+    EVENT_TICKET,
+    RAZORPAY_PAYMENT,
+    RAZORPAY_SETTINGS,
+    TICKET_TIER,
+)
 from fossunited.payments.doctype.razorpay_payment.razorpay_payment import (
     capture_payment,
     fail_payment,
@@ -21,6 +27,7 @@ from fossunited.ticketing.doctype.foss_event_ticket.foss_event_ticket import (
     TicketTierMismatchError,
     validate_attendee_tiers,
 )
+from fossunited.utils.payments import get_razorpay_client
 
 fake = Faker()
 
@@ -164,6 +171,23 @@ class TestRazorpayPayment(FrappeTestCase):
         self.assertEqual(payment.status, "Captured")
         self.assertEqual(payment.payment_id, "pay_captured")
         self.assertEqual(frappe.db.count(EVENT_TICKET, {"razorpay_payment": payment.name}), 1)
+
+    def test_refund_sends_the_full_amount_in_paise(self):
+        # Given a captured payment with a price that floats cannot hold exactly
+        payment = RazorpayPaymentFactory.create(event=self.event.name)
+        payment.db_set({"amount": 19.99, "status": "Captured", "payment_id": "pay_001"})
+        client = MagicMock()
+        client.payment.refund.return_value = {"id": "rfnd_001", "status": "processed"}
+
+        # When it is refunded
+        with patch(
+            "fossunited.payments.doctype.razorpay_payment.razorpay_payment.get_razorpay_client",
+            return_value=client,
+        ):
+            payment.refund()
+
+        # Then the whole amount is sent
+        client.payment.refund.assert_called_once_with("pay_001", {"amount": 1999})
 
     def test_payment_creation_on_closed_tickets(self):
         # Given an event with tickets closed
@@ -572,6 +596,24 @@ class TestCreateRazorpayOrderAmount(FrappeTestCase):
         payload = client.order.create.call_args.kwargs["data"]
         self.assertEqual(payload, {"amount": 40000, "currency": "INR"})
 
+    def test_fractional_price_is_sent_as_whole_paise(self):
+        frappe.db.set_value(TICKET_TIER, self.tier_standard.name, "price", 19.99)
+        attendee = _make_attendee(ticket_type=self.tier_standard.name, wants_tshirt=0)
+        client = self._mock_client("ord_paise")
+        with patch("fossunited.api.dashboard.get_razorpay_client", return_value=client):
+            create_razorpay_order(
+                checkout_info={"amount": 19.99, "email": "buyer@example.com"},
+                meta_data={
+                    "event": self.event.name,
+                    "tier_counts": {self.tier_standard.name: 1},
+                    "attendees": [attendee],
+                },
+                ref_doctype=EVENT,
+                ref_docname=self.event.name,
+            )
+        payload = client.order.create.call_args.kwargs["data"]
+        self.assertEqual(payload["amount"], 1999)
+
     def test_standard_tier_no_tshirt(self):
         attendee = _make_attendee(ticket_type=self.tier_standard.name, wants_tshirt=0)
         result = self._create_order(400, {self.tier_standard.name: 1}, [attendee], "ord_001")
@@ -723,3 +765,22 @@ class TestRazorpayPaymentAttendeeTiers(FrappeTestCase):
         tiers = self.capture(payment, tier_counts={})
         self.assertEqual(payment.status, "Captured")
         self.assertEqual(tiers, [])
+
+
+class TestRazorpayClient(FrappeTestCase):
+    def _set_keys(self, key_id, key_secret):
+        settings = frappe.get_doc(RAZORPAY_SETTINGS)
+        settings.key_id = key_id
+        settings.key_secret = key_secret
+        settings.save()
+
+    def test_both_keys_are_required(self):
+        for key_id, key_secret in [("", ""), ("test_key", ""), ("", "test_secret")]:
+            with self.subTest(key_id=key_id, key_secret=key_secret):
+                self._set_keys(key_id, key_secret)
+                with self.assertRaisesRegex(frappe.ValidationError, "Please set API keys"):
+                    get_razorpay_client()
+
+    def test_client_uses_the_saved_keys(self):
+        self._set_keys("test_key", "test_secret")
+        self.assertEqual(get_razorpay_client().auth, ("test_key", "test_secret"))

@@ -53,7 +53,7 @@ class RazorpayPayment(Document):
             frappe.throw(_("Refunds Can be Made Only on Captured Payments!"))
 
         client = get_razorpay_client()
-        refund_amount = int(get_in_razorpay_money(self.amount))
+        refund_amount = get_in_razorpay_money(self.amount)
         refund = client.payment.refund(self.payment_id, {"amount": refund_amount})
 
         self.refund_id = refund["id"]
