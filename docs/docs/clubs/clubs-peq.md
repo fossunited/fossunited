@@ -14,7 +14,7 @@ If you are posting on the forum for the first time, start by creating a topic an
 1. Who are you?
 2. What's your Club's name?
 3. Names of core team members and their roles
-4. Link to the socials, GitHub and anything else realted to the club.
+4. Link to the socials, GitHub and anything else related to the club.
 
 
 ### Post about a specific event

@@ -4,7 +4,7 @@
 
 **What is called an Audi?** - An auditorium here is a room where there is a stage and audience can listen to live content delivered by a speaker. Historically, IndiaFOSS has been run at NIMHANS Convention Centre, Bengaluru where there are 3 audis with 700 to 300 capacity.
 
-**Time required** - This is an on ground responsbility. You do not need to spend much time before the event.
+**Time required** - This is an on ground responsibility. You do not need to spend much time before the event.
 
 As an Audi manager or volunteer, you play a crucial role in ensuring that talks stay on schedule at all times. These are the primary responsibilities and things to keep in mind.
 
@@ -12,7 +12,7 @@ As an Audi manager or volunteer, you play a crucial role in ensuring that talks 
    There is generally one auditorium manager, 2-4 auditorium volunteers based on the size of the room and a speaker manager.<br>
    i. The audi manager oversees smooth and timely operations overall.
    ii. The volunteers are managing the crowd, setting up the speaker, giving the speaker time reminders and also helping with microphone passing during Q&A.
-   iii.The speaker manager inside the auditorium is responsible to coordinate with the speaker manger outside to make sure at least two of the following speakers have reported to the auditorium and are ready to go to the stage as and when called. The speaker manager in the audi is not supposed to be leaving the venue to look for speakers. Refer the [speaker manager guide](indiafoss-speaker-mngmt.md) for more.
+   iii.The speaker manager inside the auditorium is responsible to coordinate with the speaker manager outside to make sure at least two of the following speakers have reported to the auditorium and are ready to go to the stage as and when called. The speaker manager in the audi is not supposed to be leaving the venue to look for speakers. Refer the [speaker manager guide](indiafoss-speaker-mngmt.md) for more.
    iv. An [Emcee or two](indiafoss-emcee.md) who hosts the crowd
 
 2. **Presence in the Audi**
@@ -80,7 +80,7 @@ Here's a checklist for you to follow throughout the event:
 
 - [ ] Keep a copy of the day's schedule and speaker list on hand (printed or digital) at all times
 - [ ] Keep speaker manager rep's contact details handy for quick reach
-- [ ] Before every meal break, make sure to reach out to overall volunteer managers or F&B volunteers to know what the meal situtaion is looking like. If it's too crowded, find ways to extend the current talk by allowing more audience questions.
+- [ ] Before every meal break, make sure to reach out to overall volunteer managers or F&B volunteers to know what the meal situation is looking like. If it's too crowded, find ways to extend the current talk by allowing more audience questions.
 
 
 

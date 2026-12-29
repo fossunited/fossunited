@@ -58,7 +58,7 @@ const addLink = () => {
 
 const deleteReference = (index) => {
   if (references.value.length == 1) {
-    errorMessages.value = 'Atlease 1 reference is required.'
+    errorMessages.value = 'At least 1 reference is required.'
     setTimeout(() => {
       errorMessages.value = ''
     }, 3000)

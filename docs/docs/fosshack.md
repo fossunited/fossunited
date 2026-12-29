@@ -18,7 +18,7 @@ Once you register you'll be prompted to create or join a team.
 
 ## Enter a Team
 
-- Even if you are participating **alone**, you need to create a team for yourself (alone) and proceed to add projec there.
+- Even if you are participating **alone**, you need to create a team for yourself (alone) and proceed to add project there.
 - You can join a team via invite link (if created and shared with you)
 
 ![FOSS Hack Join team](./assets/fh-team.png)

@@ -163,7 +163,7 @@
             <div class="text-base mt-4">Select Partner Project</div>
             <DocsInfo
               v-if="partner_projects.data.length <= 3"
-              message="Note: More Parter projects will be added shortly"
+              message="Note: More Partner projects will be added shortly"
               docs-url="/fosshack/partner-projects"
               docs-label=""
             />

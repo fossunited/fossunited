@@ -72,7 +72,7 @@
         v-if="isHackathonEnded"
         class="my-4 px-4 py-3 bg-surface-amber-1 border border-outline-amber-3 rounded-5 text-ink-gray-7 text-sm"
       >
-        This hackathon has ended. The project is now read-only. You may await for resuls:
+        This hackathon has ended. The project is now read-only. You may await for results:
         <a href="https://fossunited.org/fosshack/results">fosshack/results</a>
       </div>
 

@@ -139,7 +139,7 @@ Broaden from software to the digital commons as a wider concept. Cover Wikipedia
 
 1. **OpenStreetMap:** Every student maps at least five features of the college campus on OpenStreetMap that are missing or incorrect: building entrances, labs, canteens, cycle stands, accessibility ramps. This is a real contribution to a global commons. The faculty coordinator pre-approves the edits before students submit them. Students document their additions with before-and-after screenshots in their learning log.
 
-2. ***Wikipedia:*** Every student makes an edit to their college's wiki page that is maintained by the student and the faculty incharge. You can add details about existing clubs, add a log of their activity and describe student contributions. The faculty coordinator reviews the draft before it goes live.
+2. ***Wikipedia:*** Every student makes an edit to their college's wiki page that is maintained by the student and the faculty in charge. You can add details about existing clubs, add a log of their activity and describe student contributions. The faculty coordinator reviews the draft before it goes live.
 
 ***Written work:*** 500-word reflection comparing the experience of contributing to OpenStreetMap and Wikipedia. What did each community's norms and review processes feel like? What would you contribute next?
 

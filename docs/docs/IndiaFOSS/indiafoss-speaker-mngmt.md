@@ -2,7 +2,7 @@
 
 **Who is this for?** - Speaker Managers who coordinate with speakers before and during the event.
 
-**Time required** - This is a pre-event and on-ground responsbility. You will be required to be in touch with your assigned speakers after their talk is approved by the program committee, specifically during the event. You will spend not more than 5 hours a week pre-event.
+**Time required** - This is a pre-event and on-ground responsibility. You will be required to be in touch with your assigned speakers after their talk is approved by the program committee, specifically during the event. You will spend not more than 5 hours a week pre-event.
 
 1. **Who is a speaker manager?**
     A speaker manager is the point of contact from the program committee who coordinates with speakers after their talk slot has been approved. Before the approval, the program committee will coordinate with them directly.
