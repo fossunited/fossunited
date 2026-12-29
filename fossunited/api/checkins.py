@@ -195,6 +195,14 @@ def _get_event_ticket(event_id: str, ticket_id: str):
     return ticket
 
 
+def _give_tshirt(ticket):
+    if not ticket.wants_tshirt:
+        frappe.throw(_("This ticket does not include a T-shirt"), frappe.ValidationError)
+    if ticket.tshirt_delivered:
+        frappe.throw(_("T-shirt was already given to this attendee"), frappe.ValidationError)
+    ticket.tshirt_delivered = True
+
+
 def _get_attendee(ticket) -> dict:
     attendee = frappe._dict({field: ticket.get(field) for field in ATTENDEE_FIELDS})
     return add_checkin_data([attendee])[0]
@@ -228,7 +236,7 @@ def checkin_attendee(event_id: str, attendee: dict, assign_tshirt: bool = False)
     # Perform full check-in
     ticket.append("check_ins", new_checkin())
     if assign_tshirt:
-        ticket.tshirt_delivered = True
+        _give_tshirt(ticket)
     ticket.save(ignore_permissions=True)
     return _get_attendee(ticket)
 
@@ -264,9 +272,7 @@ def assign_tshirt(event_id: str, attendee: dict) -> dict:
         dict: The updated attendee, as in get_attendee_with_checkin_data
     """
     ticket = _get_event_ticket(event_id, attendee["name"])
-    if ticket.tshirt_delivered:
-        frappe.throw(_("T-shirt was already given to this attendee"), frappe.ValidationError)
-    ticket.tshirt_delivered = True
+    _give_tshirt(ticket)
     ticket.save(ignore_permissions=True)
     return _get_attendee(ticket)
 
