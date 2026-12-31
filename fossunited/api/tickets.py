@@ -389,9 +389,6 @@ def get_tickets_insights(event_id: str) -> dict:
     """
     total_sold = frappe.db.count(EVENT_TICKET, filters={"event": event_id})
 
-    # Get the insights of the t-shirts
-    tshirt_insights = get_tshirt_insights(event_id)
-
     # Get the percentage of increase or decrease in the tickets sold compared to till previous day
     tickets_sold_today = frappe.db.count(
         EVENT_TICKET,
@@ -434,7 +431,6 @@ def get_tickets_insights(event_id: str) -> dict:
 
     return {
         "total_sold": total_sold,
-        "tshirt_insights": tshirt_insights,
         "tickets_sold_today": tickets_sold_today,
         "total_percentage_change": percentage_change,
         "tier_data": combined_tier_data,
@@ -539,34 +535,27 @@ def get_checkin_insights(event_id: str) -> dict:
     return {"daily_data": daily_data}
 
 
-def get_tshirt_insights(event_id: str) -> dict:
+@frappe.whitelist()
+@require_chapter_or_event_member(event_id="event_id")
+def get_tshirt_counts(event_id: str) -> list[dict]:
     """
-    Get the insights of the t-shirts for the event
+    Count the t-shirts of an event by ticket tier and size
 
     Returns:
-        dict: Insights of the t-shirts
+        list: Rows of {tier, tshirt_size, total, delivered}
     """
-    tshirts_sold = frappe.db.count(
+    return frappe.get_all(
         EVENT_TICKET,
         filters={"event": event_id, "wants_tshirt": 1},
+        fields=[
+            "tier",
+            "tshirt_size",
+            {"COUNT": "name", "as": "total"},
+            {"SUM": "tshirt_delivered", "as": "delivered"},
+        ],
+        group_by="tier, tshirt_size",
+        order_by="tier, tshirt_size",
     )
-
-    # Group tshirts sold by size
-    tshirt_sizes = frappe.db.get_all(
-        EVENT_TICKET,
-        filters={"event": event_id, "wants_tshirt": 1},
-        fields=["tshirt_size"],
-    )
-    tshirt_sizes = [size.tshirt_size for size in tshirt_sizes]
-
-    tshirt_size_count = {}
-    for size in tshirt_sizes:
-        tshirt_size_count[size] = tshirt_size_count.get(size, 0) + 1
-
-    return {
-        "tshirts_sold": tshirts_sold,
-        "tshirt_size_count": tshirt_size_count,
-    }
 
 
 def get_tier_insights(tier: dict) -> dict:

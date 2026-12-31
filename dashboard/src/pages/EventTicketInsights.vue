@@ -1,17 +1,17 @@
 <template>
   <div>
     <Dialog v-model:open="showChartDialog" title="Tickets Purchased Over Time" size="6xl">
-        <div class="flex justify-end gap-2 mb-2">
-          <Button label="Download CSV" variant="subtle" @click="downloadChartCsv">
-            <template #prefix><IconDownload class="w-4 h-4" /></template>
-          </Button>
-          <Button label="Download PNG" variant="subtle" @click="downloadChartPng(expandedChart)">
-            <template #prefix><IconDownload class="w-4 h-4" /></template>
-          </Button>
-        </div>
-        <div ref="expandedChart" class="h-[65vh] min-h-[420px]">
-          <AxisChart :config="ticketsSoldChartConfig" />
-        </div>
+      <div class="mb-2 flex justify-end gap-2">
+        <Button label="Download CSV" variant="subtle" @click="downloadChartCsv">
+          <template #prefix><IconDownload class="h-4 w-4" /></template>
+        </Button>
+        <Button label="Download PNG" variant="subtle" @click="downloadChartPng(expandedChart)">
+          <template #prefix><IconDownload class="h-4 w-4" /></template>
+        </Button>
+      </div>
+      <div ref="expandedChart" class="h-[65vh] min-h-[420px]">
+        <AxisChart :config="ticketsSoldChartConfig" />
+      </div>
     </Dialog>
     <div v-if="ticket_insights.data" class="flex flex-col gap-6">
       <div class="flex flex-col gap-4">
@@ -28,23 +28,30 @@
             @click="
               () => {
                 ticket_insights.fetch()
+                refreshTshirtCounts()
                 ticket_checkin_insights.fetch()
                 ticket_sales_trend.fetch()
               }
             "
           >
             <template #prefix>
-              <IconRefresh class="w-4 h-4" />
+              <IconRefresh class="h-4 w-4" />
             </template>
           </Button>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
           <TicketTierInsightCard :tier="today_stats" />
-          <TicketTshirtInsightCard :insight="ticket_insights.data.tshirt_insights" />
+          <TicketTshirtInsightCard
+            v-if="tshirt_counts.data"
+            :counts="tshirt_counts.data"
+            :loading="tshirt_counts.loading"
+            :failed="Boolean(tshirt_counts.error)"
+            @refresh="refreshTshirtCounts"
+          />
         </div>
         <div
           v-if="ticket_sales_trend.loading || ticket_sales_trend.data?.data?.length"
-          class="w-full max-w-3xl rounded-4 border border-outline-gray-2 bg-surface-base"
+          class="w-full max-w-3xl rounded-4 border border-outline-gray-2 bg-surface-base pb-3"
         >
           <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
             <div>
@@ -53,7 +60,7 @@
             </div>
             <div v-if="!ticket_sales_trend.loading" class="flex items-center gap-1">
               <Button label="CSV" variant="ghost" size="sm" @click="downloadChartCsv">
-                <template #prefix><IconDownload class="w-4 h-4" /></template>
+                <template #prefix><IconDownload class="h-4 w-4" /></template>
               </Button>
               <Button
                 label="PNG"
@@ -61,18 +68,18 @@
                 size="sm"
                 @click="downloadChartPng(compactChart)"
               >
-                <template #prefix><IconDownload class="w-4 h-4" /></template>
+                <template #prefix><IconDownload class="h-4 w-4" /></template>
               </Button>
               <Button label="Expand" variant="ghost" size="sm" @click="showChartDialog = true">
-                <template #prefix><IconArrowsMaximize class="w-4 h-4" /></template>
+                <template #prefix><IconArrowsMaximize class="h-4 w-4" /></template>
               </Button>
             </div>
           </div>
           <div
             v-if="ticket_sales_trend.loading"
-            class="h-[280px] flex items-center justify-center"
+            class="flex h-[280px] items-center justify-center"
           >
-            <LoadingIndicator class="w-5 h-5" />
+            <LoadingIndicator class="h-5 w-5" />
           </div>
           <div v-else ref="compactChart" class="h-[280px]">
             <AxisChart :config="ticketsSoldChartConfig" />
@@ -81,7 +88,7 @@
         <div class="prose mt-4">
           <h4>Tier Insights</h4>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
           <TicketTierInsightCard
             v-for="tier in ticket_insights.data.tier_data"
             :key="tier.title"
@@ -91,12 +98,12 @@
 
         <div
           v-if="ticket_checkin_insights.data?.daily_data?.length"
-          class="flex flex-col gap-4 my-2"
+          class="my-2 flex flex-col gap-4"
         >
           <div class="prose">
             <h4>Daily Check-in Insights</h4>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
             <TicketTierInsightCard
               v-for="day in ticket_checkin_insights.data.daily_data"
               :key="day.title"
@@ -110,20 +117,22 @@
         </div>
       </div>
     </div>
-    <div v-else class="w-full h-[220px] flex items-center justify-center">
-      <LoadingIndicator class="w-5 h-5" />
+    <div v-else class="flex h-[220px] w-full items-center justify-center">
+      <LoadingIndicator class="h-5 w-5" />
     </div>
   </div>
 </template>
 <script setup>
-import { computed, defineProps, reactive, ref } from 'vue'
+import { IconArrowsMaximize, IconDownload, IconRefresh } from '@tabler/icons-vue'
 import { createResource, LoadingIndicator, Button, Dialog } from 'frappe-ui'
 import { AxisChart } from 'frappe-ui/experimental'
-import { IconArrowsMaximize, IconDownload, IconRefresh } from '@tabler/icons-vue'
+import { computed, defineProps, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
+
+import TicketList from '@/components/event/TicketList.vue'
 import TicketTierInsightCard from '@/components/event/TicketTierInsightCard.vue'
 import TicketTshirtInsightCard from '@/components/event/TicketTshirtInsightCard.vue'
-import TicketList from '@/components/event/TicketList.vue'
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
   event: {
@@ -161,6 +170,22 @@ const ticket_insights = createResource({
     toast.error(error.message)
   },
 })
+
+const tshirt_counts = createResource({
+  url: 'fossunited.api.tickets.get_tshirt_counts',
+  makeParams() {
+    return { event_id: props.event.data.name }
+  },
+  auto: true,
+  onError(error) {
+    showError(error, 'Failed to load T-shirt counts')
+  },
+})
+
+// One request at a time, so the loading and error states always match the counts shown
+const refreshTshirtCounts = () => {
+  if (!tshirt_counts.loading) tshirt_counts.fetch()
+}
 
 const ticket_sales_trend = createResource({
   url: 'fossunited.api.tickets.get_tickets_sold_over_time',
