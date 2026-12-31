@@ -193,10 +193,11 @@ const buildFilterParams = () => {
 const createGroup = createResource({
   url: 'fossunited.api.emailing.create_custom_email_group',
   makeParams() {
+    // No document_type here -- the API hardcodes it to FOSS Chapter Event
+    // itself, since CFP/RSVP/Ticket records are always filtered by `event`.
     return {
       reference_document: props.event,
       chapter: props.chapter,
-      document_type: props.document_type,
       title: form.title,
       source: form.source,
       filters: buildFilterParams(),

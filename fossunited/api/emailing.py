@@ -629,7 +629,6 @@ def create_custom_email_group(
     title: str,
     source: str,
     filters: dict | None = None,
-    document_type: str = EVENT,
 ) -> dict:
     """
     Create an organiser-defined email group for an event, populated once from a
@@ -643,8 +642,10 @@ def create_custom_email_group(
         title: organiser-chosen name for the group (the event is appended for uniqueness)
         source: key into CUSTOM_GROUP_SOURCES, e.g. "CFP Submission"
         filters: {fieldname: value}, fieldnames must be in that source's whitelist
-        document_type: doctype of reference_document. default: FOSS Chapter Event
     """
+    # Not caller-supplied: CFP Submission/RSVP/Ticket are always filtered by
+    # `event` below, so this group can only ever be scoped to a FOSS Chapter Event.
+    document_type = EVENT
     check_newsletter_permission(document_type, reference_document, chapter)
 
     source_config = CUSTOM_GROUP_SOURCES.get(source)
@@ -929,6 +930,14 @@ def check_newsletter_permission(document_type, reference_document, chapter):
     """Check if user has permission to create newsletter"""
     user = frappe.session.user
 
+    # document_type drives a raw frappe.db.get_value(document_type, ...) lookup below --
+    # cannot be an arbitrary caller-supplied doctype name. These four are the only
+    # doctypes a newsletter/email-group is ever scoped to (EMAIL_GROUP_SUFFIX_BY_DOCTYPE).
+    if document_type not in EMAIL_GROUP_SUFFIX_BY_DOCTYPE:
+        frappe.throw(
+            _("Unsupported document type: {0}").format(document_type), frappe.PermissionError
+        )
+
     # Check if localhost organizer
     if document_type == HACKATHON_LOCALHOST and reference_document:
         if is_localhost_organizer(reference_document, user):
@@ -942,13 +951,15 @@ def check_newsletter_permission(document_type, reference_document, chapter):
     # a real member of Chapter A could pass chapter="Chapter A" (passes membership
     # below) alongside a reference_document that actually belongs to Chapter B, and
     # reach that other chapter's data. Confirm chapter actually owns reference_document.
+    # Fails closed: a missing/nonexistent reference_document or an unset chapter on it
+    # is a rejection, not a free pass through to the membership check below.
     if reference_document:
         actual_chapter = (
             reference_document
             if document_type == CHAPTER
             else frappe.db.get_value(document_type, reference_document, "chapter")
         )
-        if actual_chapter and actual_chapter != chapter:
+        if not actual_chapter or actual_chapter != chapter:
             frappe.throw(
                 _("This chapter does not match the reference document."), frappe.PermissionError
             )

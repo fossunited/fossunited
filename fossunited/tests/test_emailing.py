@@ -200,6 +200,28 @@ class TestEmailing(FrappeTestCase):
                     chapter=self.chapter.name,
                 )
 
+    def test_check_newsletter_permission_rejects_event_without_chapter(self):
+        """An event with no chapter set must fail closed, not fall through to
+        the membership check below as if there were nothing to verify."""
+        chapterless_event = FOSSChapterEventFactory.create(chapter=None)
+
+        with self.set_user(self.core_team_user.name):
+            with self.assertRaises(frappe.PermissionError):
+                check_newsletter_permission(
+                    document_type=chapterless_event.doctype,
+                    reference_document=chapterless_event.name,
+                    chapter=self.chapter.name,
+                )
+
+    def test_check_newsletter_permission_rejects_unsupported_document_type(self):
+        with self.set_user(self.core_team_user.name):
+            with self.assertRaises(frappe.PermissionError):
+                check_newsletter_permission(
+                    document_type="User",
+                    reference_document="Administrator",
+                    chapter=self.chapter.name,
+                )
+
     def test_create_newsletter_campaign_rejects_foreign_email_group(self):
         foreign_group = self._create_foreign_email_group()
         newsletter_data = {
