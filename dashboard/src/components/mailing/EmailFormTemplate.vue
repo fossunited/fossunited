@@ -120,7 +120,7 @@ import {
 import { computed, reactive, ref, watch } from 'vue'
 
 import TextEditor from '@/components/ui/TextEditor.vue'
-import { MESSAGE_FIELDS } from '@/helpers/emailing'
+import { getEmailGroupLabel, MESSAGE_FIELDS } from '@/helpers/emailing'
 import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
 
 const props = defineProps({
@@ -149,22 +149,11 @@ const emailGroups = createResource({
   },
   auto: true,
   transform(data) {
-    let d = []
-    ;(data || []).forEach((item) => {
-      let label = item.group_type === 'Other' ? item.title : item.group_type
-
-      // For localhost groups, extract status from title
-      if (item.name && item.name.endsWith('-Localhost')) {
-        const name = item.name.replace(/-[^-]+-Localhost$/, '')
-        label = `${name} Participants`
-      }
-      d.push({
-        label: label,
-        value: item.name,
-        description: `${item.total_subscribers} subscribers`,
-      })
-    })
-    return d
+    return (data || []).map((item) => ({
+      label: getEmailGroupLabel(item),
+      value: item.name,
+      description: `${item.total_subscribers} subscribers`,
+    }))
   },
 })
 
@@ -200,6 +189,13 @@ watch(
   },
   { deep: true },
 )
+
+// CreateCampaignDrawer/ManageCampaignDrawer stay mounted across opens, so the
+// email-group list fetched once on mount goes stale if a new group is created
+// in between. Parents call this on open to pick up anything new.
+defineExpose({
+  reload: () => emailGroups.reload(),
+})
 
 const validateFile = (fileObject) => {
   const validTypes = [

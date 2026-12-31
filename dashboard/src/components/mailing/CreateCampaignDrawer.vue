@@ -3,6 +3,7 @@
     <div class="h-full space-y-4">
       <p class="-mt-4 text-sm text-ink-gray-5">Create email campaigns to be sent to users.</p>
       <EmailFormTemplate
+        ref="emailFormRef"
         :model-value="data"
         :event="event"
         :chapter="chapter"
@@ -55,11 +56,13 @@ const emptyData = () => ({
 })
 
 const data = reactive(emptyData())
+const emailFormRef = ref(null)
 
 watch(open, (isOpen) => {
   if (isOpen) {
     Object.assign(data, emptyData())
     errorMessages.value = ''
+    emailFormRef.value?.reload()
   }
 })
 

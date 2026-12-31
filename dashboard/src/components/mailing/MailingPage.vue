@@ -1,11 +1,13 @@
 <template>
-  <div v-if="document.doc" class="px-4 py-8 md:p-8 w-full z-0 min-h-screen">
+  <div v-if="document.doc" class="z-0 min-h-screen w-full px-4 py-8 md:p-8">
     <component :is="headerComponent" v-bind="headerProps" />
     <div class="prose my-4">
       <p class="text-base text-ink-gray-5">{{ infoText }}</p>
     </div>
     <hr />
-    <div class="flex flex-col gap-2 mt-2">
+    <EmailGroupsPanel v-bind="campaignProps" class="mt-2" />
+    <hr class="mt-4" />
+    <div class="mt-2 flex flex-col gap-2">
       <div class="prose">
         <h3>Campaigns</h3>
       </div>
@@ -38,13 +40,15 @@
 </template>
 
 <script setup>
-import { createDocumentResource, createResource, LoadingText } from 'frappe-ui'
-import { useRoute } from 'vue-router'
-import { ref, reactive, watch, computed } from 'vue'
-import CreateCampaignDrawer from '@/components/mailing/CreateCampaignDrawer.vue'
-import CampaignList from '@/components/mailing/CampaignList.vue'
-import ManageCampaignDrawer from '@/components/mailing/ManageCampaignDrawer.vue'
 import { IconPlus } from '@tabler/icons-vue'
+import { createDocumentResource, createResource, LoadingText } from 'frappe-ui'
+import { ref, reactive, watch, computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+import CampaignList from '@/components/mailing/CampaignList.vue'
+import CreateCampaignDrawer from '@/components/mailing/CreateCampaignDrawer.vue'
+import EmailGroupsPanel from '@/components/mailing/EmailGroupsPanel.vue'
+import ManageCampaignDrawer from '@/components/mailing/ManageCampaignDrawer.vue'
 
 const props = defineProps({
   doctype: {

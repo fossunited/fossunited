@@ -5,6 +5,22 @@ export const MESSAGE_FIELDS = {
   HTML: 'message_html',
 }
 
+// Email Group rows from get_email_groups: the fixed, auto-created groups
+// (Event Participants, CFP Proposers, ...) use group_type as their display
+// name; organiser-made custom groups are all group_type "Other", so their
+// own title is the only readable label for those.
+export const getEmailGroupLabel = (item) => {
+  let label = item.group_type === 'Other' ? item.title : item.group_type
+
+  // For localhost groups, extract status from title
+  if (item.name && item.name.endsWith('-Localhost')) {
+    const name = item.name.replace(/-[^-]+-Localhost$/, '')
+    label = `${name} Participants`
+  }
+
+  return label
+}
+
 export const validateCampaignFields = (data) => {
   let errors = []
 
