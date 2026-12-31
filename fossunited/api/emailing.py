@@ -506,7 +506,7 @@ def get_email_groups(
     email_groups = frappe.db.get_all(
         EMAIL_GROUP,
         filters,
-        ["total_subscribers", "group_type", "name"],
+        ["total_subscribers", "group_type", "title", "name"],
     )
 
     return email_groups

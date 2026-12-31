@@ -151,7 +151,7 @@ const emailGroups = createResource({
   transform(data) {
     let d = []
     ;(data || []).forEach((item) => {
-      let label = item.group_type
+      let label = item.group_type === 'Other' ? item.title : item.group_type
 
       // For localhost groups, extract status from title
       if (item.name && item.name.endsWith('-Localhost')) {
