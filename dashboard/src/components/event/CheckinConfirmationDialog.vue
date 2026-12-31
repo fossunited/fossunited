@@ -5,8 +5,7 @@
       <div class="flex flex-col py-2">
         <p class="text-base">
           Are you sure you want to check in
-          <span class="font-semibold">{{ selectedAttendee.full_name }}</span
-          >?
+          <span class="font-semibold">{{ selectedAttendee.full_name }}</span>?
         </p>
         <div class="my-2 rounded-1 bg-surface-gray-1 p-2 font-mono text-base">
           <p class="text-base-medium leading-6 text-ink-gray-9">
@@ -56,6 +55,7 @@
               }"
             >
               {{ formatCheckinLog(log.check_in_time) }}
+              <template v-if="log.checked_in_by">by {{ log.checked_in_by }}</template>
             </li>
           </ul>
         </div>

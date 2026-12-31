@@ -1,14 +1,10 @@
 <template>
-  <Dialog
-    v-model:open="showDialog"
-    class="z-50"
-    title="Manage Attendee"
-  >
+  <Dialog v-model:open="showDialog" class="z-50" title="Manage Attendee">
     <template v-if="selectedAttendee">
       <div class="flex flex-col gap-4">
         <div class="space-y-2">
           <div class="text-sm-medium uppercase">Details</div>
-          <div class="bg-surface-gray-1 text-sm p-2 rounded-1 font-mono">
+          <div class="rounded-1 bg-surface-gray-1 p-2 font-mono text-sm">
             <p class="leading-5">
               Name: {{ selectedAttendee.full_name }}
               <br />
@@ -34,7 +30,7 @@
                 </span>
               </span>
             </p>
-            <div class="border-b-2 border-dashed border-gray-600 my-3"></div>
+            <div class="my-3 border-b-2 border-dashed border-gray-600"></div>
             <div class="flex flex-col gap-2">
               <div class="text-sm-medium uppercase">Check-ins</div>
               <div
@@ -45,13 +41,14 @@
                 <span>-></span>
                 <span>
                   {{ dayjs(data.check_in_time).format('DD MMM YYYY, h:mm A') }}
+                  <template v-if="data.checked_in_by">by {{ data.checked_in_by }}</template>
                 </span>
               </div>
             </div>
           </div>
           <Button
             v-if="isCheckedInToday(selectedAttendee)"
-            class="!text-sm border-outline-orange-1 hover:border-orange-400 text-ink-amber-6"
+            class="border-outline-orange-1 !text-sm text-ink-amber-6 hover:border-orange-400"
             :icon-left="IconAlertTriangle"
             label="Undo Check-In for Today"
             size="sm"
@@ -62,7 +59,7 @@
         <div v-if="selectedAttendee.wants_tshirt && !selectedAttendee.tshirt_delivered">
           <hr class="mb-4" />
           <div class="text-sm-medium uppercase">Assign T-shirt</div>
-          <p class="text-sm leading-5 mt-1">
+          <p class="mt-1 text-sm leading-5">
             <span class="text-ink-amber-6">Pending</span> T-shirt assignment.
             <br />
             Click the button below when you have assigned a T-shirt to the attendee.
@@ -84,10 +81,10 @@
 
 <!-- eslint-disable vue/no-mutating-props -->
 <script setup>
-import { defineProps, defineModel, inject } from 'vue'
-import { Dialog, createResource } from 'frappe-ui'
 import { IconAlertTriangle } from '@tabler/icons-vue'
 import dayjs from 'dayjs'
+import { Dialog, createResource } from 'frappe-ui'
+import { defineProps, defineModel, inject } from 'vue'
 
 const props = defineProps({
   attendees: {
