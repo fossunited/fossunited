@@ -13,6 +13,87 @@ Please find the TLDR reports for each month in blog posts and forum thread:
 
 > Project stats: [git commands before reading code](https://piechowski.io/post/git-commands-before-reading-code/)
 
+## December 2026
+
+The year closes with seven (welcoming 2027?) new contributors in one month, several of them fixing real security and performance gaps on their first pull request. The schedule editor gained support for speakers without a linked proposal and for one talk spanning multiple slots, and a regression from November's schedule rebuild (the missing Show Schedule toggle) is fixed.
+
+### Code of Conduct Enforcement
+
+- [#1945](https://github.com/fossunited/fossunited/pull/1945) **CoC Violation** gains an _Applies To_ field, so a ban can be scoped to specific forms (for example, blocked from CFP but still allowed to RSVP) instead of applying everywhere. Leaving it empty keeps the old all-forms behaviour. A Warn still alerts the team regardless of scope.
+
+### Schedule
+
+- [#1990](https://github.com/fossunited/fossunited/pull/1990) Schedule rows can now carry speaker details directly, for invited or special talks with no CFP proposal: an add/edit form collects name, photo and social link, stored in the row's existing speakers field, and shown on the public page, agenda card, search and downloads with no other change needed.
+  The same proposal can now be linked to more than one schedule slot, for a session split across a break. Schedule times now sort and compare correctly regardless of how Frappe formats the hour. Closes a gap where a case-variant doctype name could bypass the _Show Schedule_ gate, and escapes schedule titles, speaker names and photo URLs on the public agenda card, which were being printed unescaped into HTML.
+- [#1988](https://github.com/fossunited/fossunited/pull/1988) Restores the _Show Schedule_ toggle that [#1936](https://github.com/fossunited/fossunited/pull/1936) removed from the dashboard in November, and makes the gate itself server-side: the schedule API and downloads now return nothing while the toggle is off, instead of relying on the frontend to hide an already-served schedule. The public schedule page shows a plain "not available" message instead of empty selectors.
+- [#1984](https://github.com/fossunited/fossunited/pull/1984) The event description in a downloaded calendar (.ics) file is now escaped. Contribution from **Aditya Verma**.
+
+### Security & Privacy
+
+- [#1989](https://github.com/fossunited/fossunited/pull/1989) The public, guest-callable CFP lookup used by the talk submission page was returning every reviewer's name and email, and the organiser's account email, including inside custom-question rows. Both are now stripped before the response goes out. Contribution from **Hari**.
+- [#1970](https://github.com/fossunited/fossunited/pull/1970) Check-in and t-shirt-delivery updates now confirm a ticket actually belongs to the event making the request, closing a gap that let a ticket from one event be modified through another event's check-in flow. Contribution from **Saankhya**.
+- [#1979](https://github.com/fossunited/fossunited/pull/1979) Amounts sent to Razorpay are now rounded to the nearest paisa; a floating-point amount like 1998.9999999999998 was previously sent as-is, which could undercharge a refund by a paisa. Razorpay also now requires both its key ID and secret to be configured together, instead of silently misbehaving with only one set. Contribution from **Aditya Verma**.
+
+### Performance
+
+- [#1980](https://github.com/fossunited/fossunited/pull/1980) The CFP reviewer list ran about eight queries per event; it now fetches CFPs, chapters and counts for every event in one batch. Contribution from **Aditya Verma**.
+- [#1976](https://github.com/fossunited/fossunited/pull/1976) The ticket check-in list ran one query per ticket, around 2,500 queries for a 2,500-ticket event; check-ins are now fetched together and grouped by ticket. Contribution from **Aditya Verma**.
+
+### Tickets & Payments
+
+- [#1974](https://github.com/fossunited/fossunited/pull/1974) `get_states` now serves a fixed list of states and union territories with corrected names, instead of computing one on each call. Contribution from **Tejesh**.
+- [#1975](https://github.com/fossunited/fossunited/pull/1975) Profile photo and cover image upload errors now state the actual 5 MB limit; the message previously said 10 MB. Credits: Aditya Verma.
+
+### Profile & Team
+
+- [#1968](https://github.com/fossunited/fossunited/pull/1968) Username sync is now skipped when a profile already exists, fixing a failure when a deleted user's email is reused for a new account. Contribution from **Beehtrix**.
+- [#1962](https://github.com/fossunited/fossunited/pull/1962) The Team page now shows only current Governing Board and Foundation staff; past volunteers and former Governing Board members are no longer listed, since that history already lives in past blog posts and forum announcements.
+
+### CFP & RSVP
+
+- [#1957](https://github.com/fossunited/fossunited/pull/1957) The CFP dashboard now nudges an organiser with a banner when a submission deadline is pushed forward but the form's status is not switched back to live, a state an organiser could otherwise leave unnoticed.
+- [#1964](https://github.com/fossunited/fossunited/pull/1964) A closed RSVP form now shows a proper closed message instead of a 404, controlled by a deadline and an explicit closed checkbox rather than unpublishing the page.
+- [#1963](https://github.com/fossunited/fossunited/pull/1963) Likes on proposals removed, across the CFP page, dashboard and API.
+
+### Chapters & Localhosts
+
+- [#1944](https://github.com/fossunited/fossunited/pull/1944) A hackathon localhost can now be linked to its chapter, treating the chapter as the localhost's own community. First contribution from **AK**.
+
+### Web Forms & Blog
+
+- [#1972](https://github.com/fossunited/fossunited/pull/1972) Multi-page web forms now show Frappe's own step progress indicator.
+- [#1969](https://github.com/fossunited/fossunited/pull/1969) Removed the Quill editor's default 4em left padding on blog post list items, which looked disproportionate on mobile.
+
+Also we've self-hosted [LiberaForms](https://liberaforms.org/en/) which fit our taste, and serves it purpose perfectly, we've started using it for FOSS hack 2027 forms and is open for community to make use as well.
+
+### Mailing
+
+- [#1986](https://github.com/fossunited/fossunited/pull/1986) Email campaigns can now be written in Markdown or HTML.
+- [#1994](https://github.com/fossunited/fossunited/pull/1994) Allow organisers to create custom email group based on their event's RSVP/CFP/Ticket responses, so they can send personalized emails based on those belonging groups.
+
+### Build
+
+- [#1960](https://github.com/fossunited/fossunited/pull/1960) Fixed a relative path in the JS bundle that only broke outside the usual bench directory layout.
+
+### Documentation
+
+- [#1991](https://github.com/fossunited/fossunited/pull/1991) AI usage policy added for hackathon participants: disclosure requirements and guidance on what kinds of work AI tools may assist with. Credits: Siddharth Shivkumar.
+- [#1993](https://github.com/fossunited/fossunited/pull/1993) Typos fixed across docs, UI strings and comments. Contribution from **Ash**.
+
+---
+
+### Contributor Spotlight
+
+- **Aditya Verma** :: six first-time PRs in one month, covering ICS escaping, Razorpay rounding, reviewer-list and check-in performance, the upload-limit message, and a flaky RSS test ([#1984](https://github.com/fossunited/fossunited/pull/1984), [#1979](https://github.com/fossunited/fossunited/pull/1979), [#1980](https://github.com/fossunited/fossunited/pull/1980), [#1976](https://github.com/fossunited/fossunited/pull/1976), [#1975](https://github.com/fossunited/fossunited/pull/1975), [#1985](https://github.com/fossunited/fossunited/pull/1985))
+- **Hari** :: stripped reviewer and organiser PII from a public, guest-callable API ([#1989](https://github.com/fossunited/fossunited/pull/1989))
+- **Saankhya** :: closed a cross-event ticket check-in gap ([#1970](https://github.com/fossunited/fossunited/pull/1970))
+- **Tejesh** :: corrected state/UT names served to ticket buyers ([#1974](https://github.com/fossunited/fossunited/pull/1974))
+- **Beehtrix** :: fixed username sync for a recreated user ([#1968](https://github.com/fossunited/fossunited/pull/1968))
+- **AK** :: linked hackathon localhosts to their chapter ([#1944](https://github.com/fossunited/fossunited/pull/1944))
+- **Ash** :: typo sweep across docs and UI strings ([#1993](https://github.com/fossunited/fossunited/pull/1993))
+
+---
+
 ## November 2026
 
 November's biggest addition is a Code of Conduct enforcement system: a ban/warn list that CFP submissions and RSVPs are now checked against. Alongside it, chapters and events now separate "staff" (current team members, resolved by date) from organisers/volunteers, a permission gap that let any Chapter Team Member edit any chapter was closed, and the blog and web form pages were rebuilt on the v3 design scheme.
