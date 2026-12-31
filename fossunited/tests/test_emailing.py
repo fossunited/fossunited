@@ -4,6 +4,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from fossunited.api.emailing import (
     add_to_email_group,
+    check_newsletter_permission,
     create_email_group,
     create_newsletter_campaign,
     get_campaign_detail,
@@ -183,6 +184,21 @@ class TestEmailing(FrappeTestCase):
             )
 
         self.assertTrue(any(g.name for g in groups))
+
+    def test_check_newsletter_permission_rejects_chapter_reference_mismatch(self):
+        """A real member of self.chapter must not pass permission for a
+        reference_document that actually belongs to a different chapter, by
+        claiming self.chapter as the `chapter` argument."""
+        other_chapter = FOSSChapterFactory.create()
+        other_event = FOSSChapterEventFactory.create(chapter=other_chapter.name)
+
+        with self.set_user(self.core_team_user.name):
+            with self.assertRaises(frappe.PermissionError):
+                check_newsletter_permission(
+                    document_type=other_event.doctype,
+                    reference_document=other_event.name,
+                    chapter=self.chapter.name,
+                )
 
     def test_create_newsletter_campaign_rejects_foreign_email_group(self):
         foreign_group = self._create_foreign_email_group()

@@ -938,6 +938,21 @@ def check_newsletter_permission(document_type, reference_document, chapter):
     if not chapter:
         frappe.throw(_("Cannot determine chapter for permission check"), frappe.PermissionError)
 
+    # chapter is caller-supplied, separately from reference_document -- without this,
+    # a real member of Chapter A could pass chapter="Chapter A" (passes membership
+    # below) alongside a reference_document that actually belongs to Chapter B, and
+    # reach that other chapter's data. Confirm chapter actually owns reference_document.
+    if reference_document:
+        actual_chapter = (
+            reference_document
+            if document_type == CHAPTER
+            else frappe.db.get_value(document_type, reference_document, "chapter")
+        )
+        if actual_chapter and actual_chapter != chapter:
+            frappe.throw(
+                _("This chapter does not match the reference document."), frappe.PermissionError
+            )
+
     if not check_if_chapter_member(chapter, user):
         frappe.throw(
             _("You are not authorized to create newsletters for this chapter"),
