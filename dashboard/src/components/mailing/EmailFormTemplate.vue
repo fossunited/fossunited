@@ -40,12 +40,12 @@
           :model-value="data.message"
           @update:model-value="($event) => (data.message = $event)"
         />
-        <Textarea
+        <MarkdownFormControl
           v-else
           :key="contentType"
           v-model="data[MESSAGE_FIELDS[contentType]]"
+          :format="contentType === 'HTML' ? 'html' : 'markdown'"
           :disabled="data.status == 'Sent'"
-          class="[&_textarea]:font-mono"
           label="Message&ast;"
           :rows="14"
           :description="contentHints[contentType]"
@@ -109,16 +109,10 @@
 </template>
 <script setup>
 import { IconPlus, IconFile } from '@tabler/icons-vue'
-import {
-  FormControl,
-  FileUploader,
-  createResource,
-  MultiSelect,
-  Select,
-  Textarea,
-} from 'frappe-ui'
-import { computed, reactive, ref, watch } from 'vue'
+import { FormControl, FileUploader, createResource, MultiSelect, Select } from 'frappe-ui'
+import { computed, watch } from 'vue'
 
+import MarkdownFormControl from '@/components/ui/MarkdownFormControl.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
 import { getEmailGroupLabel, MESSAGE_FIELDS } from '@/helpers/emailing'
 import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
