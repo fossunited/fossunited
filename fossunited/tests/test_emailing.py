@@ -5,8 +5,10 @@ from frappe.tests.utils import FrappeTestCase
 from fossunited.api.emailing import (
     add_to_email_group,
     check_newsletter_permission,
+    create_custom_email_group,
     create_email_group,
     create_newsletter_campaign,
+    delete_email_group,
     get_campaign_detail,
     get_email_groups,
     remove_from_email_group,
@@ -19,6 +21,10 @@ from fossunited.tests.factories.foss_chapter_event_factory import (
     FOSSChapterEventFactory,
 )
 from fossunited.tests.factories.foss_chapter_factory import FOSSChapterFactory
+from fossunited.tests.factories.foss_event_cfp_submission_factory import (
+    FOSSEventCFPFactory,
+    FOSSEventCFPSubmissionFactory,
+)
 from fossunited.tests.factories.user_factory import UserFactory
 
 fake = Faker()
@@ -332,3 +338,127 @@ class TestEmailing(FrappeTestCase):
         self.assertEqual(self.newsletter.sender_name, original_sender_name)
         self.assertEqual(self.newsletter.sender_email, original_sender_email)
         self.assertEqual(self.newsletter.subject, "Updated subject")
+
+
+class TestCustomEmailGroup(FrappeTestCase):
+    def setUp(self):
+        self.core_team_user = UserFactory.create("with_foss_website_user_role")
+        self.chapter = FOSSChapterFactory.create(
+            "with_members", members=[self.core_team_user.name]
+        )
+        self.event = FOSSChapterEventFactory.create(chapter=self.chapter.name)
+
+    def _create_submission(self, **overrides):
+        cfp = FOSSEventCFPFactory.create(event=self.event.name)
+        return FOSSEventCFPSubmissionFactory.create(linked_cfp=cfp.name, **overrides)
+
+    def test_create_custom_email_group_builds_group_from_filtered_records(self):
+        submission = self._create_submission()
+
+        with self.set_user(self.core_team_user.name):
+            result = create_custom_email_group(
+                reference_document=self.event.name,
+                chapter=self.chapter.name,
+                title="Workshop Speakers",
+                source="CFP Submission",
+                filters={"status": "Review Pending"},
+            )
+
+        self.assertEqual(result["total_subscribers"], 1)
+        group = frappe.get_doc(EMAIL_GROUP, result["name"])
+        self.assertEqual(group.title, f"Workshop Speakers-{self.event.name}-Event")
+        self.assertEqual(group.group_type, "Other")
+        self.assertTrue(
+            frappe.db.exists(
+                "Email Group Member",
+                {"email_group": group.name, "email": submission.speakers[0].email},
+            )
+        )
+
+    def test_create_custom_email_group_rejects_unknown_filter_field(self):
+        self._create_submission()
+
+        with self.set_user(self.core_team_user.name):
+            with self.assertRaises(frappe.ValidationError):
+                create_custom_email_group(
+                    reference_document=self.event.name,
+                    chapter=self.chapter.name,
+                    title="Workshop Speakers",
+                    source="CFP Submission",
+                    filters={"bogus_field": "x"},
+                )
+
+    def test_create_custom_email_group_raises_when_no_records_match(self):
+        self._create_submission()
+
+        with self.set_user(self.core_team_user.name):
+            with self.assertRaises(frappe.ValidationError):
+                create_custom_email_group(
+                    reference_document=self.event.name,
+                    chapter=self.chapter.name,
+                    title="Workshop Speakers",
+                    source="CFP Submission",
+                    filters={"status": "Approved"},
+                )
+
+    def test_create_custom_email_group_rejects_non_member(self):
+        self._create_submission()
+        outsider = UserFactory.create("with_foss_website_user_role")
+
+        with self.set_user(outsider.name):
+            with self.assertRaises(frappe.PermissionError):
+                create_custom_email_group(
+                    reference_document=self.event.name,
+                    chapter=self.chapter.name,
+                    title="Workshop Speakers",
+                    source="CFP Submission",
+                    filters={"status": "Review Pending"},
+                )
+
+    def test_delete_email_group_removes_custom_group(self):
+        self._create_submission()
+        with self.set_user(self.core_team_user.name):
+            result = create_custom_email_group(
+                reference_document=self.event.name,
+                chapter=self.chapter.name,
+                title="Workshop Speakers",
+                source="CFP Submission",
+                filters={"status": "Review Pending"},
+            )
+            delete_email_group(email_group=result["name"])
+
+        self.assertFalse(frappe.db.exists(EMAIL_GROUP, result["name"]))
+
+    def test_delete_email_group_rejects_non_custom_group(self):
+        with self.set_user(self.core_team_user.name):
+            group = frappe.get_doc(
+                EMAIL_GROUP,
+                {
+                    "reference_document": self.event.name,
+                    "document_type": self.event.doctype,
+                    "group_type": "Event Participants",
+                },
+            )
+
+            with self.assertRaises(frappe.PermissionError):
+                delete_email_group(email_group=group.name)
+
+        self.assertTrue(frappe.db.exists(EMAIL_GROUP, group.name))
+
+    def test_delete_email_group_rejects_non_member(self):
+        self._create_submission()
+        with self.set_user(self.core_team_user.name):
+            result = create_custom_email_group(
+                reference_document=self.event.name,
+                chapter=self.chapter.name,
+                title="Workshop Speakers",
+                source="CFP Submission",
+                filters={"status": "Review Pending"},
+            )
+
+        outsider = UserFactory.create("with_foss_website_user_role")
+        with self.set_user(outsider.name):
+            with self.assertRaises(frappe.PermissionError):
+                delete_email_group(email_group=result["name"])
+
+        self.assertTrue(frappe.db.exists(EMAIL_GROUP, result["name"]))
