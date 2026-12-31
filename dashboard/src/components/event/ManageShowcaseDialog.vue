@@ -1,31 +1,28 @@
 <template>
-  <Dialog
-    v-model:open="show"
-    :title="isNew ? 'Add Project Showcase' : 'Manage Project Showcases'"
-  >
-      <div class="flex flex-col gap-3">
-        <FormControl v-model="showcase.showcase_name" label="Showcase Name" required />
-        <FormControl
-          v-model="showcase.link"
-          label="Website Link"
-          type="url"
-          required
-          @blur="showcase.link = ensureHttpsPrefix(showcase.link)"
-        >
-          <template #prefix>
-            <IconLink class="w-4" />
-          </template>
-        </FormControl>
-        <FormControl
-          v-model="showcase.description"
-          label="Showcase Description"
-          :type="'textarea'"
-        />
-        <FileUploaderArea v-model="showcase.image" label="Community Logo" />
-        <ErrorMessage :message="errorMessages" class="text-sm -mb-4" />
-      </div>
+  <Dialog v-model:open="show" :title="isNew ? 'Add Project Showcase' : 'Manage Project Showcases'">
+    <div class="flex flex-col gap-3">
+      <FormControl v-model="showcase.showcase_name" label="Showcase Name" required />
+      <FormControl
+        v-model="showcase.link"
+        label="Website Link"
+        type="url"
+        required
+        @blur="showcase.link = ensureHttpsPrefix(showcase.link)"
+      >
+        <template #prefix>
+          <IconLink class="w-4" />
+        </template>
+      </FormControl>
+      <FormControl
+        v-model="showcase.description"
+        label="Showcase Description"
+        :type="'textarea'"
+      />
+      <FileUploaderArea v-model="showcase.image" label="Community Logo" />
+      <ErrorMessage :message="errorMessages" class="-mb-4 text-sm" />
+    </div>
     <template #actions>
-      <div class="grid grid-flow-col w-full">
+      <div class="grid w-full grid-flow-col">
         <Button v-if="isNew" label="Add" variant="solid" @click="addShowcase" />
         <Button v-else label="Update" variant="solid" @click="handleShowcaseUpdate" />
       </div>
@@ -33,12 +30,13 @@
   </Dialog>
 </template>
 <script setup>
-import { toast } from 'vue-sonner'
-import { inject, ref } from 'vue'
-import { Dialog, FormControl, ErrorMessage, createResource } from 'frappe-ui'
 import { IconLink } from '@tabler/icons-vue'
+import { Dialog, FormControl, ErrorMessage, createResource } from 'frappe-ui'
+import { inject, ref } from 'vue'
+import { toast } from 'vue-sonner'
+
 import FileUploaderArea from '@/components/ui/FileUploaderArea.vue'
-import { ensureHttpsPrefix } from '@/helpers/utils'
+import { ensureHttpsPrefix, showError } from '@/helpers/utils'
 
 const event = inject('event')
 const errorMessages = ref('')
@@ -88,7 +86,7 @@ const addShowcase = () => {
       toast.success('Project Showcase Added Successfully!')
     })
     .catch((err) => {
-      toast.error(err)
+      showError(err, 'Failed to add project showcase')
       errorMessages.value = err
     })
 }
@@ -124,7 +122,7 @@ const handleShowcaseUpdate = () => {
     },
     onError(err) {
       errorMessages.value = err
-      toast.error(err)
+      showError(err, 'Failed to update project showcase')
     },
     auto: true,
   })

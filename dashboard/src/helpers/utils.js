@@ -136,8 +136,10 @@ export function getFriendlyError(error) {
 
   const status = error?.response?.status ?? error?.status
   const excType = error?.exc_type
+  // frappe-ui fills in 'Internal Server Error' when the server sent no message
+  const rawMessage = Array.isArray(error?.messages) ? error.messages[0] : null
   const serverMessage =
-    Array.isArray(error?.messages) && error.messages.length ? htmlToText(error.messages[0]) : null
+    rawMessage && rawMessage !== 'Internal Server Error' ? htmlToText(String(rawMessage)) : null
 
   if (excType === 'RateLimitExceededError' || status === 429) {
     // Frappe's own rate-limit message doesn't say how long, so we always
@@ -183,7 +185,7 @@ export function getFriendlyError(error) {
  */
 export function showError(error, fallback = 'An error occurred') {
   const { message } = getFriendlyError(error)
-  const displayMessage = `${fallback}: ${message}`
+  const displayMessage = `${fallback.replace(/[.!]+$/, '')}: ${message}`
 
   console.error('API Error:', error)
 

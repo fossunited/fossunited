@@ -1,13 +1,13 @@
 <template>
-  <div v-if="event.doc" class="px-4 py-8 md:p-8 w-full z-0 min-h-screen">
+  <div v-if="event.doc" class="z-0 min-h-screen w-full px-4 py-8 md:p-8">
     <EventHeader :event="event.doc" />
 
-    <div class="flex flex-col mt-4 gap-3 w-fit">
+    <div class="mt-4 flex w-fit flex-col gap-3">
       <div class="text-base text-ink-gray-5">Manage volunteers of the event.</div>
       <Button
+        v-if="isCoreTeam()"
         class="w-fit"
         label="Add Volunteer"
-        v-if="isCoreTeam()"
         :icon-left="IconPlus"
         size="md"
         @click="showAddmodal = true"
@@ -17,11 +17,7 @@
     <!-- VOLUNTEERS GRID -->
     <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       <Card v-for="member in event.doc.event_members" :key="member.name" :title="member.full_name">
-        <template v-if="member.email != session.user && isCoreTeam()" #actions>
-          <Button label="Edit" @click="handleEditmodal(member)" />
-          <Button theme="red" label="Remove" @click="handleRemoveModal(member)" />
-        </template>
-        <template v-if="member.email === session.user" #actions>
+        <template v-if="member.email === session.user || isCoreTeam()" #actions>
           <Button label="Edit" @click="handleEditmodal(member)" />
           <Button theme="red" label="Remove" @click="handleRemoveModal(member)" />
         </template>
@@ -31,7 +27,7 @@
             <Badge
               class="w-fit"
               :label="member.role"
-			  :theme="member.role === 'Core Team Member' ? 'blue' : 'gray'"
+              :theme="member.role === 'Core Team Member' ? 'blue' : 'gray'"
               size="md"
             />
           </div>
@@ -73,7 +69,7 @@
         class="z-50"
         :event="event"
         :member="selectedMember"
-        :isCoreTeam="isCoreTeam()"
+        :is-core-team="isCoreTeam()"
         @update:edit-member="editNewMember"
         @close-dialog="showEditmodal = false"
       />
@@ -91,14 +87,16 @@
   </div>
 </template>
 <script setup>
-import Card from '@/components/ui/Card.vue'
-import EventHeader from '@/components/EventHeader.vue'
+import { IconPlus } from '@tabler/icons-vue'
+import { createDocumentResource, Badge, Dialog } from 'frappe-ui'
+import { ref, inject } from 'vue'
+import { useRoute } from 'vue-router'
+
 import AddMemberDialog from '@/components/chapter/AddMember.vue'
 import EditMemberDialog from '@/components/chapter/EditMember.vue'
-import { createDocumentResource, Badge, Dialog } from 'frappe-ui'
-import { useRoute } from 'vue-router'
-import { ref, inject } from 'vue'
-import { IconPlus } from '@tabler/icons-vue'
+import EventHeader from '@/components/EventHeader.vue'
+import Card from '@/components/ui/Card.vue'
+import { showError } from '@/helpers/utils'
 const session = inject('$session')
 
 const route = useRoute()
@@ -123,6 +121,12 @@ const handleEditmodal = (member) => {
   selectedMember.value = member
 }
 
+const saveMembers = (members) => {
+  event.setValue
+    .submit({ event_members: members })
+    .catch((err) => showError(err, 'Failed to update volunteers'))
+}
+
 const editNewMember = (member, role) => {
   showEditmodal.value = false
   let updatedMembers = event.doc.event_members
@@ -132,9 +136,7 @@ const editNewMember = (member, role) => {
     }
     m.idx = idx + 1
   })
-  event.setValue.submit({
-    event_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
 }
 
 const addNewMember = (newMembers, role) => {
@@ -147,9 +149,7 @@ const addNewMember = (newMembers, role) => {
       }
     }),
   )
-  event.setValue.submit({
-    event_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
   showAddmodal.value = false
 }
 
@@ -165,8 +165,6 @@ const removeMember = (member) => {
   updatedMembers.forEach((m, idx) => {
     m.idx = idx + 1
   })
-  event.setValue.submit({
-    event_members: updatedMembers,
-  })
+  saveMembers(updatedMembers)
 }
 </script>

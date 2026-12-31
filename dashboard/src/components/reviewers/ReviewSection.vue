@@ -8,12 +8,12 @@
       message="You have not reviewed this submission yet!"
     >
       <template #prefix>
-        <IconAlertTriangle class="w-4 h-4" />
+        <IconAlertTriangle class="h-4 w-4" />
       </template>
     </MessageBanner>
     <MessageBanner v-else variant="info" message="You have already reviewed this submission!">
       <template #prefix>
-        <IconChecks class="w-4 h-4" />
+        <IconChecks class="h-4 w-4" />
       </template>
     </MessageBanner>
 
@@ -28,21 +28,17 @@
 
     <!-- Review List -->
     <div class="flex flex-col">
-      <div
-        v-for="(review, index) in sortedReviews"
-        :key="review.name"
-        class="flex flex-col gap-1 my-2"
-      >
-        <div v-if="isReviewOwner(review)" class="p-4 border rounded-4 flex flex-col gap-2">
+      <div v-for="review in sortedReviews" :key="review.name" class="my-2 flex flex-col gap-1">
+        <div v-if="isReviewOwner(review)" class="flex flex-col gap-2 rounded-4 border p-4">
           <div class="flex items-center gap-2">
             <h5 class="text-base-semibold">Your Review</h5>
             <IconStar
               v-if="review.must_have"
-              class="w-4 h-4 text-yellow-500"
+              class="h-4 w-4 text-yellow-500"
               fill="currentColor"
             />
           </div>
-          <div class="flex justify-between items-center gap-4">
+          <div class="flex items-center justify-between gap-4">
             <div
               v-if="review.remarks"
               class="prose prose-sm max-w-full"
@@ -59,32 +55,29 @@
             :label="getLabel(review.to_approve)"
             :theme="getTheme(review.to_approve)"
           />
-          <p
-            v-if="review.private_comment"
-            class="text-sm text-ink-gray-7 whitespace-pre-wrap"
-          >
+          <p v-if="review.private_comment" class="whitespace-pre-wrap text-sm text-ink-gray-7">
             {{ review.private_comment }}
           </p>
         </div>
         <div
           v-else-if="review.private_comment"
-          class="p-4 border rounded-4 flex flex-col gap-2 bg-surface-gray-1"
+          class="flex flex-col gap-2 rounded-4 border bg-surface-gray-1 p-4"
         >
           <div class="flex items-center gap-2">
             <span class="text-sm-medium text-ink-gray-8">Reviewer {{ review.idx }}</span>
             <IconStar
               v-if="review.must_have"
-              class="w-4 h-4 text-yellow-500"
+              class="h-4 w-4 text-yellow-500"
               fill="currentColor"
             />
             <Badge class="w-fit" label="Private note" theme="gray" />
             <Tooltip
               text="An internal note from this reviewer to organizers and other reviewers. This is not the review comment and is not shown to the proposer."
             >
-              <IconInfoCircle class="w-4 h-4 text-ink-gray-5" />
+              <IconInfoCircle class="h-4 w-4 text-ink-gray-5" />
             </Tooltip>
           </div>
-          <p class="text-sm text-ink-gray-7 whitespace-pre-wrap">
+          <p class="whitespace-pre-wrap text-sm text-ink-gray-7">
             {{ review.private_comment }}
           </p>
         </div>
@@ -93,15 +86,22 @@
   </div>
 </template>
 <script setup>
-import { cleanedHTML } from '@/helpers/utils'
-import { ref, inject, computed } from 'vue'
+import {
+  IconChecks,
+  IconAlertTriangle,
+  IconStar,
+  IconInfoCircle,
+  IconTrash,
+} from '@tabler/icons-vue'
 import { Badge, Tooltip, createResource } from 'frappe-ui'
-import { IconChecks, IconAlertTriangle, IconStar, IconInfoCircle, IconTrash } from '@tabler/icons-vue'
-import { toast } from 'vue-sonner'
-import { defaultSelectedReviewValue } from '@/helpers/reviewer'
+import { ref, inject, computed } from 'vue'
+
 import MessageBanner from '@/components/ui/MessageBanner.vue'
-import ReviewStatsComponent from './ReviewStatsComponent.vue'
+import { defaultSelectedReviewValue } from '@/helpers/reviewer'
+import { cleanedHTML, showError } from '@/helpers/utils'
+
 import ReviewCommentBox from './ReviewCommentBox.vue'
+import ReviewStatsComponent from './ReviewStatsComponent.vue'
 
 const session = inject('$session')
 
@@ -145,7 +145,7 @@ const deleteReview = (reviewId) => {
       submission.fetch()
     },
     onError(err) {
-      toast.error('Failed to delete review', err.message)
+      showError(err, 'Failed to delete review')
     },
   })
 }

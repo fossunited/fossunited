@@ -2,11 +2,11 @@
   <Transition name="slide-up">
     <div
       v-if="hasChanges"
-      class="fixed bottom-0 left-0 right-0 bg-surface-base border-t border-outline-gray-1 shadow-lg p-4 z-50"
+      class="fixed bottom-0 left-0 right-0 z-50 border-t border-outline-gray-1 bg-surface-base p-4 shadow-lg"
       style="height: 56px"
     >
       <div
-        class="max-w-7xl mx-auto grid grid-cols-[1fr_auto_auto] md:grid-cols-3 items-center gap-3 md:gap-4"
+        class="mx-auto grid max-w-7xl grid-cols-[1fr_auto_auto] items-center gap-3 md:grid-cols-3 md:gap-4"
       >
         <div class="text-sm text-ink-gray-5">
           <span class="font-medium">Unsaved changes</span>
@@ -14,14 +14,14 @@
         <Button
           variant="subtle"
           size="md"
-          class="md:w-full md:h-11"
+          class="md:h-11 md:w-full"
           label="Cancel"
           @click="handleCancel"
         />
         <Button
           variant="solid"
           size="md"
-          class="md:w-full md:h-11"
+          class="md:h-11 md:w-full"
           label="Save Changes"
           :loading="isSaving"
           @click="handleSave"
@@ -32,9 +32,11 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
 import { Button } from 'frappe-ui'
+import { ref, computed, watch, nextTick } from 'vue'
 import { toast } from 'vue-sonner'
+
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
   documentResource: {
@@ -101,7 +103,7 @@ const handleCancel = () => {
       emit('cancel')
     })
     .catch((error) => {
-      toast.error('Failed to discard changes ' + error)
+      showError(error, 'Failed to discard changes')
     })
 }
 </script>

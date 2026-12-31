@@ -27,19 +27,20 @@
 
     <template #cell="{ item, column }">
       <Checkbox v-if="column.key === 'wants_tshirt'" :model-value="item" disabled />
-      <div v-else class="text-sm truncate text-wrap">{{ item || '-' }}</div>
+      <div v-else class="truncate text-wrap text-sm">{{ item || '-' }}</div>
     </template>
   </SearchListView>
-  <div v-if="attendeesList.loading" class="w-full h-[220px] flex items-center justify-center">
-    <LoadingIndicator class="w-5 h-5" />
+  <div v-if="attendeesList.loading" class="flex h-[220px] w-full items-center justify-center">
+    <LoadingIndicator class="h-5 w-5" />
   </div>
 </template>
 
 <script setup>
 import { createResource, LoadingIndicator, Checkbox } from 'frappe-ui'
-import { toast } from 'vue-sonner'
-import SearchListView from '@/components/ui/SearchListView.vue'
 import { defineProps, computed } from 'vue'
+
+import SearchListView from '@/components/ui/SearchListView.vue'
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
   event: { type: Object, required: true },
@@ -52,7 +53,7 @@ const attendeesList = createResource({
   },
   auto: true,
   debounce: 500,
-  onError: (e) => toast.error(e.message),
+  onError: (err) => showError(err, 'Failed to load tickets'),
 })
 
 const ticket_form = createResource({

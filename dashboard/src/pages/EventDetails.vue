@@ -300,7 +300,7 @@ import CopyToClipboardButton from '@/components/CopyToClipboardButton.vue'
 import EventHeader from '@/components/EventHeader.vue'
 import FormActionBar from '@/components/FormActionBar.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
-import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
+import { createAbsoluteUrlFromRoute, showError } from '@/helpers/utils'
 
 const route = useRoute()
 const event = createDocumentResource({
@@ -333,7 +333,7 @@ const setDeckLink = (fileUrl) => {
   event.save
     .submit()
     .then(() => toast.success('Deck uploaded successfully'))
-    .catch((error) => toast.error('Failed to save deck link', { description: error.message }))
+    .catch((error) => showError(error, 'Failed to save deck link'))
 }
 
 const getBannerImage = () => {
@@ -344,14 +344,16 @@ const getBannerImage = () => {
 }
 
 const setBannerImage = (file) => {
-  event.setValue.submit({
-    banner_image: file.file_url,
-  })
-  if (file.file_url) {
-    toast.success('Banner image uploaded successfully')
-  } else {
-    toast.info('Banner image removed successfully, will default to chapter banner if set.')
-  }
+  event.setValue
+    .submit({ banner_image: file.file_url })
+    .then(() => {
+      if (file.file_url) {
+        toast.success('Banner image uploaded successfully')
+      } else {
+        toast.info('Banner image removed successfully, will default to chapter banner if set.')
+      }
+    })
+    .catch((err) => showError(err, 'Failed to update banner image'))
 }
 
 const eventTypeOptions = createResource({
@@ -375,9 +377,7 @@ const updateDetails = () => {
       toast.success('Event details updated successfully')
     })
     .catch((error) => {
-      toast.error('Failed to update event details', {
-        description: error.message,
-      })
+      showError(error, 'Failed to update event details')
     })
 }
 
@@ -406,9 +406,7 @@ const togglePublishEvent = async () => {
 
     toast.success(event.doc.is_published ? 'Event published successfully' : 'Event unpublished')
   } catch (err) {
-    toast.error('Failed to update publish status', {
-      description: err.message,
-    })
+    showError(err, 'Failed to update publish status')
   }
 }
 

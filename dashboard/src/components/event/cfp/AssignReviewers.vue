@@ -1,19 +1,22 @@
 <template>
   <div class="flex flex-col gap-2">
     <div class="flex items-center gap-1">
-      <span class="text-xs-medium text-ink-gray-5 uppercase tracking-wide">Assign Reviewers</span>
-      <Tooltip text="Assigning a reviewer sends them an email notification. Use only to notify reviewers to review this proposal." side="right">
+      <span class="text-xs-medium uppercase tracking-wide text-ink-gray-5">Assign Reviewers</span>
+      <Tooltip
+        text="Assigning a reviewer sends them an email notification. Use only to notify reviewers to review this proposal."
+        side="right"
+      >
         <a
           href="https://docs.fossunited.org/event-cfp#assign-reviewers-to-a-proposal"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-ink-gray-4 hover:text-ink-gray-6 leading-none"
+          class="leading-none text-ink-gray-4 hover:text-ink-gray-6"
         >
-          <IconHelpCircle class="w-3.5 h-3.5" />
+          <IconHelpCircle class="h-3.5 w-3.5" />
         </a>
       </Tooltip>
     </div>
-    <div class="flex gap-2 items-start">
+    <div class="flex items-start gap-2">
       <MultiSelect
         :model-value="selectedIds"
         :options="reviewerOptions"
@@ -37,10 +40,12 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { createResource, MultiSelect, Avatar, Button, Tooltip } from 'frappe-ui'
 import { IconHelpCircle } from '@tabler/icons-vue'
+import { createResource, MultiSelect, Avatar, Button, Tooltip } from 'frappe-ui'
+import { ref, computed, watch } from 'vue'
 import { toast } from 'vue-sonner'
+
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
   submissionId: { type: String, required: true },
@@ -69,15 +74,12 @@ const selectedOptions = ref([])
 // read-only view for MultiSelect's modelValue.
 const selectedIds = computed(() => selectedOptions.value.map((option) => option.value))
 
-watch(
-  [() => currentAssignments.data, () => reviewers.data],
-  ([assignments, reviewerList]) => {
-    if (!assignments || !reviewerList) return
-    selectedOptions.value = reviewerList
-      .filter((r) => assignments.includes(r.user))
-      .map((r) => ({ label: r.full_name, value: r.user, user_image: r.user_image }))
-  },
-)
+watch([() => currentAssignments.data, () => reviewers.data], ([assignments, reviewerList]) => {
+  if (!assignments || !reviewerList) return
+  selectedOptions.value = reviewerList
+    .filter((r) => assignments.includes(r.user))
+    .map((r) => ({ label: r.full_name, value: r.user, user_image: r.user_image }))
+})
 
 watch(
   () => props.submissionId,
@@ -87,13 +89,12 @@ watch(
   },
 )
 
-const reviewerOptions = computed(
-  () =>
-    (reviewers.data || []).map((r) => ({
-      label: r.full_name,
-      value: r.user,
-      user_image: r.user_image,
-    })),
+const reviewerOptions = computed(() =>
+  (reviewers.data || []).map((r) => ({
+    label: r.full_name,
+    value: r.user,
+    user_image: r.user_image,
+  })),
 )
 
 const saveResource = createResource({
@@ -111,7 +112,7 @@ const saveResource = createResource({
     })
   },
   onError(err) {
-    toast.error('Failed to update reviewers', { description: err.message })
+    showError(err, 'Failed to update reviewers')
   },
 })
 

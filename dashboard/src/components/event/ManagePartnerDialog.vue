@@ -3,24 +3,24 @@
     v-model:open="show"
     :title="isNew ? 'Add Community Partner' : 'Manage Community Partner'"
   >
-      <div class="flex flex-col gap-3">
-        <FormControl v-model="partner.org_name" label="Community Name" required />
-        <FormControl
-          v-model="partner.link"
-          label="Website Link"
-          type="url"
-          required
-          @blur="partner.link = ensureHttpsPrefix(partner.link)"
-        >
-          <template #prefix>
-            <IconLink class="w-4" />
-          </template>
-        </FormControl>
-        <FileUploaderArea v-model="partner.logo" label="Community Logo" />
-        <ErrorMessage :message="errorMessages" class="text-sm -mb-4" />
-      </div>
+    <div class="flex flex-col gap-3">
+      <FormControl v-model="partner.org_name" label="Community Name" required />
+      <FormControl
+        v-model="partner.link"
+        label="Website Link"
+        type="url"
+        required
+        @blur="partner.link = ensureHttpsPrefix(partner.link)"
+      >
+        <template #prefix>
+          <IconLink class="w-4" />
+        </template>
+      </FormControl>
+      <FileUploaderArea v-model="partner.logo" label="Community Logo" />
+      <ErrorMessage :message="errorMessages" class="-mb-4 text-sm" />
+    </div>
     <template #actions>
-      <div class="grid grid-flow-col w-full">
+      <div class="grid w-full grid-flow-col">
         <Button v-if="isNew" label="Add" variant="solid" @click="addPartner" />
         <Button v-else label="Update" variant="solid" @click="handlePartnerUpdate" />
       </div>
@@ -28,12 +28,13 @@
   </Dialog>
 </template>
 <script setup>
-import { toast } from 'vue-sonner'
-import { inject, ref } from 'vue'
-import { Dialog, FormControl, ErrorMessage, createResource } from 'frappe-ui'
 import { IconLink } from '@tabler/icons-vue'
+import { Dialog, FormControl, ErrorMessage, createResource } from 'frappe-ui'
+import { inject, ref } from 'vue'
+import { toast } from 'vue-sonner'
+
 import FileUploaderArea from '@/components/ui/FileUploaderArea.vue'
-import { ensureHttpsPrefix } from '@/helpers/utils'
+import { ensureHttpsPrefix, showError } from '@/helpers/utils'
 
 const event = inject('event')
 const errorMessages = ref('')
@@ -83,7 +84,7 @@ const addPartner = () => {
       toast.success('Community Partner Added Successfully!')
     })
     .catch((err) => {
-      toast.error(err)
+      showError(err, 'Failed to add partner')
       errorMessages.value = err
     })
 }
@@ -118,7 +119,7 @@ const handlePartnerUpdate = () => {
     },
     onError(err) {
       errorMessages.value = err
-      toast.error(err)
+      showError(err, 'Failed to update partner')
     },
     auto: true,
   })

@@ -59,9 +59,9 @@ import { useStorage } from '@vueuse/core'
 import { createResource, ErrorMessage, Tooltip, Textarea } from 'frappe-ui'
 import { debounce } from 'lodash-es'
 import { ref, inject, watch } from 'vue'
-import { toast } from 'vue-sonner'
 
 import CommentBox from '@/components/ui/CommentBox.vue'
+import { showError } from '@/helpers/utils'
 
 const emits = defineEmits(['add:review', 'update:review'])
 
@@ -165,7 +165,7 @@ const submitReview = () => {
     },
     onError(err) {
       errorMessages.value = err
-      toast.error('Failed to submit review', err.message)
+      showError(err, 'Failed to submit review')
     },
   })
 }
@@ -193,7 +193,7 @@ const editReview = () => {
     },
     onError(err) {
       errorMessages.value = err
-      toast.error('Failed to update review', err.message)
+      showError(err, 'Failed to update review')
     },
   })
 }
@@ -217,7 +217,7 @@ const autoSavePrivateComment = debounce((value) => {
     },
     auto: true,
     onError(err) {
-      toast.error('Failed to save note', err.message)
+      showError(err, 'Failed to save note')
     },
   })
 }, 800)

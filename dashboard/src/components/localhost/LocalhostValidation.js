@@ -1,6 +1,8 @@
+import { createResource } from 'frappe-ui'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { createResource } from 'frappe-ui'
+
+import { getFriendlyError } from '@/helpers/utils'
 
 export function LocalhostValidation(localhostId, redirectRoute = 'MyLocalhosts') {
   const router = useRouter()
@@ -23,7 +25,7 @@ export function LocalhostValidation(localhostId, redirectRoute = 'MyLocalhosts')
       },
       onError(error) {
         isValidated.value = false
-        dialogMessage.value = error.messages
+        dialogMessage.value = getFriendlyError(error).message
         showDialog.value = true
         setTimeout(() => {
           router.push({ name: redirectRoute })

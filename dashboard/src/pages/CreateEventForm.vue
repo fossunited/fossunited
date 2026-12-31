@@ -1,20 +1,20 @@
 <template>
-  <div class="px-4 py-8 md:p-8 w-full z-0 min-h-screen">
-    <div v-if="chapter.doc" class="flex justify-between mt-4">
+  <div class="z-0 min-h-screen w-full px-4 py-8 md:p-8">
+    <div v-if="chapter.doc" class="mt-4 flex justify-between">
       <ChapterHeader :chapter="chapter" />
     </div>
-    <div class="flex flex-col md:flex-row gap-2 justify-between mt-6 pb-2 border-b">
+    <div class="mt-6 flex flex-col justify-between gap-2 border-b pb-2 md:flex-row">
       <div class="prose">
         <h2>Create Event</h2>
       </div>
     </div>
     <div v-if="eventTypeOptions.data">
-      <div class="flex flex-col gap-5 my-6">
+      <div class="my-6 flex flex-col gap-5">
         <div class="space-y-2">
           <div class="prose">
             <h3>Details</h3>
           </div>
-          <div class="my-1 grid sm:grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-6">
+          <div class="my-1 grid gap-x-4 gap-y-6 sm:grid-cols-1 md:grid-cols-2">
             <FormControl
               v-model="temp_event.event_type"
               type="select"
@@ -75,7 +75,7 @@
           <div class="prose">
             <h3>Location</h3>
           </div>
-          <div class="grid sm:grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-6">
+          <div class="grid gap-x-4 gap-y-6 sm:grid-cols-1 md:grid-cols-2">
             <FormControl
               v-model="temp_event.location"
               :type="'text'"
@@ -95,7 +95,7 @@
           <div class="prose">
             <h3>Timeline</h3>
           </div>
-          <div class="grid sm:grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-6">
+          <div class="grid gap-x-4 gap-y-6 sm:grid-cols-1 md:grid-cols-2">
             <FormControl
               v-model="temp_event.event_start_date"
               :type="'datetime-local'"
@@ -111,7 +111,7 @@
           </div>
         </div>
         <ErrorMessage :message="errorMessages" />
-        <div class="grid my-4 justify-items-end grid-cols-1 md:grid-cols-2">
+        <div class="my-4 grid grid-cols-1 justify-items-end md:grid-cols-2">
           <div></div>
           <Button
             label="Create"
@@ -127,6 +127,7 @@
   </div>
 </template>
 <script setup>
+import dayjs from 'dayjs'
 import {
   usePageMeta,
   createDocumentResource,
@@ -138,10 +139,10 @@ import {
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
+
 import ChapterHeader from '@/components/ChapterHeader.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
-import { createAbsoluteUrlFromRoute } from '@/helpers/utils.js'
-import dayjs from 'dayjs'
+import { createAbsoluteUrlFromRoute, showError } from '@/helpers/utils.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -193,8 +194,8 @@ const createEvent = createResource({
     })
   },
   onError(err) {
-    errorMessages.value = err.messages
-    toast.error('Error creating the event.' + err.messages)
+    errorMessages.value = err
+    showError(err, 'Failed to create the event')
   },
 })
 

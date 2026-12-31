@@ -6,40 +6,40 @@
     <HackathonTeamMember :team="team" :hackathon="hackathon.data" />
   </Dialog>
   <Header />
-  <div v-if="hackathon.data" class="w-full p-4 flex items-center justify-center">
-    <div v-if="team.data" class="max-w-screen-xl w-full">
+  <div v-if="hackathon.data" class="flex w-full items-center justify-center p-4">
+    <div v-if="team.data" class="w-full max-w-screen-xl">
       <HackathonHeader :hackathon="hackathon" :show-banner="false" />
       <div
         v-if="inNameEdit"
-        class="flex flex-col gap-4 md:flex-row w-full justify-between md:items-center mb-4"
+        class="mb-4 flex w-full flex-col justify-between gap-4 md:flex-row md:items-center"
       >
         <input
           v-model="newTeamName"
           type="text"
-          class="border-l-0 border-t-0 border-r-0 p-2 pt-4 text-4xl-bold text-ink-gray-9 active:outline-none focus:outline-none"
+          class="text-4xl-bold border-l-0 border-r-0 border-t-0 p-2 pt-4 text-ink-gray-9 focus:outline-none active:outline-none"
         />
-        <div class="grid grid-cols-2 gap-2 w-full md:w-auto">
+        <div class="grid w-full grid-cols-2 gap-2 md:w-auto">
           <Button label="Discard" @click="inNameEdit = false" />
           <Button variant="solid" theme="green" label="Update" @click="updateTeamName" />
         </div>
       </div>
-      <div v-else class="prose mt-4 flex items-top gap-4">
+      <div v-else class="items-top prose mt-4 flex gap-4">
         <h2>{{ team.data.team_name }}</h2>
         <Button :icon="IconEdit" @click="inNameEdit = true" />
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 w-full mb-4 gap-6">
+      <div class="mb-4 grid w-full grid-cols-1 gap-6 md:grid-cols-2">
         <HackathonAttendanceMode :hackathon="hackathon" class="w-full" />
       </div>
       <hr />
-      <div class="py-4 my-4 gap-6 grid grid-cols-1 md:grid-cols-2">
+      <div class="my-4 grid grid-cols-1 gap-6 py-4 md:grid-cols-2">
         <div
           v-if="hasProject.data == 0"
-          class="rounded-4 border-2 text-ink-gray-6 border-gray-700 bg-surface-gray-1 border-dashed flex flex-col justify-between p-5 gap-8"
+          class="flex flex-col justify-between gap-8 rounded-4 border-2 border-dashed border-gray-700 bg-surface-gray-1 p-5 text-ink-gray-6"
         >
           <div class="text-base-semibold uppercase">Project</div>
-          <div class="flex justify-between items-end">
+          <div class="flex items-end justify-between">
             <div class="flex flex-col gap-2">
-              <div class=" text-md-medium uppercase">No Project Found</div>
+              <div class="text-md-medium uppercase">No Project Found</div>
               <div class="text-sm">Set up your project for the hackathon</div>
             </div>
             <Button
@@ -57,12 +57,12 @@
         </div>
         <div
           v-else
-          class="rounded-4 bg-surface-gray-1 border border-outline-gray-3 flex flex-col justify-between p-5 gap-8"
+          class="flex flex-col justify-between gap-8 rounded-4 border border-outline-gray-3 bg-surface-gray-1 p-5"
         >
           <div class="text-base-semibold uppercase">Project</div>
-          <div class="flex justify-between items-end">
+          <div class="flex items-end justify-between">
             <div class="flex flex-col gap-2">
-              <div class=" text-md-medium uppercase break-all">
+              <div class="text-md-medium break-all uppercase">
                 {{ project.data?.title }}
               </div>
               <div class="text-sm">{{ project.data?.short_description }}</div>
@@ -80,18 +80,18 @@
             />
           </div>
         </div>
-        <div class="rounded-4 border flex flex-col justify-between p-5 gap-8">
+        <div class="flex flex-col justify-between gap-8 rounded-4 border p-5">
           <div class="text-base-semibold uppercase">Team</div>
-          <div class="flex justify-between items-end">
-            <div class=" text-md-medium uppercase">{{ team.data.members.length }} Members</div>
+          <div class="flex items-end justify-between">
+            <div class="text-md-medium uppercase">{{ team.data.members.length }} Members</div>
             <Button class="w-fit" size="sm" label="Manage" @click="inTeamManage = true" />
           </div>
         </div>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-2">
+      <div class="my-2 grid grid-cols-1 gap-4 md:grid-cols-2">
         <div
           v-if="hackathon.data.hackathon_rules"
-          class="w-full bg-surface-gray-1 text-ink-gray-8 rounded-4 p-4"
+          class="w-full rounded-4 bg-surface-gray-1 p-4 text-ink-gray-8"
         >
           <h3 class="text-md-semibold">Hackathon Rules</h3>
           <div class="prose leading-normal" v-html="hackathon.data.hackathon_rules"></div>
@@ -101,15 +101,16 @@
   </div>
 </template>
 <script setup>
-import Header from '@/components/Header.vue'
-import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
-import HackathonTeamMember from '@/components/hackathon/HackathonTeamMember.vue'
-import HackathonAttendanceMode from '@/components/hackathon/HackathonAttendanceMode.vue'
+import { IconEdit } from '@tabler/icons-vue'
 import { createResource, usePageMeta, Dialog } from 'frappe-ui'
 import { inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { toast } from 'vue-sonner'
-import { IconEdit } from '@tabler/icons-vue'
+
+import HackathonAttendanceMode from '@/components/hackathon/HackathonAttendanceMode.vue'
+import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
+import HackathonTeamMember from '@/components/hackathon/HackathonTeamMember.vue'
+import Header from '@/components/Header.vue'
+import { showError } from '@/helpers/utils'
 
 const session = inject('$session')
 const route = useRoute()
@@ -207,7 +208,7 @@ const updateTeamName = () => {
       team.fetch()
     },
     onError: (error) => {
-      toast.error('Error updating team name' + error.message)
+      showError(error, 'Failed to update team name')
     },
   })
 }
@@ -226,7 +227,7 @@ const removeMember = (member) => {
       team.fetch()
     },
     onError: (error) => {
-      toast.error('Error removing member' + error.message)
+      showError(error, 'Failed to remove member')
     },
   })
 }

@@ -218,7 +218,7 @@ import { toast } from 'vue-sonner'
 
 import FormActionBar from '@/components/FormActionBar.vue'
 import TextEditor from '@/components/ui/TextEditor.vue'
-import { toggleDocField } from '@/helpers/utils'
+import { toggleDocField, showError } from '@/helpers/utils'
 
 import CopyToClipboardComponent from '../components/CopyToClipboardComponent.vue'
 
@@ -338,9 +338,7 @@ const updateRsvpForm = () => {
       toast.success('RSVP Form Updated Successfully')
     })
     .catch((error) => {
-      toast.error('Failed to update RSVP Form', {
-        description: error.message,
-      })
+      showError(error, 'Failed to update RSVP Form')
     })
 }
 

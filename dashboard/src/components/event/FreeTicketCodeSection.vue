@@ -9,7 +9,7 @@
       @refresh="freeCodes.fetch()"
     />
     <div>
-      <div class="prose w-full mb-4">
+      <div class="prose mb-4 w-full">
         <h2 class="mb-1">Free Ticket Codes</h2>
         <p class="text-sm">Manage free ticket codes for this event.</p>
         <div class="flex gap-2">
@@ -34,12 +34,9 @@
         </div>
       </div>
 
-      <div
-        v-if="totals.codes"
-        class="mt-4 border border-outline-gray-2 rounded-6 overflow-hidden"
-      >
+      <div v-if="totals.codes" class="mt-4 overflow-hidden rounded-6 border border-outline-gray-2">
         <div
-          class="flex flex-wrap items-center gap-2 px-4 py-2 bg-surface-gray-1 border-b border-outline-gray-2 text-sm"
+          class="flex flex-wrap items-center gap-2 border-b border-outline-gray-2 bg-surface-gray-1 px-4 py-2 text-sm"
         >
           <span class="font-medium text-ink-gray-8">
             {{ totals.codes }} coupon{{ totals.codes === 1 ? '' : 's' }} ·
@@ -49,7 +46,7 @@
           <span
             v-for="t in tierTotals"
             :key="t.tier"
-            class="text-xs px-2 py-1 rounded-4 bg-surface-gray-2 text-ink-gray-7"
+            class="rounded-4 bg-surface-gray-2 px-2 py-1 text-xs text-ink-gray-7"
           >
             {{ t.tier }}: {{ t.codes }} · {{ t.maxCount }} max
           </span>
@@ -95,7 +92,7 @@
           <template #cell="{ item, row, column }">
             <div v-if="column.key === 'usage'">
               <span
-                class="px-2 py-1 rounded-4 text-sm-medium"
+                class="text-sm-medium rounded-4 px-2 py-1"
                 :class="
                   row.used_count >= row.max_count
                     ? 'bg-surface-red-2 text-ink-red-6'
@@ -106,43 +103,43 @@
               </span>
             </div>
             <div v-else-if="column.key === 'tshirt_included'">
-              <IconShirt v-if="row.tshirt_included" class="w-4 h-4 text-ink-green-6" />
+              <IconShirt v-if="row.tshirt_included" class="h-4 w-4 text-ink-green-6" />
               <span v-else class="text-ink-gray-4">—</span>
             </div>
             <div v-else>
-              <span class="text-base truncate text-wrap">{{ item }}</span>
+              <span class="truncate text-wrap text-base">{{ item }}</span>
             </div>
           </template>
         </SearchListView>
       </div>
     </div>
     <Dialog v-model:open="showSpeakerDialog" title="Speaker Coupons">
-        <div class="flex flex-col gap-4">
-          <p v-if="speakerPreview.loading" class="text-sm text-ink-gray-5">Loading…</p>
-          <div v-else-if="speakerPreview.data" class="text-sm text-ink-gray-7">
-            <span class="font-medium">{{ speakerPreview.data.total }}</span> speaker(s) from all
-            approved proposals ·
-            <span class="font-medium">{{ speakerPreview.data.already_has }}</span> already have
-            coupons ·
-            <span class="font-medium text-ink-green-6">{{ speakerPreview.data.will_create }}</span>
-            will be created
-          </div>
-          <FormControl
-            v-model="speakerMaxCount"
-            label="Tickets per speaker"
-            type="number"
-            :min="1"
-            :max="3"
-            description="How many times each coupon can be used (1–3)"
-          />
-          <FormControl
-            v-model="speakerTshirtIncluded"
-            type="checkbox"
-            label="T-shirt included"
-            description="Speakers will be asked for a t-shirt size when claiming"
-          />
-          <p v-if="speakerPreviewErr" class="text-sm text-ink-red-6">{{ speakerPreviewErr }}</p>
+      <div class="flex flex-col gap-4">
+        <p v-if="speakerPreview.loading" class="text-sm text-ink-gray-5">Loading…</p>
+        <div v-else-if="speakerPreview.data" class="text-sm text-ink-gray-7">
+          <span class="font-medium">{{ speakerPreview.data.total }}</span> speaker(s) from all
+          approved proposals ·
+          <span class="font-medium">{{ speakerPreview.data.already_has }}</span> already have
+          coupons ·
+          <span class="font-medium text-ink-green-6">{{ speakerPreview.data.will_create }}</span>
+          will be created
         </div>
+        <FormControl
+          v-model="speakerMaxCount"
+          label="Tickets per speaker"
+          type="number"
+          :min="1"
+          :max="3"
+          description="How many times each coupon can be used (1–3)"
+        />
+        <FormControl
+          v-model="speakerTshirtIncluded"
+          type="checkbox"
+          label="T-shirt included"
+          description="Speakers will be asked for a t-shirt size when claiming"
+        />
+        <p v-if="speakerPreviewErr" class="text-sm text-ink-red-6">{{ speakerPreviewErr }}</p>
+      </div>
       <template #actions>
         <Button label="Cancel" @click="showSpeakerDialog = false" />
         <Button
@@ -165,13 +162,15 @@
 </template>
 
 <script setup>
-import { defineProps, ref, watchEffect, watch, computed } from 'vue'
-import { createResource, Button, Dialog, FormControl } from 'frappe-ui'
-import { toast } from 'vue-sonner'
-import FreeTicketCodeDialog from '@/components/event/FreeTicketCodeDialog.vue'
-import { useRoute } from 'vue-router'
-import SearchListView from '@/components/ui/SearchListView.vue'
 import { IconShirt, IconPlus, IconUsers } from '@tabler/icons-vue'
+import { createResource, Button, Dialog, FormControl } from 'frappe-ui'
+import { defineProps, ref, watchEffect, watch, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { toast } from 'vue-sonner'
+
+import FreeTicketCodeDialog from '@/components/event/FreeTicketCodeDialog.vue'
+import SearchListView from '@/components/ui/SearchListView.vue'
+import { getFriendlyError } from '@/helpers/utils'
 
 const props = defineProps({
   event: {
@@ -229,8 +228,8 @@ const bulkCreate = createResource({
     speakerTshirtIncluded.value = false
     freeCodes.fetch()
   },
-  onError(e) {
-    speakerPreviewErr.value = e.message
+  onError(err) {
+    speakerPreviewErr.value = getFriendlyError(err).message
   },
 })
 
