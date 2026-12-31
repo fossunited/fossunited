@@ -13,7 +13,7 @@
 
     <div v-if="groups.loading"><LoadingText /></div>
     <p v-else-if="!groups.data?.length" class="text-sm text-ink-gray-5">No email groups yet.</p>
-    <List v-else class="list-row-px-3">
+    <List v-else divider="full" class="list-row-px-3">
       <ListRows v-slot="{ item, value }" :items="groups.data" row-key="name">
         <ListRow :value="value">
           <ListCell class="py-2">
