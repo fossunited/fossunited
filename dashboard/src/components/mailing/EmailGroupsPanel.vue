@@ -53,6 +53,10 @@
             :options="[{ label: 'Select a source', value: '' }, ...sourceOptions]"
           />
           <template v-if="selectedSource">
+            <p class="text-sm text-ink-gray-5">
+              Filters are optional. Leave any on "Any" to include everyone regardless of that
+              field.
+            </p>
             <FormControl
               v-for="field in selectedSource.filters"
               :key="field.fieldname"
@@ -130,9 +134,13 @@ const groups = createResource({
   auto: true,
 })
 
-// Static per-source filter whitelist, fetched once -- not event-specific.
+// Per-source filter whitelist. Ticket only applies to paid events, RSVP only
+// to unpaid ones, so the backend narrows this down to the 2 usable sources.
 const sources = createResource({
   url: 'fossunited.api.emailing.get_custom_group_sources',
+  makeParams() {
+    return { reference_document: props.event }
+  },
   auto: true,
 })
 
@@ -165,13 +173,19 @@ const titleHint = computed(() =>
   form.title ? `Will be saved as "${form.title}-${props.event}-Event"` : '',
 )
 
-// Select-type filters get a blank "any" option; Check-type filters render as
-// a Yes/No/any select too, not a plain checkbox -- an unchecked box reads as
-// "don't care", not as an explicit "No", so a checkbox would misfire filters.
+// Select-type filters get an explicit "Any" option (not a blank one, so it
+// doesn't read as unanswered); Check-type filters render as a Yes/No/Any
+// select too, not a plain checkbox -- an unchecked box reads as "don't care",
+// not as an explicit "No", so a checkbox would misfire filters.
+const ANY_OPTION = { label: 'Any', value: '' }
 const filterControlType = (field) => (field.fieldtype === 'Data' ? 'data' : 'select')
 const filterControlOptions = (field) => {
-  if (field.fieldtype === 'Check') return ['', 'Yes', 'No']
-  if (field.fieldtype === 'Select') return ['', ...field.options]
+  if (field.fieldtype === 'Check') {
+    return [ANY_OPTION, { label: 'Yes', value: 'Yes' }, { label: 'No', value: 'No' }]
+  }
+  if (field.fieldtype === 'Select') {
+    return [ANY_OPTION, ...field.options.map((o) => ({ label: o, value: o }))]
+  }
   return undefined
 }
 

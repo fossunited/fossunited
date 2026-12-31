@@ -591,14 +591,24 @@ def get_email_groups(
 
 
 @frappe.whitelist()
-def get_custom_group_sources() -> list:
+def get_custom_group_sources(reference_document: str | None = None) -> list:
     """
     List the doctypes an organiser can build a custom email group from, and
     the whitelisted fields they're allowed to filter each one on.
+
+    Ticket only applies to paid events, RSVP only to unpaid ones -- an event
+    only ever has records in one of the two, so the other is never a usable source.
     """
+    is_paid_event = (
+        frappe.db.get_value(EVENT, reference_document, "is_paid_event")
+        if reference_document
+        else None
+    )
+
     return [
         {"value": key, "label": config["label"], "filters": config["filters"]}
         for key, config in CUSTOM_GROUP_SOURCES.items()
+        if not (key == "Ticket" and not is_paid_event) and not (key == "RSVP" and is_paid_event)
     ]
 
 
