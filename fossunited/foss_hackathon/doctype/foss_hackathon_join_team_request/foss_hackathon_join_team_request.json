@@ -63,7 +63,7 @@
       "fieldname": "reciever_email",
       "fieldtype": "Data",
       "in_list_view": 1,
-      "label": "Reciever Email",
+      "label": "Receiver Email",
       "options": "Email",
       "reqd": 1
     },

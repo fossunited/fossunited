@@ -46,7 +46,7 @@ def get_support_item_content() -> list[dict[str, str]]:
             "icon": "ti-book-2",
             "heading": "Opportunities",
             "content": (
-                "Support to present your work infront of the broader "
+                "Support to present your work in front of the broader "
                 "FOSS Community in India and abroad."
             ),
         },

@@ -240,7 +240,7 @@
       "description": "Allow participants to submit their contributions to other open-source projects as valid hackathon entries.",
       "fieldname": "enable_oss_contributon_projects",
       "fieldtype": "Check",
-      "label": "Enable OSS Contributon Projects"
+      "label": "Enable OSS Contribution Projects"
     },
     {
       "fieldname": "contribution_project_guidelines",

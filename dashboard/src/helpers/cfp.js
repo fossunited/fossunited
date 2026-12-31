@@ -1,6 +1,7 @@
-import { ref } from 'vue'
-import { isValidUrl, truncateStr } from './utils'
 import { createResource } from 'frappe-ui'
+import { ref } from 'vue'
+
+import { isValidUrl, truncateStr } from './utils'
 
 export const getProposalFormFields = (cfpData) => {
   const baseFields = ref([
@@ -409,7 +410,7 @@ export const validateReferences = (references) => {
     }
     if (item.link.length > 250) {
       errors.push(
-        `Reference #${index + 1} (${short_url}) link is longer than 250 characters. Please use URL shortner or add clean links.`,
+        `Reference #${index + 1} (${short_url}) link is longer than 250 characters. Please use URL shortener or add clean links.`,
       )
     }
   })

@@ -1,12 +1,12 @@
 <template>
   <Header />
-  <div v-if="hackathon.data" class="flex w-full p-4 items-center justify-center">
+  <div v-if="hackathon.data" class="flex w-full items-center justify-center p-4">
     <div class="w-full max-w-screen-xl">
       <Button
         variant="ghost"
         :icon-left="IconArrowLeft"
         label="Go Back"
-        class="mt-4 mb-2"
+        class="mb-2 mt-4"
         @click="
           router.push({
             name: 'MyHackathonTeam',
@@ -15,17 +15,17 @@
       />
       <HackathonHeader :hackathon="hackathon" :show-banner="false" />
       <hr class="my-6" />
-      <div v-if="inSelectProjectType" class="grid grid-cols-1 gap-5 md:grid-cols-2 pt-6 md:p-0">
+      <div v-if="inSelectProjectType" class="grid grid-cols-1 gap-5 pt-6 md:grid-cols-2 md:p-0">
         <div
-          class="w-full md:h-40 flex flex-col gap-4 items-center justify-center"
+          class="flex w-full flex-col items-center justify-center gap-4 md:h-40"
           :class="
             hackathon.data.enable_oss_contributon_projects
-              ? 'md:border-r-2 sm:col-span-1'
+              ? 'sm:col-span-1 md:border-r-2'
               : 'md:col-span-2'
           "
         >
           <button
-            class="px-4 py-2 w-3/4 text-center uppercase border-2 border-outline-gray-7 md:w-fit font-semibold bg-surface-base hover:bg-surface-gray-10 hover:text-ink-base transition-colors cursor-pointer"
+            class="w-3/4 cursor-pointer border-2 border-outline-gray-7 bg-surface-base px-4 py-2 text-center font-semibold uppercase transition-colors hover:bg-surface-gray-10 hover:text-ink-base md:w-fit"
             @click="
               () => {
                 inSelectProjectType = false
@@ -35,17 +35,17 @@
           >
             Create Project
           </button>
-          <p class="text-base text-center leading-normal">Create and work on your own project.</p>
+          <p class="text-center text-base leading-normal">Create and work on your own project.</p>
         </div>
         <div
           v-if="hackathon.data.enable_oss_contributon_projects"
-          class="md:hidden w-full text-center font-medium"
+          class="w-full text-center font-medium md:hidden"
         >
           OR
         </div>
         <div
           v-if="hackathon.data.enable_oss_contributon_projects"
-          class="w-full md:h-40 flex flex-col gap-4 items-center justify-center"
+          class="flex w-full flex-col items-center justify-center gap-4 md:h-40"
         >
           <Badge
             v-if="hackathon.data.is_contribution_project_coming_soon"
@@ -54,10 +54,10 @@
             theme="gray"
           />
           <button
-            class="px-4 py-2 uppercase w-3/4 text-center border-2 border-outline-gray-7 md:w-fit font-semibold bg-surface-base hover:bg-surface-gray-10 hover:text-ink-base transition-colors cursor-pointer"
+            class="w-3/4 cursor-pointer border-2 border-outline-gray-7 bg-surface-base px-4 py-2 text-center font-semibold uppercase transition-colors hover:bg-surface-gray-10 hover:text-ink-base md:w-fit"
             :class="
               hackathon.data.is_contribution_project_coming_soon
-                ? 'text-ink-gray-4 border-outline-gray-4 hover:bg-surface-base hover:text-ink-gray-4 hover:cursor-not-allowed'
+                ? 'border-outline-gray-4 text-ink-gray-4 hover:cursor-not-allowed hover:bg-surface-base hover:text-ink-gray-4'
                 : ''
             "
             :disabled="hackathon.data.is_contribution_project_coming_soon"
@@ -76,11 +76,11 @@
               hackathon.data.is_contribution_project_coming_soon &&
               hackathon.data.contribution_coming_soon_description
             "
-            class="text-sm text-center leading-normal"
+            class="text-center text-sm leading-normal"
           >
             {{ hackathon.data.contribution_coming_soon_description }}
           </p>
-          <p class="text-base text-center leading-normal">
+          <p class="text-center text-base leading-normal">
             Contribute to open-source projects.<br />
             It can be any open-source projects or our partner projects.
           </p>
@@ -100,7 +100,7 @@
             }
           "
         />
-        <div class="prose mt-5 mb-3">
+        <div class="prose mb-3 mt-5">
           <h3>Create Project</h3>
         </div>
       </div>
@@ -121,7 +121,7 @@
           "
         />
         <div
-          class="grid grid-cols-1 gap-4 my-4"
+          class="my-4 grid grid-cols-1 gap-4"
           :class="
             hackathon.data.has_partner_projects && hackathon.data.partner_project_guidelines
               ? 'md:grid-cols-2'
@@ -130,7 +130,7 @@
         >
           <div
             v-if="hackathon.data.contribution_project_guidelines"
-            class="w-full bg-surface-gray-1 text-ink-gray-8 rounded-4 p-4"
+            class="w-full rounded-4 bg-surface-gray-1 p-4 text-ink-gray-8"
           >
             <h3 class="text-md-semibold">Contribution Guidelines</h3>
             <div
@@ -140,7 +140,7 @@
           </div>
           <div
             v-if="hackathon.data.partner_project_guidelines && hackathon.data.has_partner_projects"
-            class="w-full bg-surface-blue-1 text-ink-blue-6 rounded-4 p-4"
+            class="w-full rounded-4 bg-surface-blue-1 p-4 text-ink-blue-6"
           >
             <h3 class="text-md-semibold">Partner Project Guidelines</h3>
             <div
@@ -160,17 +160,17 @@
             label="Contributing to a partner project."
           />
           <div v-if="project.is_partner_project" class="flex flex-col gap-2">
-            <div class="text-base mt-4">Select Partner Project</div>
+            <div class="mt-4 text-base">Select Partner Project</div>
             <DocsInfo
               v-if="partner_projects.data.length <= 3"
-              message="Note: More Parter projects will be added shortly"
+              message="Note: More Partner projects will be added shortly"
               docs-url="/fosshack/partner-projects"
               docs-label=""
             />
 
             <RadioGroup
               v-model="project.partner_project"
-              class="grid grid-cols-2 md:grid-cols-3 gap-2 my-2"
+              class="my-2 grid grid-cols-2 gap-2 md:grid-cols-3"
             >
               <RadioGroupOption
                 v-for="partner_project in partner_projects.data"
@@ -185,11 +185,11 @@
                 "
               >
                 <div
-                  :class="[checked ? 'bg-surface-gray-1 border-gray-700' : 'bg-surface-base ']"
-                  class="relative flex cursor-pointer rounded-1 p-4 border focus:outline-none transition-[border]"
+                  :class="[checked ? 'border-gray-700 bg-surface-gray-1' : 'bg-surface-base']"
+                  class="relative flex cursor-pointer rounded-1 border p-4 transition-[border] focus:outline-none"
                 >
                   <div class="flex w-full items-center justify-between">
-                    <div class="flex flex-col gap-2 items-start">
+                    <div class="flex flex-col items-start gap-2">
                       <img
                         :src="partner_project.logo"
                         :alt="
@@ -207,7 +207,7 @@
                       </div>
                       <a
                         :href="partner_project.repo_link"
-                        class="flex items-center gap-1 mt-3 text-xs text-ink-gray-5 text-center hover:text-ink-gray-8"
+                        class="mt-3 flex items-center gap-1 text-center text-xs text-ink-gray-5 hover:text-ink-gray-8"
                         target="_blank"
                       >
                         <IconBrandGithub class="w-4" />
@@ -219,7 +219,7 @@
               </RadioGroupOption>
             </RadioGroup>
           </div>
-          <div class="prose mt-5 mb-3">
+          <div class="prose mb-3 mt-5">
             <h4>Additional Details</h4>
           </div>
         </div>
@@ -227,7 +227,7 @@
 
       <!-- CREAT PROJECT FORM -->
       <div v-if="inCreateProject || inContribute">
-        <div class="flex flex-col md:grid md:grid-cols-2 my-4 gap-4">
+        <div class="my-4 flex flex-col gap-4 md:grid md:grid-cols-2">
           <FormControl v-model="project.title" label="Title &ast;" type="text" />
           <FormControl
             v-model="project.short_description"
@@ -245,7 +245,7 @@
             label="Demo Link"
             description="Demo link for the project. Can be a URL to a video demo, hosted app/website link etc. This can be added later."
           />
-          <div class="flex flex-col gap-2 col-span-2">
+          <div class="col-span-2 flex flex-col gap-2">
             <div class="text-xs text-ink-gray-5">Project Description &ast;</div>
             <TextEditor
               :placeholder="'Write a detailed description of your project'"
@@ -255,7 +255,7 @@
           </div>
         </div>
         <ErrorMessage :message="errorMessage" class="my-4" />
-        <div class="flex flex-row-reverse mb-8">
+        <div class="mb-8 flex flex-row-reverse">
           <Button
             label="Create Project"
             theme="green"
@@ -272,17 +272,18 @@
   </div>
 </template>
 <script setup>
-import Header from '@/components/Header.vue'
-import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
-import TextEditor from '@/components/ui/TextEditor.vue'
-import { createResource, FormControl, ErrorMessage, createListResource, Badge } from 'frappe-ui'
-import { markdownToHTML } from '@/helpers/markdown'
 import { RadioGroup, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue'
-import { useRoute, useRouter } from 'vue-router'
-import { onMounted, reactive, ref, watch } from 'vue'
-import { toast } from 'vue-sonner'
 import { IconBrandGithub, IconArrowLeft } from '@tabler/icons-vue'
+import { createResource, FormControl, ErrorMessage, createListResource, Badge } from 'frappe-ui'
+import { onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
+
 import DocsInfo from '@/components/DocsInfo.vue'
+import HackathonHeader from '@/components/hackathon/HackathonParticipantHeader.vue'
+import Header from '@/components/Header.vue'
+import TextEditor from '@/components/ui/TextEditor.vue'
+import { markdownToHTML } from '@/helpers/markdown'
 
 const route = useRoute()
 const router = useRouter()

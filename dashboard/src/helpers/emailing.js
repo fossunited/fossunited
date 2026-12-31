@@ -2,7 +2,7 @@ export const validateCampaignFields = (data) => {
   let errors = []
 
   if (!data.email_group.length) {
-    errors.push('Select atleast one email group for recipients.')
+    errors.push('Select at least one email group for recipients.')
   }
 
   if (!data.subject) {

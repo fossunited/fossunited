@@ -1,9 +1,8 @@
 # Emcees
 
-
 - We've historically had either one or two emcees for a full day of IndiaFOSS.
 
-- Prepare your script well in advace. While this sounds boring, we've found this helpful especially in getting feedback from other people
+- Prepare your script well in advance. While this sounds boring, we've found this helpful especially in getting feedback from other people
 
 - Check out speaker bios in their proposals on the IndiaFOSS website. While this will get you most information, we'd like for you to find their relevance to the open source/FOSS United community and highlight that as well.
 
@@ -15,13 +14,14 @@
 
 - Coordinate with the audi manager and volunteers at all times
 
-- Ensure the speaker for the next talk is present atleast 20 minutes before the current talk ends.If you don't see them, reach out to the speaker manager inside your audi.
+- Ensure the speaker for the next talk is present at least 20 minutes before the current talk ends.If you don't see them, reach out to the speaker manager inside your audi.
 
 - Have a quick word with the next speaker going over how they will be presenting and in case they have any special requirements.
 
-- Announcements promoting other activities that will be starting / going on in other parts of the conference. Sometimes speakers also have a Birds-of-Feather session or a booth in place which can be promoted uness they don’t shout them out themselves.
+- Announcements promoting other activities that will be starting / going on in other parts of the conference. Sometimes speakers also have a Birds-of-Feather session or a booth in place which can be promoted unless they don’t shout them out themselves.
 
 - This is oddly specific but sometimes the wifi doesn’t work and you have to resort to personal hotspot. Make sure your phone has enough battery or the battery-saving modes don’t interfere!
 
 ### Credits
+
 [Akshit Tyagi](https://fossunited.org/u/exitflynn)

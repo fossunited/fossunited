@@ -1034,7 +1034,7 @@ Significant accessibility work shipped this month, with multiple contributions f
 
 #### FOSS Hack 2026 Contributions
 
-Grateful for all the contributors for considering and investing thier time.
+Grateful for all the contributors for considering and investing their time.
 
 - [@jasilfaras](https://github.com/jasilfaras) (Jasil) — pinned `tatsu<5.10.0` to fix install crash on fresh setups ([#1474](https://github.com/fossunited/fossunited/pull/1474))
 - Jenisha Dsouza — FOSS Hack 2026 accessibility contributions across dashboard components ([#1489](https://github.com/fossunited/fossunited/pull/1489), [#1490](https://github.com/fossunited/fossunited/pull/1490), [#1493](https://github.com/fossunited/fossunited/pull/1493))

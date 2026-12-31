@@ -141,7 +141,7 @@ class TestFOSSHackathonJoinTeamRequest(FrappeTestCase):
         )
         self.assertEqual(request2.status, "Pending")
 
-        # if the first request is accepted by the reciever
+        # if the first request is accepted by the receiver
         frappe.set_user(request_reciever)
         request1.status = "Accepted"
         request1.save()

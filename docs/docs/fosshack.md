@@ -8,7 +8,7 @@ Before you hop-on to registering, its highly suggested to read the hackathon des
 
 - You need to login to fossunited account to register for the hackathon
 - Please choose valid details as required. If attending Online choose `Virtual` or else select an In-person venue you'd like to attend.
-You'll be only allowed to attend offline if the localhost accepts and confirms you to attend (received via email)
+  You'll be only allowed to attend offline if the localhost accepts and confirms you to attend (received via email)
 
 Note: In case in-person venue are empty, please await until listing all other localhosts. for example, FOSS hack 26 has total of 10 localhosts to choose.
 
@@ -18,17 +18,17 @@ Once you register you'll be prompted to create or join a team.
 
 ## Enter a Team
 
-- Even if you are participating **alone**, you need to create a team for yourself (alone) and proceed to add projec there.
+- Even if you are participating **alone**, you need to create a team for yourself (alone) and proceed to add project there.
 - You can join a team via invite link (if created and shared with you)
 
 ![FOSS Hack Join team](./assets/fh-team.png)
-
 
 ![FOSS Hack Dashboard](./assets/fh-home.png)
 
 This is the main dashboard you'll see after you enter into a team.
 
 ## Mode of attendance
+
 - You can also change your mode of attendance in this page.
 
 If you request to attend in-person then select the localhost you'd like to apply for.

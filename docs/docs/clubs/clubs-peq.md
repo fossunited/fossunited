@@ -2,7 +2,6 @@
 
 To make sure that the broader FOSS United community gets to know of the awesome work you do, we require clubs to post about their events on the [FOSS United Forum](https://forum.fossunited.org/).
 
-
 ### New to the Forum?
 
 If you are posting on the forum for the first time, start by creating a topic and posting your first message on thread with the following details.
@@ -10,17 +9,14 @@ If you are posting on the forum for the first time, start by creating a topic an
 **Title: [Club Name]**
 **Category: Student Program, FOSS Club**
 
-
 1. Who are you?
 2. What's your Club's name?
 3. Names of core team members and their roles
-4. Link to the socials, GitHub and anything else realted to the club.
-
+4. Link to the socials, GitHub and anything else related to the club.
 
 ### Post about a specific event
 
 If you have an existing thread, please copy the questions below and answer them on the forum thread specific to your club.
-
 
 1. What is your name?
 2. What's your Club’s name?
@@ -42,6 +38,5 @@ If you have an existing thread, please copy the questions below and answer them 
 18. Did you find anybody at the event a good fit to be a mentor or speaker at future events run by your FOSS Clubs or FOSS United? Help us understand how
 19. Did you spend any money on the event? Give us a detailed breakdown. This helps us understand how to better support the clubs financially
 20. Anything else you would want to note down for later?
-
 
 Note: Please ensure you schedule a [post-event call](https://cal.com/team/fossunited/learners-program) with our team within two weeks of the event’s conclusion. This allows us to reflect on key takeaways and refine our processes for the future.

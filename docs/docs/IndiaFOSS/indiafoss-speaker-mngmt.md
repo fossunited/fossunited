@@ -2,8 +2,9 @@
 
 **Who is this for?** - Speaker Managers who coordinate with speakers before and during the event.
 
-**Time required** - This is a pre-event and on-ground responsbility. You will be required to be in touch with your assigned speakers after their talk is approved by the program committee, specifically during the event. You will spend not more than 5 hours a week pre-event.
+**Time required** - This is a pre-event and on-ground responsibility. You will be required to be in touch with your assigned speakers after their talk is approved by the program committee, specifically during the event. You will spend not more than 5 hours a week pre-event.
 
+<!-- oxfmt-ignore-start -->
 1. **Who is a speaker manager?**
     A speaker manager is the point of contact from the program committee who coordinates with speakers after their talk slot has been approved. Before the approval, the program committee will coordinate with them directly.
 
@@ -27,10 +28,9 @@
 
 6. **Escalations**
     Speaker managers within an audi should escalate to the speaker manager right outside. Whereas the speaker manager right outside an audi should escalate to the main speaker manager at the registration booth. Most queries will get resolved at this point at the main speaker manager would have met all speakers who have checked in for the day. If you still face issues, the main speaker manager should escalate to overall volunteer managers who are also full time foundation staff.
+<!-- oxfmt-ignore-end -->
 
 > We encourage all speaker managers to share contact numbers amongst yourself and make sure you don't depend on other people to do this for you.
-
-
 
 ## Checklist
 
@@ -50,7 +50,6 @@ Here's a checklist for you to follow throughout the event:
 - [ ] Inform all speakers of the Audi and the time of their presentation
 - [ ] Make sure they are connected with their speaker manager POC and know the venue to navigate themselves
 
-
 ### For Speaker Managers in the Audi
 
 - [ ] Make sure your speakers have done their A/V checks
@@ -58,10 +57,7 @@ Here's a checklist for you to follow throughout the event:
 - [ ] Make sure to connect the speakers with the audi manager/volunteers as well
 - [ ] Remain in touch with your speaker manager partner who is stationed outside the audi
 
-
-
 ### For Speaker Managers outside the Audi
 
 - [ ] Make sure to be in touch with the main speaker manager to meet speakers who checkin
-- [ ] Make sure you also find time to go check out other sections of the conference as and when you get
-time
+- [ ] Make sure you also find time to go check out other sections of the conference as and when you get time

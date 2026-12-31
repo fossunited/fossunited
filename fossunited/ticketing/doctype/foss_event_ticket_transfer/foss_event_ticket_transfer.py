@@ -183,7 +183,7 @@ class FOSSEventTicketTransfer(Document):
         event_name = frappe.db.get_value(EVENT_TICKET, self.ticket, "event")
         event_status = frappe.db.get_value(EVENT, event_name, "status")
 
-        # avoid scam of people tranferring old event tickets
+        # avoid scam of people transferring old event tickets
         if event_status != "Live":
             frappe.throw(
                 f"Tickets can only be transferred for Live events. Given ticket is for: {event_status} event"
