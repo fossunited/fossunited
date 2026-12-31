@@ -3,6 +3,7 @@ import re
 import frappe
 from frappe import _
 
+from fossunited.api.profile import is_valid_username
 from fossunited.doctype_ids import DEFAULT_USER_PHOTO, USER_PROFILE
 
 _PROFILE_FIELDS = ["name", "full_name", "profile_photo", "bio", "route", "email"]
@@ -54,7 +55,7 @@ def set_unique_username(doc, method):
     doc.first_name = full_name.split(" ")[0]
     doc.last_name = " ".join(full_name.split(" ")[1:])
     initial_username = re.sub(r"[^a-z0-9_]", "", full_name.replace(" ", "_"))
-    doc.username = generate_username(initial_username)
+    doc.username = generate_username(initial_username, doc.name)
 
 
 def create_profile_on_user_create(doc, method):
@@ -86,14 +87,23 @@ def create_profile_on_user_create(doc, method):
         frappe.throw(_(f"Error updating username. Error: {e}"))
 
 
-def generate_username(username, count=1):
+def generate_username(username, user=None):
     """
     Generate a Unique Username between 3 and 30 characters
-    """
-    if len(username) < 3:
-        username = username.ljust(3, "_")
 
-    username = username[:30]
-    if frappe.db.exists(USER_PROFILE, {"username": username}):
-        return generate_username(username.lower() + str(count), count + 1)
+    Usernames are unique for both User and FOSS User Profile, so check both.
+    `user` is the User the username is for, its own username is not a clash.
+    Restricted usernames are skipped, the profile would reject them.
+    """
+    base = username.ljust(3, "_")
+    username = base[:30]
+    count = 0
+    while (
+        frappe.db.exists(USER_PROFILE, {"username": username})
+        or frappe.db.exists("User", {"username": username, "name": ["!=", user or ""]})
+        or not is_valid_username(username, "")
+    ):
+        count += 1
+        suffix = str(count)
+        username = base[: 30 - len(suffix)] + suffix
     return username

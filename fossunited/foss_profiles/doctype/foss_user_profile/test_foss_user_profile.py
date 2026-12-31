@@ -4,7 +4,7 @@ import frappe
 from faker import Faker
 from frappe.tests.utils import FrappeTestCase
 
-from fossunited.doctype_ids import USER_PROFILE
+from fossunited.doctype_ids import RESTRICTED_USERNAME, USER_PROFILE
 from fossunited.foss_profiles.doctype.foss_user_profile.foss_user_profile import (
     PrivateProfileError,
 )
@@ -110,3 +110,39 @@ class TestFOSSUserProfile(FrappeTestCase):
             )
 
         test_user.delete(force=True)
+
+    def assert_usernames(self, first_name, last_name, expected):
+        """Create a user, and check the username of both the User and the profile."""
+        user = UserFactory.create(first_name=first_name, last_name=last_name)
+        self.assertEqual(frappe.db.get_value("User", user.name, "username"), expected)
+        self.assertEqual(
+            frappe.db.get_value(USER_PROFILE, {"user": user.name}, "username"), expected
+        )
+        return user
+
+    def test_users_with_the_same_name_get_different_usernames(self):
+        self.assert_usernames("Zyxwv", "Quux", "zyxwv_quux")
+        self.assert_usernames("Zyxwv", "Quux", "zyxwv_quux1")
+        self.assert_usernames("Zyxwv", "Quux", "zyxwv_quux2")
+
+    def test_username_of_a_user_without_profile_is_not_reused(self):
+        user = self.assert_usernames("Yxwvu", "Quux", "yxwvu_quux")
+        frappe.db.delete(USER_PROFILE, {"user": user.name})
+
+        self.assert_usernames("Yxwvu", "Quux", "yxwvu_quux1")
+
+    def test_long_usernames_stay_unique_within_the_limit(self):
+        first_name, last_name = "Zyxwvutsrqponm", "Abcdefghijklmnopqrst"
+
+        self.assert_usernames(first_name, last_name, "zyxwvutsrqponm_abcdefghijklmno")
+        self.assert_usernames(first_name, last_name, "zyxwvutsrqponm_abcdefghijklmn1")
+
+    def test_single_name_keeps_its_own_username(self):
+        # Frappe already saved the username "xwvut" on this same user
+        self.assert_usernames("Xwvut", "", "xwvut")
+
+    def test_restricted_usernames_are_skipped(self):
+        for username in ("wvuts_quux", "wvuts_quux1"):
+            frappe.get_doc({"doctype": RESTRICTED_USERNAME, "username": username}).insert()
+
+        self.assert_usernames("Wvuts", "Quux", "wvuts_quux2")
