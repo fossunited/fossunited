@@ -1,0 +1,19 @@
+info:
+  name: get-newsletter-campaigns
+  type: http
+  seq: 2
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.emailing.get_newsletter_campaigns?reference_document={{emailing_event_id}}&chapter={{emailing_chapter}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("lists the campaigns of the event", function() {
+          expect(res.getStatus()).to.equal(200);
+          const campaign = res.getBody().message.find(c => c.status === "Not Sent");
+          expect(campaign, "no unsent campaign, run the seed script").to.be.an("object");
+          bru.setVar("newsletter_id", campaign.name);
+        });
+docs: |-
+  get_newsletter_campaigns as a chapter lead. Later requests use this campaign.

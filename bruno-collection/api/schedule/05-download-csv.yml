@@ -1,0 +1,20 @@
+info:
+  name: download-csv
+  type: http
+  seq: 5
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.schedule.download_schedule?event={{schedule_event_id}}&format=csv'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("returns a header and one row for each session", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getHeader("content-type")).to.include("text/csv");
+          const rows = String(res.getBody()).trim().split("\r\n");
+          expect(rows).to.have.lengthOf(3);
+          expect(rows[0]).to.include('"Title","Date","Start Time","End Time","Hall"');
+        });
+docs: |-
+  download_schedule as CSV.

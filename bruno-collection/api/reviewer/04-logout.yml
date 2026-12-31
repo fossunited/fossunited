@@ -1,0 +1,16 @@
+info:
+  name: logout
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: '{{base}}/method/logout'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("logs out", function() {
+          expect(res.getStatus()).to.equal(200);
+        });
+docs: |-
+  The next request runs as a guest.

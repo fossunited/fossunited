@@ -37,8 +37,10 @@ from frappe import _
 from frappe.tests.utils import toggle_test_mode
 
 from fossunited.doctype_ids import (
+    CAMPAIGN,
     CHAPTER,
     CITY_COMMUNITY,
+    EMAIL_GROUP,
     EVENT,
     EVENT_CFP,
     EVENT_CHECKIN,
@@ -429,6 +431,8 @@ def seed(profile="full"):
 
         _create_rsvps(events["live"], users)
         _create_cfps(events["live"])
+        _create_schedules(events["live"])
+        _create_campaigns(events["live"])
         _create_hackathon(chapters)
         _bootstrap_ticket_prototype()
         ticket_summary = _ensure_demo_tickets(profile_config)
@@ -479,7 +483,9 @@ def _create_users():
         # Ensure seed demo user profiles are published so /u/<username> works without 404
         profile_name = frappe.db.get_value(USER_PROFILE, {"email": email}, "name")
         if profile_name:
-            frappe.db.set_value(USER_PROFILE, profile_name, "is_published", 1, update_modified=False)
+            frappe.db.set_value(
+                USER_PROFILE, profile_name, "is_published", 1, update_modified=False
+            )
 
         if user_cfg["kind"] == "chapter":
             user_roles = frappe.get_roles(email)
@@ -879,6 +885,81 @@ def _create_cfps(live_events):
             )
 
         logger.info("Created CFP + 2 submissions for: %s", event.event_name)
+
+
+def _create_schedules(live_events):
+    """Give each live event a one-day schedule with a session in each of two halls."""
+    for event in live_events:
+        event = frappe.get_doc(EVENT, event.name)
+        if event.event_schedule:
+            logger.info("Skipped schedule for '%s' (already exists)", event.event_name)
+            continue
+
+        proposal = frappe.db.get_value(
+            PROPOSAL, {"event": event.name}, ["name", "talk_title"], as_dict=True
+        )
+        event_date = frappe.utils.getdate(event.event_start_date)
+        event.append(
+            "event_schedule",
+            {
+                "title": proposal.talk_title if proposal else _mock_prefixed("Opening Talk"),
+                "linked_cfp": proposal.name if proposal else None,
+                "category": "Talk",
+                "hall": "Main Hall",
+                "scheduled_date": event_date,
+                "start_time": "10:00:00",
+                "end_time": "10:30:00",
+            },
+        )
+        event.append(
+            "event_schedule",
+            {
+                "title": _mock_prefixed("Introduction to Git"),
+                "category": "Workshop",
+                "hall": "Workshop Room",
+                "scheduled_date": event_date,
+                "start_time": "11:00:00",
+                "end_time": "12:00:00",
+            },
+        )
+        event.save()
+        logger.info("Created schedule with 2 sessions for: %s", event.event_name)
+
+
+def _create_campaigns(live_events):
+    """Add one unsent email campaign to each live event."""
+    for event in live_events:
+        ensure_record(
+            CAMPAIGN,
+            {"reference_document": event.name, "document_type": EVENT},
+            _insert_campaign,
+            event,
+        )
+
+
+def _insert_campaign(event):
+    participants = frappe.db.get_value(
+        EMAIL_GROUP,
+        {
+            "reference_document": event.name,
+            "document_type": EVENT,
+            "group_type": "Event Participants",
+        },
+    )
+    return frappe.get_doc(
+        {
+            "doctype": CAMPAIGN,
+            "document_type": EVENT,
+            "reference_document": event.name,
+            "chapter": event.chapter,
+            "sender_name": _mock_prefixed("Organizer"),
+            "sender_email": _mock_email("organizer@example.com"),
+            "email_group": [{"email_group": participants}],
+            "subject": _mock_prefixed("Event Reminder"),
+            "content_type": "Rich Text",
+            "message": "<p>See you at the event!</p>",
+        }
+    ).insert(ignore_permissions=True)
 
 
 def _create_hackathon(chapters):
@@ -1520,6 +1601,18 @@ def teardown_all():
                 )
             )
 
+        mock_campaign_names = []
+        if mock_event_names:
+            mock_campaign_names = frappe.get_all(
+                CAMPAIGN,
+                filters={
+                    "document_type": EVENT,
+                    "reference_document": ["in", list(mock_event_names)],
+                },
+                pluck="name",
+                page_length=100000,
+            )
+
         mock_rsvp_submission_names = set()
         if mock_event_names:
             mock_rsvp_submission_names.update(
@@ -1615,6 +1708,7 @@ def teardown_all():
         )
         summary[TICKET_TRANSFER] = _delete_many(TICKET_TRANSFER, transfer_names)
         summary[EVENT_TICKET] = _delete_many(EVENT_TICKET, list(mock_ticket_names))
+        summary[CAMPAIGN] = _delete_many(CAMPAIGN, mock_campaign_names)
 
         tier_names = []
         rsvp_names = []

@@ -1,0 +1,29 @@
+info:
+  name: update-campaign
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: '{{base}}/method/fossunited.api.emailing.update_campaign'
+  body:
+    type: json
+    data: |-
+      {
+        "campaign_id": "{{newsletter_id}}",
+        "data": {
+          "subject": "MOCK-Updated Reminder",
+          "sender_email": "changed@example.com",
+          "email_sent": 1,
+          "owner": "changed@example.com"
+        }
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("accepts the update", function() {
+          expect(res.getStatus()).to.equal(200);
+        });
+docs: |-
+  update_campaign mass assignment: subject may be changed, sender_email, email_sent and
+  owner may not. The next request checks what was saved.

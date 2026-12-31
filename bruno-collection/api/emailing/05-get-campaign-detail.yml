@@ -1,0 +1,30 @@
+info:
+  name: get-campaign-detail
+  type: http
+  seq: 5
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.emailing.get_campaign_detail?id={{newsletter_id}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        const campaign = res.getBody().message;
+
+        test("saves the allowed field", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(campaign.subject).to.equal("MOCK-Updated Reminder");
+        });
+
+        test("ignores the fields that may not be changed", function() {
+          expect(campaign.sender_email).to.not.equal("changed@example.com");
+          expect(campaign.email_sent).to.equal(0);
+        });
+
+        test("does not return internal fields", function() {
+          ["owner", "modified_by", "docstatus", "_user_tags", "_comments", "_assign"].forEach(field => {
+            expect(campaign).to.not.have.property(field);
+          });
+        });
+docs: |-
+  get_campaign_detail: result of the update above, and the returned fields.

@@ -1,0 +1,17 @@
+info:
+  name: reject-listing-email-groups
+  type: http
+  seq: 9
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.emailing.get_email_groups?reference_document={{emailing_event_id}}&chapter={{emailing_chapter}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("rejects listing email groups", function() {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().exc_type).to.equal("PermissionError");
+        });
+docs: |-
+  get_email_groups is limited to members of the chapter.

@@ -1,0 +1,24 @@
+info:
+  name: reject-updating-campaign
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: '{{base}}/method/fossunited.api.emailing.update_campaign'
+  body:
+    type: json
+    data: |-
+      {
+        "campaign_id": "{{newsletter_id}}",
+        "data": {"subject": "Changed by an attendee"}
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("rejects updating a campaign", function() {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().exc_type).to.equal("PermissionError");
+        });
+docs: |-
+  update_campaign is limited to members of the chapter.

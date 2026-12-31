@@ -1,0 +1,23 @@
+info:
+  name: reject-sending-campaign
+  type: http
+  seq: 13
+http:
+  method: POST
+  url: '{{base}}/method/fossunited.api.emailing.send_campaign'
+  body:
+    type: json
+    data: |-
+      {
+        "campaign_id": "{{newsletter_id}}"
+      }
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("rejects sending a campaign", function() {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().exc_type).to.equal("PermissionError");
+        });
+docs: |-
+  send_campaign is limited to members of the chapter.

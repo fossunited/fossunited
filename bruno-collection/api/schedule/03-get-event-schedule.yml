@@ -1,0 +1,43 @@
+info:
+  name: get-event-schedule
+  type: http
+  seq: 3
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.schedule.get_event_schedule?event_id={{schedule_event_id}}'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        const days = res.getBody().message;
+        const [date] = Object.keys(days);
+
+        test("groups the sessions by date and hall", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(Object.keys(days)).to.have.lengthOf(1);
+          expect(date).to.match(/^\d{4}-\d{2}-\d{2}$/);
+          expect(days[date]).to.have.all.keys("Main Hall", "Workshop Room");
+          expect(days[date]["Main Hall"][0].day).to.equal(1);
+        });
+
+        test("adds the route and speakers of a linked proposal", function() {
+          const [talk] = days[date]["Main Hall"];
+          expect(talk.cfp_route).to.include(talk.linked_cfp);
+          expect(talk.cfp_speakers).to.have.lengthOf(1);
+          expect(talk.cfp_speakers[0]).to.have.property("full_name");
+        });
+
+        test("does not return the speaker's email", function() {
+          const [talk] = days[date]["Main Hall"];
+          expect(talk.cfp_speakers[0]).to.not.have.property("email");
+        });
+
+        test("returns no speakers for a session without a proposal", function() {
+          const [workshop] = days[date]["Workshop Room"];
+          expect(workshop.cfp_route).to.equal(null);
+          expect(workshop.cfp_speakers).to.deep.equal([]);
+        });
+
+        bru.setVar("schedule_date", date);
+docs: |-
+  get_event_schedule: response shape and speaker fields for a published event.

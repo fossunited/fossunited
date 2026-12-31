@@ -1,0 +1,17 @@
+info:
+  name: reject-non-reviewer
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.reviewer.get_events_by_open_cfp'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("rejects a user without the reviewer role", function() {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().exc_type).to.equal("PermissionError");
+        });
+docs: |-
+  get_events_by_open_cfp requires the CFP Reviewer role.

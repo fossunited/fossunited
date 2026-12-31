@@ -1,0 +1,17 @@
+info:
+  name: filter-by-hall
+  type: http
+  seq: 7
+http:
+  method: GET
+  url: '{{base}}/method/fossunited.api.schedule.download_schedule?event={{schedule_event_id}}&format=json&halls=Main%20Hall'
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("returns only the sessions in that hall", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().result.sessions.map(s => s.hall)).to.deep.equal(["Main Hall"]);
+        });
+docs: |-
+  download_schedule with the halls filter.

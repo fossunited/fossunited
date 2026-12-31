@@ -53,6 +53,7 @@ declare -A API_MAP=(
   ["fossunited/api/emailing.py"]="api/emailing"
   ["fossunited/api/profile.py"]="api/profile"
   ["fossunited/api/schedule.py"]="api/schedule"
+  ["fossunited/api/reviewer.py"]="api/reviewer"
 )
 
 FOLDERS_TO_RUN=()
