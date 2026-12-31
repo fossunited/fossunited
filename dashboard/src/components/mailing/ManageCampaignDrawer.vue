@@ -11,17 +11,18 @@
     </template>
     <div v-if="campaign.data" class="h-full">
       <EmailFormTemplate
+        ref="emailFormRef"
         v-model="campaignData"
         :event="event"
         :chapter="chapter"
         :document_type="document_type"
       />
-      <div v-if="campaign.data.status == 'Sent'" class="w-full pt-4 space-y-2 sticky bottom-0">
+      <div v-if="campaign.data.status == 'Sent'" class="sticky bottom-0 w-full space-y-2 pt-4">
         <ProgressSection :open="open" :campaign-id="campaign.data.name" />
       </div>
       <div
         v-if="campaign.data.status !== 'Sent'"
-        class="w-full pt-4 space-y-2 border-t bg-surface-base sticky bottom-0 z-50 -mb-2"
+        class="sticky bottom-0 z-50 -mb-2 w-full space-y-2 border-t bg-surface-base pt-4"
       >
         <ErrorMessage :message="errorMessages" />
         <ManageActions
@@ -37,16 +38,18 @@
   </Drawer>
 </template>
 <script setup>
-import Drawer from '@/components/ui/Drawer.vue'
-import ManageActions from './ManageActions.vue'
 import { createResource, LoadingText, Badge, ErrorMessage, Progress } from 'frappe-ui'
-import { computed, ref, watch } from 'vue'
-import EmailFormTemplate from './EmailFormTemplate.vue'
 import { isEqual, cloneDeep } from 'lodash'
-import { validateCampaignFields } from '@/helpers/emailing'
+import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
-import SendTestDialog from './SendTestDialog.vue'
+
+import Drawer from '@/components/ui/Drawer.vue'
+import { validateCampaignFields } from '@/helpers/emailing'
+
+import EmailFormTemplate from './EmailFormTemplate.vue'
+import ManageActions from './ManageActions.vue'
 import ProgressSection from './ProgressSection.vue'
+import SendTestDialog from './SendTestDialog.vue'
 
 const props = defineProps({
   campaignId: {
@@ -74,6 +77,7 @@ const open = defineModel({ type: Boolean })
 const inUpdate = ref(false)
 const campaignData = ref({})
 const showSendTest = ref(false)
+const emailFormRef = ref(null)
 
 const campaign = createResource({
   url: 'fossunited.api.emailing.get_campaign_detail',
@@ -109,6 +113,7 @@ watch(
   (newId) => {
     if (newId) {
       campaign.fetch()
+      emailFormRef.value?.reload()
     }
   },
 )

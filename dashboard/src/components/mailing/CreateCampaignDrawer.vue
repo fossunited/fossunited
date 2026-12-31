@@ -1,14 +1,15 @@
 <template>
   <Drawer v-model="open" title="Create Email Campaign">
-    <div class="space-y-4 h-full">
-      <p class="text-sm text-ink-gray-5 -mt-4">Create email campaigns to be sent to users.</p>
+    <div class="h-full space-y-4">
+      <p class="-mt-4 text-sm text-ink-gray-5">Create email campaigns to be sent to users.</p>
       <EmailFormTemplate
+        ref="emailFormRef"
         :model-value="data"
         :event="event"
         :chapter="chapter"
         :document_type="document_type"
       />
-      <div class="w-full pt-4 space-y-2 border-t bg-surface-base sticky bottom-0 z-50 -mb-2">
+      <div class="sticky bottom-0 z-50 -mb-2 w-full space-y-2 border-t bg-surface-base pt-4">
         <ErrorMessage :message="errorMessages" />
         <Button label="Create" class="w-full" variant="solid" @click="handleCampaignCreate" />
       </div>
@@ -16,12 +17,14 @@
   </Drawer>
 </template>
 <script setup>
-import Drawer from '@/components/ui/Drawer.vue'
-import EmailFormTemplate from './EmailFormTemplate.vue'
-import { validateCampaignFields } from '@/helpers/emailing'
 import { ErrorMessage, createResource } from 'frappe-ui'
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+
+import Drawer from '@/components/ui/Drawer.vue'
+import { validateCampaignFields } from '@/helpers/emailing'
+
+import EmailFormTemplate from './EmailFormTemplate.vue'
 
 const errorMessages = ref('')
 const open = defineModel({ type: Boolean })
@@ -42,7 +45,7 @@ const props = defineProps({
   },
 })
 
-const data = reactive({
+const emptyData = () => ({
   email_group: [],
   subject: '',
   content_type: 'Rich Text',
@@ -50,6 +53,17 @@ const data = reactive({
   message: '',
   message_html: '',
   message_md: '',
+})
+
+const data = reactive(emptyData())
+const emailFormRef = ref(null)
+
+watch(open, (isOpen) => {
+  if (isOpen) {
+    Object.assign(data, emptyData())
+    errorMessages.value = ''
+    emailFormRef.value?.reload()
+  }
 })
 
 const newsletter = createResource({

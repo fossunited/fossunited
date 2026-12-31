@@ -11,6 +11,15 @@ export_python_type_annotations = True
 
 fixtures = ["State", "City", "FOSS Event Type"]
 
+add_to_apps_screen = [
+    {
+        "name": app_name,
+        "logo": "/assets/fossunited/images/fossu-favicon.png",
+        "title": app_title,
+        "route": "/app/foss-chapter-event",
+    }
+]
+
 # Includes in <head>
 # ------------------
 

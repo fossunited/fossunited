@@ -12,8 +12,12 @@ from fossunited.doctype_ids import (
     EMAIL_GROUP,
     EMAIL_MEMBER,
     EVENT,
+    EVENT_TICKET,
     HACKATHON,
     HACKATHON_LOCALHOST,
+    PROPOSAL,
+    RSVP_RESPONSE,
+    SPEAKER,
     STUDENT_CLUB,
 )
 from fossunited.utils.decorators import is_localhost_organizer, require_mailing_access
@@ -36,6 +40,80 @@ EMAIL_GROUP_SUFFIX_BY_DOCTYPE = {
 }
 
 LISTMONK_MAILING_LIST_UUID = "7ca3f2e2-e5c9-4910-a19f-54d5590ca797"
+
+# Organiser-facing sources for custom, filter-built email groups. Each source's
+# "filters" list is also the whitelist: create_custom_email_group rejects any
+# fieldname not listed here, so an organiser can't filter on an arbitrary field.
+CUSTOM_GROUP_SOURCES = {
+    "CFP Submission": {
+        "doctype": PROPOSAL,
+        "label": "CFP Submissions",
+        # Speakers are on a child table (a submission can have more than one),
+        # so emails come from the child doctype, not a field on PROPOSAL itself.
+        "email_source": {"child_doctype": SPEAKER, "email_fieldname": "email"},
+        "filters": [
+            {
+                "fieldname": "status",
+                "label": "Status",
+                "fieldtype": "Select",
+                "options": ["Review Pending", "Screening", "Approved", "Rejected", "Withdrawn"],
+            },
+            {
+                "fieldname": "session_type",
+                "label": "Session Type",
+                "fieldtype": "Select",
+                "options": [
+                    "Talk",
+                    "Lightning Talk",
+                    "Panel Discussion",
+                    "Birds of Feather(BoF)",
+                    "Workshop",
+                    "Invited Talk",
+                ],
+            },
+            {
+                "fieldname": "intended_audience",
+                "label": "Intended Audience",
+                "fieldtype": "Select",
+                "options": ["Beginner", "Intermediate", "Advanced"],
+            },
+        ],
+    },
+    "RSVP": {
+        "doctype": RSVP_RESPONSE,
+        "label": "RSVP Submissions",
+        "email_source": {"fieldname": "email"},
+        "filters": [
+            {
+                "fieldname": "status",
+                "label": "Status",
+                "fieldtype": "Select",
+                "options": ["Pending", "Accepted", "Rejected"],
+            },
+            {
+                "fieldname": "confirm_attendance",
+                "label": "Confirmed Attendance",
+                "fieldtype": "Check",
+            },
+            {
+                "fieldname": "im_a",
+                "label": "Attendee Type",
+                "fieldtype": "Select",
+                "options": ["Student", "Professional", "FOSS Enthusiast", "Other"],
+            },
+        ],
+    },
+    "Ticket": {
+        "doctype": EVENT_TICKET,
+        "label": "Tickets",
+        "email_source": {"fieldname": "email"},
+        "filters": [
+            {"fieldname": "tier", "label": "Ticket Tier", "fieldtype": "Data"},
+            {"fieldname": "wants_tshirt", "label": "Wants T-shirt", "fieldtype": "Check"},
+            {"fieldname": "tshirt_size", "label": "T-shirt Size", "fieldtype": "Data"},
+        ],
+    },
+}
 
 
 def create_email_group(
@@ -506,10 +584,143 @@ def get_email_groups(
     email_groups = frappe.db.get_all(
         EMAIL_GROUP,
         filters,
-        ["total_subscribers", "group_type", "name"],
+        ["total_subscribers", "group_type", "title", "name"],
     )
 
     return email_groups
+
+
+@frappe.whitelist()
+def get_custom_group_sources(reference_document: str | None = None) -> list:
+    """
+    List the doctypes an organiser can build a custom email group from, and
+    the whitelisted fields they're allowed to filter each one on.
+
+    Ticket only applies to paid events, RSVP only to unpaid ones -- an event
+    only ever has records in one of the two, so the other is never a usable source.
+    """
+    is_paid_event = (
+        frappe.db.get_value(EVENT, reference_document, "is_paid_event")
+        if reference_document
+        else None
+    )
+
+    return [
+        {"value": key, "label": config["label"], "filters": config["filters"]}
+        for key, config in CUSTOM_GROUP_SOURCES.items()
+        if not (key == "Ticket" and not is_paid_event) and not (key == "RSVP" and is_paid_event)
+    ]
+
+
+def _get_emails_for_custom_group_source(source_config: dict, record_filters: dict) -> list[str]:
+    """Run record_filters against the source doctype and pluck out the email addresses."""
+    doctype = source_config["doctype"]
+    email_source = source_config["email_source"]
+
+    if "child_doctype" in email_source:
+        names = frappe.get_all(doctype, filters=record_filters, pluck="name")
+        if not names:
+            return []
+        emails = frappe.get_all(
+            email_source["child_doctype"],
+            filters={"parent": ["in", names]},
+            pluck=email_source["email_fieldname"],
+        )
+    else:
+        emails = frappe.get_all(doctype, filters=record_filters, pluck=email_source["fieldname"])
+
+    return sorted({email for email in emails if email})
+
+
+@frappe.whitelist()
+def create_custom_email_group(
+    reference_document: str,
+    chapter: str,
+    title: str,
+    source: str,
+    filters: dict | None = None,
+) -> dict:
+    """
+    Create an organiser-defined email group for an event, populated once from a
+    filtered subset of CFP Submission / RSVP / Ticket records. Does not stay in
+    sync with later changes to those records; the organiser can delete and
+    re-create it if they need a fresh snapshot.
+
+    Args:
+        reference_document: id of the event
+        chapter: id of the chapter
+        title: organiser-chosen name for the group (the event is appended for uniqueness)
+        source: key into CUSTOM_GROUP_SOURCES, e.g. "CFP Submission"
+        filters: {fieldname: value}, fieldnames must be in that source's whitelist
+    """
+    # Not caller-supplied: CFP Submission/RSVP/Ticket are always filtered by
+    # `event` below, so this group can only ever be scoped to a FOSS Chapter Event.
+    document_type = EVENT
+    check_newsletter_permission(document_type, reference_document, chapter)
+
+    source_config = CUSTOM_GROUP_SOURCES.get(source)
+    if not source_config:
+        frappe.throw(_("Unknown email group source: {0}").format(source))
+
+    allowed_fields = {f["fieldname"] for f in source_config["filters"]}
+    filters = filters or {}
+    unknown_fields = set(filters) - allowed_fields
+    if unknown_fields:
+        frappe.throw(_("Unsupported filter field(s): {0}").format(", ".join(unknown_fields)))
+
+    record_filters = {
+        "event": reference_document,
+        **{k: v for k, v in filters.items() if v not in (None, "")},
+    }
+
+    emails = _get_emails_for_custom_group_source(source_config, record_filters)
+    if not emails:
+        frappe.throw(_("No records matched this filter. Nothing to create."))
+
+    suffix = EMAIL_GROUP_SUFFIX_BY_DOCTYPE.get(document_type, "")
+    group = create_email_group(
+        type="Other",
+        reference_document=reference_document,
+        document_type=document_type,
+        chapter=chapter,
+        custom_title=f"{title}-{reference_document}{suffix}",
+    )
+    if not group:
+        frappe.throw(_("Could not create the email group."))
+
+    for email in emails:
+        add_to_email_group(group.name, email)
+
+    group.reload()
+    return {
+        "name": group.name,
+        "title": title,
+        "total_subscribers": group.total_subscribers,
+    }
+
+
+@frappe.whitelist()
+def delete_email_group(email_group: str):
+    """
+    Delete an organiser-created email group. Only "Other" groups (the custom,
+    filter-built ones) are deletable here -- the fixed auto-generated groups
+    (Event Participants, CFP Proposers, ...) stay Desk-only.
+    """
+    # A cheap field lookup, not a full doc load -- just enough identity to
+    # check permission before anything else (incl. the delete) runs.
+    group = frappe.db.get_value(
+        EMAIL_GROUP,
+        email_group,
+        ["group_type", "document_type", "reference_document", "chapter"],
+        as_dict=True,
+    )
+    if not group:
+        frappe.throw(_("Email group not found."), frappe.DoesNotExistError)
+    if group.group_type != "Other":
+        frappe.throw(_("Only custom email groups can be deleted here."), frappe.PermissionError)
+
+    check_newsletter_permission(group.document_type, group.reference_document, group.chapter)
+    frappe.delete_doc(EMAIL_GROUP, email_group, ignore_permissions=True)
 
 
 @frappe.whitelist()
@@ -729,6 +940,14 @@ def check_newsletter_permission(document_type, reference_document, chapter):
     """Check if user has permission to create newsletter"""
     user = frappe.session.user
 
+    # document_type drives a raw frappe.db.get_value(document_type, ...) lookup below --
+    # cannot be an arbitrary caller-supplied doctype name. These four are the only
+    # doctypes a newsletter/email-group is ever scoped to (EMAIL_GROUP_SUFFIX_BY_DOCTYPE).
+    if document_type not in EMAIL_GROUP_SUFFIX_BY_DOCTYPE:
+        frappe.throw(
+            _("Unsupported document type: {0}").format(document_type), frappe.PermissionError
+        )
+
     # Check if localhost organizer
     if document_type == HACKATHON_LOCALHOST and reference_document:
         if is_localhost_organizer(reference_document, user):
@@ -737,6 +956,23 @@ def check_newsletter_permission(document_type, reference_document, chapter):
     # Otherwise check chapter membership
     if not chapter:
         frappe.throw(_("Cannot determine chapter for permission check"), frappe.PermissionError)
+
+    # chapter is caller-supplied, separately from reference_document -- without this,
+    # a real member of Chapter A could pass chapter="Chapter A" (passes membership
+    # below) alongside a reference_document that actually belongs to Chapter B, and
+    # reach that other chapter's data. Confirm chapter actually owns reference_document.
+    # Fails closed: a missing/nonexistent reference_document or an unset chapter on it
+    # is a rejection, not a free pass through to the membership check below.
+    if reference_document:
+        actual_chapter = (
+            reference_document
+            if document_type == CHAPTER
+            else frappe.db.get_value(document_type, reference_document, "chapter")
+        )
+        if not actual_chapter or actual_chapter != chapter:
+            frappe.throw(
+                _("This chapter does not match the reference document."), frappe.PermissionError
+            )
 
     if not check_if_chapter_member(chapter, user):
         frappe.throw(
