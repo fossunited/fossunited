@@ -1,3 +1,10 @@
+// The campaign field that holds the message, for each content type
+export const MESSAGE_FIELDS = {
+  'Rich Text': 'message',
+  Markdown: 'message_md',
+  HTML: 'message_html',
+}
+
 export const validateCampaignFields = (data) => {
   let errors = []
 
@@ -9,7 +16,7 @@ export const validateCampaignFields = (data) => {
     errors.push('Subject is required.')
   }
 
-  if (data.content_type == 'Rich Text' && !data.message.length) {
+  if (!data[MESSAGE_FIELDS[data.content_type] || 'message']?.trim()) {
     errors.push('Message is required.')
   }
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-full justify-between relative gap-4 pb-4">
+  <div class="relative flex h-full flex-col justify-between gap-4 pb-4">
     <div class="flex flex-col gap-4">
       <div class="space-y-3">
         <h5 class="text-base-semibold mb-1">Email Group</h5>
@@ -25,12 +25,30 @@
       </div>
       <div class="space-y-3">
         <h5 class="text-base-semibold mb-1">Content</h5>
+        <Select
+          :model-value="contentType"
+          :disabled="data.status == 'Sent'"
+          label="Content Type"
+          :options="Object.keys(MESSAGE_FIELDS)"
+          @update:model-value="($event) => (data.content_type = $event)"
+        />
         <TextEditor
+          v-if="contentType == 'Rich Text'"
           :disabled="data.status == 'Sent'"
           class="col-span-2 mt-2"
           label="Message"
           :model-value="data.message"
           @update:model-value="($event) => (data.message = $event)"
+        />
+        <Textarea
+          v-else
+          :key="contentType"
+          v-model="data[MESSAGE_FIELDS[contentType]]"
+          :disabled="data.status == 'Sent'"
+          class="[&_textarea]:font-mono"
+          label="Message&ast;"
+          :rows="14"
+          :description="contentHints[contentType]"
         />
       </div>
       <div class="space-y-3">
@@ -51,17 +69,17 @@
             />
             <div v-if="uploading" class="text-sm">Uploading {{ progress }}%</div>
             <div v-if="message" class="text-sm">{{ message }}</div>
-            <div v-if="error" class="text-ink-red-8 text-sm">{{ error }}</div>
+            <div v-if="error" class="text-sm text-ink-red-8">{{ error }}</div>
           </template>
         </FileUploader>
         <div v-if="data.attachments" class="flex flex-col gap-2 py-1">
           <div v-for="item in data.attachments" :key="item">
             <a
-              class="flex gap-2 items-center text-base cursor-pointer hover:underline"
+              class="flex cursor-pointer items-center gap-2 text-base hover:underline"
               :href="createAbsoluteUrlFromRoute(item.file_url.substring(1))"
               target="_blank"
             >
-              <IconFile class="w-4 h-4" />
+              <IconFile class="h-4 w-4" />
               {{ item.file_name }}
             </a>
           </div>
@@ -69,7 +87,7 @@
       </div>
       <div
         v-if="data.schedule_sending"
-        class="space-y-3 bg-surface-blue-1 border border-outline-blue-1 border-dashed p-4 rounded-4"
+        class="space-y-3 rounded-4 border border-dashed border-outline-blue-1 bg-surface-blue-1 p-4"
       >
         <h5 class="text-base-semibold mb-1">Scheduled Sending</h5>
         <FormControl
@@ -90,10 +108,19 @@
   </div>
 </template>
 <script setup>
-import TextEditor from '@/components/ui/TextEditor.vue'
-import { FormControl, FileUploader, createResource, MultiSelect } from 'frappe-ui'
 import { IconPlus, IconFile } from '@tabler/icons-vue'
+import {
+  FormControl,
+  FileUploader,
+  createResource,
+  MultiSelect,
+  Select,
+  Textarea,
+} from 'frappe-ui'
 import { computed, reactive, ref, watch } from 'vue'
+
+import TextEditor from '@/components/ui/TextEditor.vue'
+import { MESSAGE_FIELDS } from '@/helpers/emailing'
 import { createAbsoluteUrlFromRoute } from '@/helpers/utils'
 
 const props = defineProps({
@@ -150,6 +177,15 @@ const data = defineModel({
 // truth, kept in sync via @update:selected-options; emailGroupIds is a
 // derived, read-only view for MultiSelect's modelValue.
 const emailGroupIds = computed(() => (data.value.email_group || []).map((group) => group.value))
+
+// Campaigns without a content type are sent as rich text
+const contentType = computed(() => data.value.content_type || 'Rich Text')
+
+const contentHints = {
+  Markdown:
+    'Write links as [text](https://example.com). HTML tags are not fully supported here, use the HTML content type for them.',
+  HTML: 'Use inline styles. Style and script tags are removed.',
+}
 
 const handleAttachment = (file) => {
   data.value.attachments.push(file)

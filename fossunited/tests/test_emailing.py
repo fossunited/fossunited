@@ -6,6 +6,7 @@ from fossunited.api.emailing import (
     add_to_email_group,
     create_email_group,
     create_newsletter_campaign,
+    get_campaign_detail,
     get_email_groups,
     remove_from_email_group,
     send_campaign,
@@ -256,6 +257,24 @@ class TestEmailing(FrappeTestCase):
             )
 
         self.assertTrue(frappe.db.exists(CAMPAIGN, newsletter.name))
+
+    def test_campaign_is_sent_in_its_content_type(self):
+        contents = (
+            ("Markdown", "message_md", "Hello **all**\n\n> See you there", "<strong>all</strong>"),
+            ("HTML", "message_html", '<p style="color:red">Hello all</p>', 'style="color:red"'),
+        )
+        for content_type, field, content, expected in contents:
+            with self.subTest(content_type=content_type), self.set_user(self.core_team_user.name):
+                update_campaign(
+                    campaign_id=self.newsletter.name,
+                    data={"content_type": content_type, field: content},
+                )
+                campaign = get_campaign_detail(id=self.newsletter.name)
+
+                self.assertEqual(campaign.content_type, content_type)
+                self.assertEqual(campaign[field], content)
+                message = frappe.get_doc(CAMPAIGN, self.newsletter.name).get_message()
+                self.assertIn(expected, message)
 
     def test_update_campaign_ignores_sender_fields(self):
         original_sender_name = self.newsletter.sender_name
