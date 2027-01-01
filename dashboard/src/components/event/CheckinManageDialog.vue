@@ -1,14 +1,10 @@
 <template>
-  <Dialog
-    v-model:open="showDialog"
-    class="z-50"
-    title="Manage Attendee"
-  >
+  <Dialog v-model:open="showDialog" class="z-50" title="Manage Attendee">
     <template v-if="selectedAttendee">
       <div class="flex flex-col gap-4">
-        <div class="space-y-2">
+        <div class="flex flex-col items-start gap-2">
           <div class="text-sm-medium uppercase">Details</div>
-          <div class="bg-surface-gray-1 text-sm p-2 rounded-1 font-mono">
+          <div class="w-full rounded-1 bg-surface-gray-1 p-2 font-mono text-sm">
             <p class="leading-5">
               Name: {{ selectedAttendee.full_name }}
               <br />
@@ -34,7 +30,7 @@
                 </span>
               </span>
             </p>
-            <div class="border-b-2 border-dashed border-gray-600 my-3"></div>
+            <div class="my-3 border-b-2 border-dashed border-gray-600"></div>
             <div class="flex flex-col gap-2">
               <div class="text-sm-medium uppercase">Check-ins</div>
               <div
@@ -45,36 +41,28 @@
                 <span>-></span>
                 <span>
                   {{ dayjs(data.check_in_time).format('DD MMM YYYY, h:mm A') }}
+                  <template v-if="data.checked_in_by">by {{ data.checked_in_by }}</template>
                 </span>
               </div>
             </div>
           </div>
           <Button
+            v-if="selectedAttendee.wants_tshirt && !selectedAttendee.tshirt_delivered"
+            label="Give T-shirt"
+            size="sm"
+            variant="outline"
+            :disabled="undoAttendeeCheckin.loading"
+            @click="giveTshirt"
+          />
+          <Button
             v-if="isCheckedInToday(selectedAttendee)"
-            class="!text-sm border-outline-orange-1 hover:border-orange-400 text-ink-amber-6"
+            class="border-outline-orange-1 !text-sm text-ink-amber-6 hover:border-orange-400"
             :icon-left="IconAlertTriangle"
             label="Undo Check-In for Today"
             size="sm"
             variant="outline"
+            :loading="undoAttendeeCheckin.loading"
             @click="undoAttendeeCheckin.fetch()"
-          />
-        </div>
-        <div v-if="selectedAttendee.wants_tshirt && !selectedAttendee.tshirt_delivered">
-          <hr class="mb-4" />
-          <div class="text-sm-medium uppercase">Assign T-shirt</div>
-          <p class="text-sm leading-5 mt-1">
-            <span class="text-ink-amber-6">Pending</span> T-shirt assignment.
-            <br />
-            Click the button below when you have assigned a T-shirt to the attendee.
-          </p>
-          <Button
-            class="mt-2"
-            label="Mark as Assigned"
-            size="sm"
-            variant="solid"
-            :loading="assignTshirt.loading"
-            loading-text="Assigning..."
-            @click="assignTshirt.fetch()"
           />
         </div>
       </div>
@@ -82,67 +70,47 @@
   </Dialog>
 </template>
 
-<!-- eslint-disable vue/no-mutating-props -->
 <script setup>
-import { defineProps, defineModel, inject } from 'vue'
-import { Dialog, createResource } from 'frappe-ui'
 import { IconAlertTriangle } from '@tabler/icons-vue'
 import dayjs from 'dayjs'
+import { Button, createResource, Dialog } from 'frappe-ui'
+import { inject } from 'vue'
+
+import { isCheckedInToday } from '@/helpers/date'
+import { showError } from '@/helpers/utils'
 
 const props = defineProps({
-  attendees: {
-    type: Object,
-    required: true,
-  },
   selectedAttendee: {
     type: Object,
-    default: () => ({}),
+    default: null,
   },
 })
 
-const session = inject('$session')
 const route = inject('route')
-const isCheckedInToday = inject('isCheckedInToday')
-const emit = defineEmits(['updated'])
+const emit = defineEmits(['updated', 'give-tshirt'])
 
 const showDialog = defineModel({
   type: Boolean,
   default: false,
 })
 
-const assignTshirt = createResource({
-  url: 'fossunited.api.checkins.assign_tshirt',
-  makeParams() {
-    return {
-      event_id: route.params.id,
-      attendee: props.selectedAttendee,
-    }
-  },
-  onSuccess() {
-    const index = props.attendees.data.findIndex(
-      (data) => data.name === props.selectedAttendee.name,
-    )
-    props.attendees.data[index].tshirt_delivered = true
-    emit('updated')
-  },
-})
+const giveTshirt = () => {
+  showDialog.value = false
+  emit('give-tshirt')
+}
 
 const undoAttendeeCheckin = createResource({
   url: 'fossunited.api.checkins.undo_attendee_checkin',
   makeParams() {
     return {
       event_id: route.params.id,
-      attendee: props.selectedAttendee,
+      attendee: { name: props.selectedAttendee.name },
     }
   },
-  onSuccess() {
-    const index = props.attendees.data.findIndex(
-      (data) => data.name === props.selectedAttendee.name,
-    )
-    props.attendees.data[index].checkin_data.pop()
-    props.selectedAttendee = null
+  onSuccess(attendee) {
     showDialog.value = false
-    emit('updated')
+    emit('updated', attendee)
   },
+  onError: (err) => showError(err, 'Could not undo the check-in'),
 })
 </script>

@@ -5,8 +5,7 @@
       <div class="flex flex-col py-2">
         <p class="text-base">
           Are you sure you want to check in
-          <span class="font-semibold">{{ selectedAttendee.full_name }}</span
-          >?
+          <span class="font-semibold">{{ selectedAttendee.full_name }}</span>?
         </p>
         <div class="my-2 rounded-1 bg-surface-gray-1 p-2 font-mono text-base">
           <p class="text-base-medium leading-6 text-ink-gray-9">
@@ -56,6 +55,7 @@
               }"
             >
               {{ formatCheckinLog(log.check_in_time) }}
+              <template v-if="log.checked_in_by">by {{ log.checked_in_by }}</template>
             </li>
           </ul>
         </div>
@@ -100,7 +100,7 @@
 <script setup>
 import dayjs from 'dayjs'
 import { createResource, Dialog, Checkbox } from 'frappe-ui'
-import { defineProps, defineModel, inject, ref } from 'vue'
+import { defineProps, defineModel, inject, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 const isToday = (datetime) => dayjs(datetime).isSame(dayjs(), 'day')
 
@@ -119,10 +119,6 @@ const props = defineProps({
     type: Object,
     default: () => null,
   },
-  attendees: {
-    type: Object,
-    default: () => ({}),
-  },
 })
 
 const route = inject('route')
@@ -131,6 +127,11 @@ const emit = defineEmits(['updated', 'update:selectedAttendee'])
 
 const showDialog = defineModel({
   type: Boolean,
+})
+
+// Also when cancelled, so the tick does not carry over to the next attendee
+watch(showDialog, (open) => {
+  if (!open) assignTshirt.value = false
 })
 
 const checkinAttendee = createResource({
@@ -142,10 +143,9 @@ const checkinAttendee = createResource({
       assign_tshirt: assignTshirt.value,
     }
   },
-  onSuccess() {
-    emit('updated')
+  onSuccess(attendee) {
+    emit('updated', attendee)
     emit('update:selectedAttendee', null)
-    assignTshirt.value = false
     showDialog.value = false
   },
   onError(error) {

@@ -73,7 +73,6 @@
       <CheckinConfirmationDialog
         v-model="showConfirmDialog"
         :selected-attendee="selectedAttendee"
-        :attendees="attendeeResource"
         @update:selected-attendee="onSelectedAttendeeUpdate"
       />
     </div>
@@ -82,7 +81,7 @@
 
 <script setup>
 import { call, createResource, FormControl } from 'frappe-ui'
-import { ref, provide, onBeforeUnmount, reactive, watch } from 'vue'
+import { ref, provide, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
@@ -97,12 +96,6 @@ const showConfirmDialog = ref(false)
 const selectedAttendee = ref(null)
 const message = ref('')
 const loading = ref(false)
-
-// Minimal reactive resource for CheckinConfirmationDialog
-const attendeeResource = reactive({
-  data: [],
-  fetch: () => {},
-})
 
 function handleScan(scannedId) {
   // Close scanner and proceed (QRTicketScanner already normalizes/validates)
@@ -163,7 +156,6 @@ async function handleTicketInput() {
 
     // Set attendee and open dialog
     selectedAttendee.value = attendee
-    attendeeResource.data = [attendee]
     showConfirmDialog.value = true
   } catch (err) {
     showError(err.message || 'Failed to fetch attendee')
