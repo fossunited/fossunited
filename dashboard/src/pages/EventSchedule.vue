@@ -352,7 +352,7 @@ async function saveItem() {
 
   const speakers = speakerRows.value.filter((speaker) => speaker.name?.trim())
   selectedItem.value.speakers =
-    takesTypedSpeakers(selectedItem.value) && speakers.length ? JSON.stringify({ speakers }) : ''
+    takesTypedSpeakers(selectedItem.value) && speakers.length ? JSON.stringify({ speakers }) : null
 
   const current = event.doc.event_schedule
   let updated
